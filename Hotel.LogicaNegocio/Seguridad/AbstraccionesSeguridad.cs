@@ -17,6 +17,8 @@ public interface IRepositorioSeguridad
     // Contraseña
     Task<string?> ObtenerPasswordHashAsync(int idUsuario, CancellationToken ct);
     Task CambiarPasswordAsync(int idUsuario, string passwordHash, CancellationToken ct);
+    Task SolicitarRecuperacionAsync(string login, byte[] tokenHash, string enlace, string? ip, CancellationToken ct);
+    Task RestablecerPasswordAsync(byte[] tokenHash, string passwordHash, CancellationToken ct);
 
     // Altas
     Task<int> RegistrarClienteAsync(DatosPersona persona, string nombreUsuario, string passwordHash, CancellationToken ct);

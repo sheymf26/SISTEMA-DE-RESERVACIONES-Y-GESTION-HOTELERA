@@ -108,6 +108,15 @@ public sealed class ServicioReservas(IRepositorioReservas repo, IUsuarioActual u
         return await ObtenerAsync(idReserva, ct);
     }
 
+    //Si era el pago que cubría el anticipo, la BD devuelve la reservación a PENDIENTE con un plazo nuevo para pagar
+    public async Task<ReservaDetalle> AnularPagoAsync(int idReserva, int idPago, SolicitudAnulacionPago s, CancellationToken ct)
+    {
+        if (!await repo.PagoPerteneceAsync(idReserva, idPago, ct))
+            throw new ExcepcionNegocio(TipoError.NoEncontrado, "El pago no pertenece a la reservación.");
+        await repo.AnularPagoAsync(idPago, s.Motivo.Trim(), IdUsuario, ct);
+        return await ObtenerAsync(idReserva, ct);
+    }
+
     public async Task<ReservaDetalle> ModificarOcupacionAsync(int idReserva, int idLinea, SolicitudOcupacion s, CancellationToken ct)
     {
         await ExigirLineaAsync(idReserva, idLinea, ct);

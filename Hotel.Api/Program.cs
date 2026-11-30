@@ -25,6 +25,8 @@ builder.Services.AddExceptionHandler<ManejadorErroresSql>();
 
 //Tareas en segundo plano: expirar reservas pendientes, no-show y abonos vencidos
 builder.Services.AddHostedService<MantenimientoReservasService>();
+//Envío de comprobantes a Hacienda (simulado)
+builder.Services.AddHostedService<EnvioHaciendaService>();
 
 //CORS: el front se sirve aparte (VS Code: Live Server / Vite) y AllowCredentials para la cookie del refresh token
 const string PoliticaFront = "Front";

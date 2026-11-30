@@ -52,6 +52,12 @@ public sealed class ReservasController(ServicioReservas reservas) : ControllerBa
     public Task<ReservaDetalle> RegistrarPago(int id, SolicitudPago solicitud, CancellationToken ct) =>
         reservas.RegistrarPagoAsync(id, solicitud, ct);
 
+    //Pago registrado por error: no se borra ni se edita, se anula (FACTURACION:A, también exigido en el SP)
+    [HttpPost("{id:int}/pagos/{idPago:int}/anulacion")]
+    [Permiso(Modulos.Facturacion, AccionPermiso.Anular)]
+    public Task<ReservaDetalle> AnularPago(int id, int idPago, SolicitudAnulacionPago solicitud, CancellationToken ct) =>
+        reservas.AnularPagoAsync(id, idPago, solicitud, ct);
+
     //"Vinieron 2 y ahora son 4": recalcula el cargo por persona extra
     [HttpPut("{id:int}/lineas/{idLinea:int}/ocupacion")]
     [Permiso(Modulos.Reservas, AccionPermiso.Editar)]

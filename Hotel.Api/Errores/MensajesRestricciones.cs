@@ -41,7 +41,13 @@ public static partial class MensajesRestricciones
         ["CK_Descuento_Valor"] = "El valor debe ser mayor a cero y, si es porcentaje, como máximo 100.",
         ["CK_Descuento_Codigo"] = "Las promociones necesitan un código; los descuentos de cliente frecuente y las cortesías no llevan código.",
         ["CK_Descuento_Fechas"] = "La fecha final del descuento no puede ser anterior a la inicial.",
-        ["CK_Descuento_Usos"] = "Los usos máximos deben ser mayores a cero."
+        ["CK_Descuento_Usos"] = "Los usos máximos deben ser mayores a cero.",
+        ["CK_Pago_Anulacion"] = "Un pago anulado necesita el motivo y la fecha de la anulación.",
+
+        // Recepción y facturación
+        ["UQ_Tarjeta_Codigo"] = "Ese código de tarjeta ya existe. Intente emitirla de nuevo.",
+        ["UX_Factura_ReservaVigente"] = "La reservación ya tiene un comprobante vigente. Anúlelo antes de emitir otro.",
+        ["UX_Factura_NC"] = "Ese comprobante ya fue anulado con una nota de crédito."
     };
 
     //El nombre de la restricción viene entre comillas en el mensaje de SQL Server (en cualquier idioma)

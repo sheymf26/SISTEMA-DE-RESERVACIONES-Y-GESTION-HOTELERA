@@ -762,6 +762,10 @@ public partial class HotelDbContext : DbContext
             entity.Property(e => e.TipoMovimiento)
                 .HasMaxLength(12)
                 .IsUnicode(false);
+            entity.Property(e => e.MotivoAnulacion)
+                .HasMaxLength(200)
+                .IsUnicode(false);
+            entity.Property(e => e.FechaAnulacion).HasPrecision(0);
 
             entity.HasOne(d => d.IdFacturaNavigation).WithMany(p => p.Pago)
                 .HasForeignKey(d => d.IdFactura)

@@ -64,7 +64,7 @@ CREATE TABLE dbo.ColaCorreo(
     CONSTRAINT CK_ColaCorreo_Intentos CHECK (Intentos <= 10),
     CONSTRAINT CK_ColaCorreo_Tipo     CHECK (Tipo IN ('RESERVA_CREADA','RESERVA_CONFIRMADA','RESERVA_CANCELADA',
                                                       'RESERVA_EXPIRADA','CAMBIO_RESERVA','FACTURA_EMITIDA','FACTURA_ANULADA',
-                                                      'ABONO_VENCIDO'))
+                                                      'ABONO_VENCIDO','RECUPERAR_PASSWORD'))
 );
 
 CREATE TABLE aud.Bitacora(
@@ -187,6 +187,19 @@ CREATE TABLE seg.IntentoLogin(
     Dispositivo    VARCHAR(100) NULL,
     Fecha          DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
 );
+
+-- "Olvidé mi contraseña": como en los refresh tokens, solo se guarda el SHA-256 del token que viaja en el enlace
+CREATE TABLE seg.RecuperacionPassword(
+    IdRecuperacion  BIGINT IDENTITY(1,1) CONSTRAINT PK_RecuperacionPassword PRIMARY KEY,
+    IdUsuario       INT NOT NULL CONSTRAINT FK_Recuperacion_Usuario REFERENCES seg.Usuario(IdUsuario),
+    TokenHash       BINARY(32) NOT NULL CONSTRAINT UQ_Recuperacion_Hash UNIQUE,
+    IpOrigen        VARCHAR(45) NULL,
+    FechaCreacion   DATETIME2(0) NOT NULL DEFAULT SYSDATETIME(),
+    FechaExpiracion DATETIME2(0) NOT NULL,
+    FechaUso        DATETIME2(0) NULL,          -- usado o invalidado por una solicitud más nueva
+    CONSTRAINT CK_Recuperacion_Exp CHECK (FechaExpiracion > FechaCreacion)
+);
+CREATE INDEX IX_Recuperacion_Usuario ON seg.RecuperacionPassword(IdUsuario, FechaCreacion);
 
 -- 3. INFRAESTRUCTURA: 4 edificios × 6 pisos × 10 habitaciones
 
@@ -464,6 +477,11 @@ CREATE TABLE res.Pago(
     Anulado        BIT NOT NULL DEFAULT 0,
     RegistradoPor  INT NULL CONSTRAINT FK_Pago_Usuario REFERENCES seg.Usuario(IdUsuario),
     Fecha          DATETIME2(0) NOT NULL DEFAULT SYSDATETIME(),
+    MotivoAnulacion VARCHAR(200) NULL,       -- un pago no se borra ni se edita: se anula (res.sp_AnularPago)
+    FechaAnulacion  DATETIME2(0) NULL,
+    AnuladoPor      INT NULL CONSTRAINT FK_Pago_Anulador REFERENCES seg.Usuario(IdUsuario),
+    CONSTRAINT CK_Pago_Anulacion CHECK ((Anulado = 0 AND MotivoAnulacion IS NULL AND FechaAnulacion IS NULL)
+                                     OR (Anulado = 1 AND MotivoAnulacion IS NOT NULL AND FechaAnulacion IS NOT NULL)),
     CONSTRAINT CK_Pago_Tipo   CHECK (TipoMovimiento IN ('ANTICIPO','ABONO','PAGO_FINAL','REEMBOLSO')),
     CONSTRAINT CK_Pago_Metodo CHECK (Metodo IN ('EFECTIVO','TARJETA','TRANSFERENCIA','SINPE')),
     CONSTRAINT CK_Pago_Monto  CHECK (Monto > 0),
@@ -3183,6 +3201,95 @@ BEGIN
     BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; THROW; END CATCH
 END
 GO
+/* Pago registrado por error: se anula (nunca se borra ni se edita) y trg_Pago_Procesar recalcula lo pagado y el plan de abonos.
+   - No se tocan reservaciones cerradas (cancelada, expirada, no-show): su liquidación ya se hizo con esos pagos
+   - Con un comprobante vigente primero se anula el comprobante (nota de crédito) y luego el pago
+   - Si el pago anulado era el que cubría el anticipo, la reservación vuelve a PENDIENTE con un plazo nuevo para pagar */
+CREATE PROCEDURE res.sp_AnularPago @IdPago INT, @Motivo VARCHAR(200), @IdUsuario INT
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    EXEC seg.sp_ExigirPermiso @IdUsuario, 'FACTURACION', 'A';
+    DECLARE @IdReserva INT, @Anulado BIT, @Estado VARCHAR(12);
+    IF NULLIF(LTRIM(RTRIM(@Motivo)), '') IS NULL THROW 50097, N'Indique el motivo de la anulación del pago.', 1;
+    BEGIN TRY
+        BEGIN TRAN;
+        SELECT @IdReserva = IdReserva, @Anulado = Anulado FROM res.Pago WITH (UPDLOCK) WHERE IdPago = @IdPago;
+        IF @IdReserva IS NULL THROW 50094, N'El pago no existe.', 1;
+        IF @Anulado = 1 THROW 50095, N'El pago ya está anulado.', 1;
+        SELECT @Estado = Estado FROM res.Reserva WITH (UPDLOCK, HOLDLOCK) WHERE IdReserva = @IdReserva;
+        IF @Estado IN ('CANCELADA','EXPIRADA','NO_SHOW')
+            THROW 50096, N'La reservación está cerrada (cancelada, expirada o no presentada): sus pagos ya no se anulan.', 1;
+        IF EXISTS (SELECT 1 FROM fac.Factura WHERE IdReserva = @IdReserva AND Estado <> 'ANULADA' AND TipoDocumento <> 'NC')
+            THROW 50098, N'La reservación tiene un comprobante vigente: anúlelo con nota de crédito antes de anular el pago.', 1;
+
+        UPDATE res.Pago SET Anulado = 1, MotivoAnulacion = LTRIM(RTRIM(@Motivo)), FechaAnulacion = SYSDATETIME(), AnuladoPor = @IdUsuario
+        WHERE IdPago = @IdPago;
+
+        UPDATE res.Reserva
+        SET Estado = 'PENDIENTE', FechaModificacion = SYSDATETIME(),
+            FechaExpiracion = DATEADD(MINUTE, CAST(dbo.fn_Param('MIN_EXPIRA_PENDIENTE') AS INT), SYSDATETIME())
+        WHERE IdReserva = @IdReserva AND Estado = 'CONFIRMADA' AND MontoPagado < AnticipoRequerido;
+        IF @@ROWCOUNT > 0 EXEC res.sp_GenerarPlanAbonos @IdReserva;     -- el anticipo vence con el plazo nuevo
+        COMMIT;
+    END TRY
+    BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; THROW; END CATCH
+END
+GO
+/* "Olvidé mi contraseña" (paso 1). El API genera un token aleatorio, arma el enlace y envía solo el SHA-256 del token.
+   Nunca avisa si el usuario existe: con un login desconocido, inactivo o con demasiadas solicitudes no hace nada.
+   El correo queda en dbo.ColaCorreo con el enlace; el servicio de correo debería vaciar el cuerpo después de enviarlo */
+CREATE PROCEDURE seg.sp_SolicitarRecuperacion @Login VARCHAR(150), @TokenHash BINARY(32), @Enlace VARCHAR(400), @Ip VARCHAR(45) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    DECLARE @IdUsuario INT, @Correo VARCHAR(150), @Nombre VARCHAR(60),
+            @Min INT = CAST(dbo.fn_Param('MIN_VIGENCIA_RECUPERACION') AS INT),
+            @Max INT = CAST(dbo.fn_Param('MAX_RECUPERACIONES_HORA') AS INT);
+    SELECT @IdUsuario = u.IdUsuario, @Correo = p.Correo, @Nombre = p.Nombre
+    FROM seg.Usuario u JOIN dbo.Persona p ON p.IdPersona = u.IdUsuario
+    WHERE (u.NombreUsuario = @Login OR p.Correo = @Login) AND u.Activo = 1;
+    IF @IdUsuario IS NULL RETURN;
+    IF (SELECT COUNT(*) FROM seg.RecuperacionPassword
+        WHERE IdUsuario = @IdUsuario AND FechaCreacion > DATEADD(HOUR, -1, SYSDATETIME())) >= @Max RETURN;
+    BEGIN TRY
+        BEGIN TRAN;
+        -- solo sirve el enlace más reciente
+        UPDATE seg.RecuperacionPassword SET FechaUso = SYSDATETIME() WHERE IdUsuario = @IdUsuario AND FechaUso IS NULL;
+        INSERT seg.RecuperacionPassword(IdUsuario, TokenHash, IpOrigen, FechaExpiracion)
+        VALUES (@IdUsuario, @TokenHash, @Ip, DATEADD(MINUTE, @Min, SYSDATETIME()));
+        INSERT dbo.ColaCorreo(Destinatario, Asunto, Cuerpo, Tipo, IdReferencia)
+        VALUES (@Correo, N'Recuperación de contraseña',
+                CONCAT(N'Hola ', @Nombre, N'. Para crear una contraseña nueva abra este enlace (vence en ', @Min, N' minutos): ',
+                       @Enlace, N' . Si usted no lo pidió, ignore este correo: su contraseña actual sigue funcionando.'),
+                'RECUPERAR_PASSWORD', @IdUsuario);
+        COMMIT;
+    END TRY
+    BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; THROW; END CATCH
+END
+GO
+/* "Olvidé mi contraseña" (paso 2): el token se usa una sola vez. Cambiar el hash dispara trg_Usuario_Seguridad
+   (sello nuevo y sesiones revocadas); además se levanta el bloqueo por intentos, porque la persona probó que es dueña del correo */
+CREATE PROCEDURE seg.sp_RestablecerPassword @TokenHash BINARY(32), @PasswordHash VARCHAR(255)
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    DECLARE @IdUsuario INT;
+    BEGIN TRY
+        BEGIN TRAN;
+        SELECT @IdUsuario = r.IdUsuario
+        FROM seg.RecuperacionPassword r WITH (UPDLOCK)
+        JOIN seg.Usuario u ON u.IdUsuario = r.IdUsuario
+        WHERE r.TokenHash = @TokenHash AND r.FechaUso IS NULL AND r.FechaExpiracion > SYSDATETIME() AND u.Activo = 1;
+        IF @IdUsuario IS NULL THROW 50114, N'El enlace de recuperación no es válido o ya venció. Solicite uno nuevo.', 1;
+        UPDATE seg.RecuperacionPassword SET FechaUso = SYSDATETIME() WHERE IdUsuario = @IdUsuario AND FechaUso IS NULL;
+        UPDATE seg.Usuario SET PasswordHash = @PasswordHash, DebeCambiarPassword = 0, IntentosFallidos = 0, BloqueadoHasta = NULL
+        WHERE IdUsuario = @IdUsuario;
+        COMMIT;
+    END TRY
+    BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; THROW; END CATCH
+END
+GO
 
 
 -- 19. DATOS INICIALES
@@ -3213,6 +3320,8 @@ INSERT dbo.Parametro(Clave, Valor, Descripcion) VALUES
 ('MAX_INTENTOS_IP',                 20,    'Intentos fallidos desde una misma IP que la marcan como bloqueada (fuerza bruta)'),
 ('MIN_VENTANA_INTENTOS_IP',         10,    'Minutos hacia atrás en que se cuentan los intentos fallidos por IP'),
 ('DIAS_VIGENCIA_REFRESH_TOKEN',      7,    'Días de vigencia de una sesión (refresh token)'),
+('MIN_VIGENCIA_RECUPERACION',       30,    'Minutos de vigencia del enlace de "olvidé mi contraseña"'),
+('MAX_RECUPERACIONES_HORA',          3,    'Enlaces de recuperación que un usuario puede pedir por hora'),
 -- Cocina
 ('MIN_EMPAQUE',                      5,    'Minutos estimados de empaquetado'),
 ('MIN_ENTREGA',                     10,    'Minutos estimados de entrega a la habitación'),
@@ -3231,6 +3340,7 @@ INSERT dbo.TransicionEstado(Entidad, EstadoOrigen, EstadoDestino) VALUES
 ('RESERVA','PENDIENTE','CONFIRMADA'), ('RESERVA','PENDIENTE','CANCELADA'), ('RESERVA','PENDIENTE','EXPIRADA'),
 ('RESERVA','CONFIRMADA','CHECKIN'),   ('RESERVA','CONFIRMADA','CANCELADA'), ('RESERVA','CONFIRMADA','NO_SHOW'),
 ('RESERVA','CHECKIN','CHECKOUT'),
+('RESERVA','CONFIRMADA','PENDIENTE'),   -- solo res.sp_AnularPago: se anuló el pago que cubría el anticipo
 ('PEDIDO','PENDIENTE','CONFIRMADO'),  ('PEDIDO','PENDIENTE','CANCELADO'),
 ('PEDIDO','CONFIRMADO','EN_PREPARACION'), ('PEDIDO','CONFIRMADO','CANCELADO'),
 ('PEDIDO','EN_PREPARACION','EMPAQUETADO'), ('PEDIDO','EMPAQUETADO','EN_CAMINO'), ('PEDIDO','EN_CAMINO','ENTREGADO'),

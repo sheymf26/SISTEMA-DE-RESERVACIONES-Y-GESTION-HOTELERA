@@ -25,6 +25,12 @@ public partial class Pago
 
     public DateTime Fecha { get; set; }
 
+    public string? MotivoAnulacion { get; set; }
+
+    public DateTime? FechaAnulacion { get; set; }
+
+    public int? AnuladoPor { get; set; }
+
     public virtual Factura? IdFacturaNavigation { get; set; }
 
     public virtual Reserva IdReservaNavigation { get; set; } = null!;

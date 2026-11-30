@@ -71,6 +71,27 @@ public sealed class AuthController(
         return NoContent();
     }
 
+    //"Olvidé mi contraseña": siempre 202 para no revelar qué cuentas existen. El correo lleva
+    //Recuperacion:UrlRestablecer?token=...; la pantalla del front toma el token y llama a /restablecer-password
+    [AllowAnonymous]
+    [HttpPost("recuperar-password")]
+    public async Task<IActionResult> RecuperarPassword(SolicitudRecuperacion solicitud, CancellationToken ct)
+    {
+        var url = configuracion["Recuperacion:UrlRestablecer"];
+        if (string.IsNullOrWhiteSpace(url)) url = "http://localhost:4200/restablecer-password";
+        await autenticacion.SolicitarRecuperacionAsync(solicitud, url, Ip, ct);
+        return Accepted();
+    }
+
+    [AllowAnonymous]
+    [HttpPost("restablecer-password")]
+    public async Task<IActionResult> RestablecerPassword(SolicitudRestablecerPassword solicitud, CancellationToken ct)
+    {
+        await autenticacion.RestablecerPasswordAsync(solicitud, ct);
+        BorrarCookie();
+        return NoContent();
+    }
+
     //Autorregistro de clientes desde la app; después se hace login con origen APP
     [AllowAnonymous]
     [HttpPost("registro")]

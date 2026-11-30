@@ -92,6 +92,21 @@ public sealed class ServicioAutenticacion(
         await repo.CambiarPasswordAsync(idUsuario, hasher.Hashear(solicitud.PasswordNueva), ct);
     }
 
+    //Paso 1: la BD encola el correo con el enlace; la respuesta es la misma exista o no el usuario
+    public Task SolicitarRecuperacionAsync(SolicitudRecuperacion solicitud, string urlRestablecer, string? ip, CancellationToken ct)
+    {
+        var (token, hash) = TokenAleatorio.Generar();
+        var separador = urlRestablecer.Contains('?') ? '&' : '?';
+        return repo.SolicitarRecuperacionAsync(solicitud.Login.Trim(), hash, $"{urlRestablecer}{separador}token={token}", ip, ct);
+    }
+
+    //Paso 2: el token se usa una sola vez; el trigger de seg.Usuario cierra todas las sesiones abiertas
+    public Task RestablecerPasswordAsync(SolicitudRestablecerPassword solicitud, CancellationToken ct)
+    {
+        PoliticaPassword.Validar(solicitud.PasswordNueva);
+        return repo.RestablecerPasswordAsync(TokenAleatorio.Hash(solicitud.Token), hasher.Hashear(solicitud.PasswordNueva), ct);
+    }
+
     public Task<int> RegistrarClienteAsync(SolicitudRegistroCliente solicitud, CancellationToken ct)
     {
         PoliticaPassword.Validar(solicitud.Password);

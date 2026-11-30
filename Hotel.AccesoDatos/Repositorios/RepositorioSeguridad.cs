@@ -60,6 +60,14 @@ public sealed class RepositorioSeguridad(HotelDbContext db, EjecutorSp sp) : IRe
     public Task CambiarPasswordAsync(int idUsuario, string passwordHash, CancellationToken ct) =>
         sp.EjecutarAsync("seg.sp_CambiarPassword", new { IdUsuario = idUsuario, PasswordHash = passwordHash }, ct);
 
+    //No avisa si el login existe: con uno desconocido, inactivo o con demasiadas solicitudes el SP no hace nada
+    public Task SolicitarRecuperacionAsync(string login, byte[] tokenHash, string enlace, string? ip, CancellationToken ct) =>
+        sp.EjecutarAsync("seg.sp_SolicitarRecuperacion", new { Login = login, TokenHash = tokenHash, Enlace = enlace, Ip = ip }, ct);
+
+    //Token vencido, usado o inexistente: 50114 (400)
+    public Task RestablecerPasswordAsync(byte[] tokenHash, string passwordHash, CancellationToken ct) =>
+        sp.EjecutarAsync("seg.sp_RestablecerPassword", new { TokenHash = tokenHash, PasswordHash = passwordHash }, ct);
+
     //Altas
 
     public async Task<int> RegistrarClienteAsync(DatosPersona persona, string nombreUsuario, string passwordHash,

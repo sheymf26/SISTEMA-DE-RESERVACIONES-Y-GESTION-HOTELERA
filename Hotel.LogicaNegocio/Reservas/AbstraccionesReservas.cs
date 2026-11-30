@@ -17,6 +17,8 @@ public interface IRepositorioReservas
 
     Task AplicarDescuentoAsync(int idReserva, int? idDescuento, string? codigo, int? idUsuario, int? idClienteSolicitante, CancellationToken ct);
     Task RegistrarPagoAsync(int idReserva, SolicitudPago pago, int idUsuario, CancellationToken ct);
+    Task<bool> PagoPerteneceAsync(int idReserva, int idPago, CancellationToken ct);
+    Task AnularPagoAsync(int idPago, string motivo, int idUsuario, CancellationToken ct);
     Task ModificarOcupacionAsync(int idReservaHabitacion, byte adultos, byte ninos, int idUsuario, CancellationToken ct);
     Task CambiarHabitacionAsync(int idReservaHabitacion, SolicitudCambioHabitacion cambio, int idUsuario, CancellationToken ct);
 

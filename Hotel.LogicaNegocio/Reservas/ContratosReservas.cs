@@ -52,6 +52,10 @@ public sealed record SolicitudPago(
     decimal Monto,
     [StringLength(50)] string? Referencia = null);
 
+//Pago registrado por error (monto, método o reservación equivocados): se anula y se registra el correcto
+public sealed record SolicitudAnulacionPago(
+    [Required(ErrorMessage = "Indique el motivo de la anulación."), StringLength(200)] string Motivo);
+
 public sealed record SolicitudOcupacion(
     [Range(1, 8, ErrorMessage = "Debe haber al menos un adulto.")] byte Adultos,
     [Range(0, 7)] byte Ninos);
@@ -98,7 +102,8 @@ public sealed record LineaReservaDto(
 public sealed record AbonoDto(byte Numero, string Concepto, decimal MontoProgramado, decimal MontoPagado, decimal SaldoPendiente,
                               DateTime FechaLimite, string Estado, DateTime? FechaPago);
 
-public sealed record PagoDto(int IdPago, string TipoMovimiento, string Metodo, decimal Monto, string? Referencia, bool Anulado, DateTime Fecha);
+public sealed record PagoDto(int IdPago, string TipoMovimiento, string Metodo, decimal Monto, string? Referencia, bool Anulado, DateTime Fecha,
+                             string? MotivoAnulacion = null, DateTime? FechaAnulacion = null);
 
 public sealed record CancelacionDto(DateTime FechaCancelacion, int HorasAntelacion, decimal PorcentajeAplicado, bool EraClienteFrecuente,
                                     decimal MontoPagado, decimal MontoRetenido, decimal MontoReembolso, string Motivo);

@@ -79,7 +79,8 @@ public sealed class RepositorioReservas(HotelDbContext db, EjecutorSp sp) : IRep
                     .ToList(),
                 r.Pago
                     .OrderBy(p => p.Fecha).ThenBy(p => p.IdPago)
-                    .Select(p => new PagoDto(p.IdPago, p.TipoMovimiento, p.Metodo, p.Monto, p.Referencia, p.Anulado, p.Fecha))
+                    .Select(p => new PagoDto(p.IdPago, p.TipoMovimiento, p.Metodo, p.Monto, p.Referencia, p.Anulado, p.Fecha,
+                                             p.MotivoAnulacion, p.FechaAnulacion))
                     .ToList(),
                 r.Cancelacion == null ? null : new CancelacionDto(
                     r.Cancelacion.FechaCancelacion, r.Cancelacion.HorasAntelacion, r.Cancelacion.PorcentajeAplicado,
@@ -160,6 +161,13 @@ public sealed class RepositorioReservas(HotelDbContext db, EjecutorSp sp) : IRep
             pago.Referencia,
             IdUsuario = idUsuario
         }, ct);
+
+    public Task<bool> PagoPerteneceAsync(int idReserva, int idPago, CancellationToken ct) =>
+        db.Pago.AnyAsync(p => p.IdPago == idPago && p.IdReserva == idReserva, ct);
+
+    //Exige FACTURACION:A dentro del SP; trg_Pago_Procesar recalcula lo pagado y el plan de abonos
+    public Task AnularPagoAsync(int idPago, string motivo, int idUsuario, CancellationToken ct) =>
+        sp.EjecutarAsync("res.sp_AnularPago", new { IdPago = idPago, Motivo = motivo, IdUsuario = idUsuario }, ct);
 
     public Task ModificarOcupacionAsync(int idReservaHabitacion, byte adultos, byte ninos, int idUsuario, CancellationToken ct) =>
         sp.EjecutarAsync("res.sp_ModificarHuespedes", new

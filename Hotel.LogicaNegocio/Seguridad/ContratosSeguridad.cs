@@ -64,6 +64,15 @@ public sealed record SolicitudCambioPassword(
     [Required(ErrorMessage = "Indique la contraseña actual.")] string PasswordActual,
     [Required(ErrorMessage = "Indique la contraseña nueva.")] string PasswordNueva);
 
+//"Olvidé mi contraseña": se acepta el nombre de usuario o el correo
+public sealed record SolicitudRecuperacion(
+    [Required(ErrorMessage = "Indique el usuario o el correo."), StringLength(150)] string Login);
+
+//Token = el que llegó en el enlace del correo
+public sealed record SolicitudRestablecerPassword(
+    [Required(ErrorMessage = "Falta el token del enlace."), StringLength(100)] string Token,
+    [Required(ErrorMessage = "Indique la contraseña nueva.")] string PasswordNueva);
+
 public sealed record SolicitudEstadoUsuario(bool Activo);
 
 //Salida

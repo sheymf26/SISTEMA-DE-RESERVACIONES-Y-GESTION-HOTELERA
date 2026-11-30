@@ -61,7 +61,7 @@ public sealed class ManejadorErroresSql(
             {
                 50100 or 50101                => (StatusCodes.Status403Forbidden, "Acceso denegado"),
                 50110 or 50111 or 50112       => (StatusCodes.Status401Unauthorized, "Sesión no válida"),
-                50030 or 50081 or 50113 or 50143 or 50144 or 50177 => (StatusCodes.Status404NotFound, "No encontrado"),
+                50030 or 50081 or 50094 or 50113 or 50143 or 50144 or 50177 => (StatusCodes.Status404NotFound, "No encontrado"),
                 50142 or 50145                => (StatusCodes.Status409Conflict, "Conflicto"),
                 50006 or 50082                => (StatusCodes.Status409Conflict, "Operación concurrente"),
                 50010 or 50011 or 50017 or 50018 => (StatusCodes.Status409Conflict, "Sin disponibilidad"),

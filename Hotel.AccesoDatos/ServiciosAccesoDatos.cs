@@ -1,7 +1,9 @@
 using Hotel.AccesoDatos.Contexto;
 using Hotel.AccesoDatos.Procedimientos;
 using Hotel.AccesoDatos.Repositorios;
+using Hotel.LogicaNegocio.Facturacion;
 using Hotel.LogicaNegocio.Habitaciones;
+using Hotel.LogicaNegocio.Recepcion;
 using Hotel.LogicaNegocio.Reservas;
 using Hotel.LogicaNegocio.Seguridad;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +26,8 @@ public static class ServiciosAccesoDatos
         services.AddScoped<IRepositorioReservas, RepositorioReservas>();
         services.AddScoped<IRepositorioClientes, RepositorioClientes>();
         services.AddScoped<IRepositorioDescuentos, RepositorioDescuentos>();
+        services.AddScoped<IRepositorioRecepcion, RepositorioRecepcion>();
+        services.AddScoped<IRepositorioFacturacion, RepositorioFacturacion>();
         return services;
     }
 }
