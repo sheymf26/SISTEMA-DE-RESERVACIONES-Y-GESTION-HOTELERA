@@ -1,3 +1,4 @@
+using Hotel.LogicaNegocio.Habitaciones;
 using Hotel.LogicaNegocio.Seguridad;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,6 +10,8 @@ public static class ServiciosLogicaNegocio
     {
         services.AddScoped<ServicioAutenticacion>();
         services.AddScoped<ServicioUsuarios>();
+        services.AddScoped<ServicioCatalogoHabitaciones>();
+        services.AddScoped<ServicioHabitaciones>();
         return services;
     }
 }

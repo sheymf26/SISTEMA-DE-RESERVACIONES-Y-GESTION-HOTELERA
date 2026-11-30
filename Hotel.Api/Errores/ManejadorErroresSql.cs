@@ -69,12 +69,14 @@ public sealed class ManejadorErroresSql(
             return new ErrorTraducido(status, titulo, negocio.Message, negocio.Number);
         }
 
+        //Si la restricción tiene un mensaje propio se usa ese; si no, uno genérico
+        var mensajeRestriccion = MensajesRestricciones.Buscar(sql.Message);
         return sql.Number switch
         {
             2627 or 2601 => new(StatusCodes.Status409Conflict, "Registro duplicado",
-                                "Ya existe un registro con esos datos.", sql.Number),
+                                mensajeRestriccion ?? "Ya existe un registro con esos datos.", sql.Number),
             547          => new(StatusCodes.Status400BadRequest, "Datos inválidos",
-                                "Los datos no cumplen una validación o hacen referencia a un registro inexistente.", sql.Number),
+                                mensajeRestriccion ?? "Los datos no cumplen una validación o hacen referencia a un registro inexistente.", sql.Number),
             1205         => new(StatusCodes.Status409Conflict, "Operación concurrente",
                                 "El sistema estaba ocupado con otra operación. Intente de nuevo.", sql.Number),
             _ => null // fallas de conexión, timeouts, etc.: 500

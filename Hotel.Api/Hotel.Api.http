@@ -111,4 +111,107 @@ Content-Type: application/json
 POST {{Hotel.Api_HostAddress}}/api/auth/cerrar-sesion
 Authorization: Bearer {{token}}
 
+### ===================== HABITACIONES =====================
+
+### Catálogo público para la app (sin sesión)
+GET {{Hotel.Api_HostAddress}}/api/catalogo/tipos-habitacion
+
+### Tipos de habitación (?incluirInactivos=true)
+GET {{Hotel.Api_HostAddress}}/api/tipos-habitacion
+Authorization: Bearer {{token}}
+
+### Crear tipo de habitación
+POST {{Hotel.Api_HostAddress}}/api/tipos-habitacion
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Junior Suite",
+  "capacidadBase": 2,
+  "capacidadMaxima": 3,
+  "cantidadCamas": 1,
+  "tipoCama": "KING",
+  "precioNoche": 95000,
+  "precioPersonaExtra": 15000,
+  "metrosCuadrados": 38,
+  "descripcion": "Suite pequeña con balcón"
+}
+
+### Activar / desactivar tipo
+PATCH {{Hotel.Api_HostAddress}}/api/tipos-habitacion/5/estado
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "activo": false }
+
+### Asignar / quitar amenidad a un tipo (todas sus habitaciones)
+PUT {{Hotel.Api_HostAddress}}/api/tipos-habitacion/1/amenidades/5
+Authorization: Bearer {{token}}
+
+### Amenidades
+GET {{Hotel.Api_HostAddress}}/api/amenidades
+Authorization: Bearer {{token}}
+
+###
+POST {{Hotel.Api_HostAddress}}/api/amenidades
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "codigo": "TERRAZA", "nombre": "Terraza privada" }
+
+### Temporadas (?anio=2027)
+GET {{Hotel.Api_HostAddress}}/api/temporadas?anio=2027
+Authorization: Bearer {{token}}
+
+###
+POST {{Hotel.Api_HostAddress}}/api/temporadas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Vacaciones de medio año",
+  "tipo": "ALTA",
+  "fechaInicio": "2027-07-01",
+  "fechaFin": "2027-07-15",
+  "porcentajeAjuste": 10
+}
+
+### Edificios y pisos
+GET {{Hotel.Api_HostAddress}}/api/edificios
+Authorization: Bearer {{token}}
+
+### Habitaciones con filtros opcionales
+GET {{Hotel.Api_HostAddress}}/api/habitaciones?edificio=A&piso=1
+Authorization: Bearer {{token}}
+
+### Ocupación de hoy por edificio
+GET {{Hotel.Api_HostAddress}}/api/habitaciones/ocupacion
+Authorization: Bearer {{token}}
+
+### Detalle (amenidades + bloqueos vigentes)
+GET {{Hotel.Api_HostAddress}}/api/habitaciones/1
+Authorization: Bearer {{token}}
+
+### Cambiar estado: DISPONIBLE / LIMPIEZA / MANTENIMIENTO / FUERA_SERVICIO
+PUT {{Hotel.Api_HostAddress}}/api/habitaciones/1/estado
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "estado": "LIMPIEZA" }
+
+### Bloquear por mantenimiento
+POST {{Hotel.Api_HostAddress}}/api/habitaciones/1/bloqueos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fechaDesde": "2026-12-01",
+  "fechaHasta": "2026-12-03",
+  "motivo": "Cambio de alfombra"
+}
+
+### Anular bloqueo
+DELETE {{Hotel.Api_HostAddress}}/api/habitaciones/1/bloqueos/1
+Authorization: Bearer {{token}}
+
 ###
