@@ -89,7 +89,7 @@ public sealed class ServicioAutenticacion(
         if (hasher.Verificar(hashActual, solicitud.PasswordNueva))
             throw new ExcepcionNegocio(TipoError.Validacion, "La contraseña nueva debe ser distinta a la actual.");
 
-        await repo.ActualizarPasswordAsync(idUsuario, hasher.Hashear(solicitud.PasswordNueva), debeCambiar: false, ct);
+        await repo.CambiarPasswordAsync(idUsuario, hasher.Hashear(solicitud.PasswordNueva), ct);
     }
 
     public Task<int> RegistrarClienteAsync(SolicitudRegistroCliente solicitud, CancellationToken ct)

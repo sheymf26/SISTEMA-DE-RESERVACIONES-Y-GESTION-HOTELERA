@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hotel.AccesoDatos.Repositorios;
 
-//Las operaciones con reglas van por los procedimientos seg.*; las lecturas simples, con EF
+//rol_api tiene DENY sobre todo el esquema seg: TODO pasa por procedimientos seg.* (solo dbo.Parametro se lee con EF)
 public sealed class RepositorioSeguridad(HotelDbContext db, EjecutorSp sp) : IRepositorioSeguridad
 {
     //Login y sesión
@@ -15,15 +15,9 @@ public sealed class RepositorioSeguridad(HotelDbContext db, EjecutorSp sp) : IRe
     public Task<UsuarioLogin?> ObtenerUsuarioLoginAsync(string login, CancellationToken ct) =>
         sp.ConsultarUnoAsync<UsuarioLogin>("seg.sp_ObtenerUsuarioLogin", new { Login = login }, ct);
 
-    //Se reutiliza sp_ObtenerUsuarioLogin para que AccesoSistema/AccesoApp se calculen en un solo lugar
-    public async Task<UsuarioLogin?> ObtenerUsuarioPorIdAsync(int idUsuario, CancellationToken ct)
-    {
-        var nombreUsuario = await db.Usuario.AsNoTracking()
-            .Where(u => u.IdUsuario == idUsuario)
-            .Select(u => u.NombreUsuario)
-            .FirstOrDefaultAsync(ct);
-        return nombreUsuario is null ? null : await ObtenerUsuarioLoginAsync(nombreUsuario, ct);
-    }
+    //seg.sp_ObtenerUsuario reutiliza sp_ObtenerUsuarioLogin: AccesoSistema/AccesoApp se calculan en un solo lugar
+    public Task<UsuarioLogin?> ObtenerUsuarioPorIdAsync(int idUsuario, CancellationToken ct) =>
+        sp.ConsultarUnoAsync<UsuarioLogin>("seg.sp_ObtenerUsuario", new { IdUsuario = idUsuario }, ct);
 
     public async Task<ResultadoIntento> RegistrarIntentoAsync(string login, bool exitoso, string origen, string? ip,
                                                              string? dispositivo, CancellationToken ct) =>
@@ -49,10 +43,7 @@ public sealed class RepositorioSeguridad(HotelDbContext db, EjecutorSp sp) : IRe
         sp.EjecutarAsync("seg.sp_CerrarSesion", new { IdUsuario = idUsuario }, ct);
 
     public Task<EstadoSesion?> ObtenerEstadoSesionAsync(int idUsuario, CancellationToken ct) =>
-        db.Usuario.AsNoTracking()
-            .Where(u => u.IdUsuario == idUsuario)
-            .Select(u => new EstadoSesion(u.SecurityStamp, u.Activo))
-            .FirstOrDefaultAsync(ct);
+        sp.ConsultarUnoAsync<EstadoSesion>("seg.sp_ObtenerEstadoSesion", new { IdUsuario = idUsuario }, ct);
 
     public Task<decimal?> ObtenerParametroAsync(string clave, CancellationToken ct) =>
         db.Parametro.AsNoTracking()
@@ -62,25 +53,19 @@ public sealed class RepositorioSeguridad(HotelDbContext db, EjecutorSp sp) : IRe
 
     //Contraseña
 
-    public Task<string?> ObtenerPasswordHashAsync(int idUsuario, CancellationToken ct) =>
-        db.Usuario.AsNoTracking()
-            .Where(u => u.IdUsuario == idUsuario && u.Activo)
-            .Select(u => u.PasswordHash)
-            .FirstOrDefaultAsync(ct);
+    public async Task<string?> ObtenerPasswordHashAsync(int idUsuario, CancellationToken ct) =>
+        await ObtenerUsuarioPorIdAsync(idUsuario, ct) is { Activo: true } usuario ? usuario.PasswordHash : null;
 
-    public Task ActualizarPasswordAsync(int idUsuario, string passwordHash, bool debeCambiar, CancellationToken ct) =>
-        db.Usuario
-            .Where(u => u.IdUsuario == idUsuario)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(u => u.PasswordHash, passwordHash)
-                .SetProperty(u => u.DebeCambiarPassword, debeCambiar), ct);
+    //El trigger de seg.Usuario renueva el sello y revoca los refresh tokens
+    public Task CambiarPasswordAsync(int idUsuario, string passwordHash, CancellationToken ct) =>
+        sp.EjecutarAsync("seg.sp_CambiarPassword", new { IdUsuario = idUsuario, PasswordHash = passwordHash }, ct);
 
     //Altas
 
     public async Task<int> RegistrarClienteAsync(DatosPersona persona, string nombreUsuario, string passwordHash,
                                                  CancellationToken ct)
     {
-        var parametros = ParametrosPersona(persona);
+        var parametros = ParametrosSp.Persona(persona);
         parametros.Add("NombreUsuario", nombreUsuario);
         parametros.Add("PasswordHash", passwordHash);
         parametros.Add("IdCliente", dbType: DbType.Int32, direction: ParameterDirection.Output);
@@ -88,8 +73,8 @@ public sealed class RepositorioSeguridad(HotelDbContext db, EjecutorSp sp) : IRe
         return parametros.Get<int>("IdCliente");
     }
 
-    public Task<bool> ExisteAdministradorAsync(CancellationToken ct) =>
-        db.UsuarioRol.AnyAsync(ur => ur.IdRolNavigation.Codigo == "ADMIN" && ur.IdUsuarioNavigation.Activo, ct);
+    public async Task<bool> ExisteAdministradorAsync(CancellationToken ct) =>
+        await sp.ConsultarUnoAsync<bool>("seg.sp_HayAdministrador", null, ct);
 
     //Empleado + usuario ADMIN en una sola transacción: si falla el usuario, no queda un empleado suelto
     public async Task<int> InicializarAdministradorAsync(DatosPersona persona, DatosEmpleado empleado, string nombreUsuario,
@@ -97,7 +82,7 @@ public sealed class RepositorioSeguridad(HotelDbContext db, EjecutorSp sp) : IRe
     {
         await using var transaccion = await db.Database.BeginTransactionAsync(ct);
 
-        var parametros = ParametrosPersona(persona);
+        var parametros = ParametrosSp.Persona(persona);
         parametros.Add("IdPuesto", empleado.IdPuesto);
         parametros.Add("TipoSalario", empleado.TipoSalario);
         parametros.Add("MontoSalario", empleado.MontoSalario);
@@ -117,17 +102,15 @@ public sealed class RepositorioSeguridad(HotelDbContext db, EjecutorSp sp) : IRe
     {
         await using var transaccion = await db.Database.BeginTransactionAsync(ct);
         var idUsuario = await CrearUsuarioSpAsync(idPersona, nombreUsuario, passwordHash, codigoRol, idUsuarioAdmin, ct);
-        await db.Usuario
-            .Where(u => u.IdUsuario == idUsuario)
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.DebeCambiarPassword, true), ct);
+        await sp.EjecutarAsync("seg.sp_ExigirCambioPassword", new { IdUsuarioAdmin = idUsuarioAdmin, IdUsuario = idUsuario }, ct);
         await transaccion.CommitAsync(ct);
         return idUsuario;
     }
 
     //Administración
 
-    public Task<bool> ExisteRolAsync(string codigoRol, CancellationToken ct) =>
-        db.Rol.AnyAsync(r => r.Codigo == codigoRol && r.Activo, ct);
+    public async Task<bool> ExisteRolAsync(string codigoRol, CancellationToken ct) =>
+        await sp.ConsultarUnoAsync<bool>("seg.sp_ExisteRol", new { CodigoRol = codigoRol }, ct);
 
     public Task AsignarRolAsync(int idUsuarioAdmin, int idUsuario, string codigoRol, CancellationToken ct) =>
         sp.EjecutarAsync("seg.sp_AsignarRol",
@@ -137,40 +120,32 @@ public sealed class RepositorioSeguridad(HotelDbContext db, EjecutorSp sp) : IRe
         sp.EjecutarAsync("seg.sp_QuitarRol",
             new { IdUsuarioAdmin = idUsuarioAdmin, IdUsuario = idUsuario, CodigoRol = codigoRol }, ct);
 
-    public async Task<bool> CambiarEstadoUsuarioAsync(int idUsuario, bool activo, CancellationToken ct) =>
-        await db.Usuario
-            .Where(u => u.IdUsuario == idUsuario)
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.Activo, activo), ct) > 0;
+    //La BD exige SEGURIDAD:E, impide desactivarse a sí mismo (50109) y avisa si no existe (50113)
+    public Task CambiarEstadoUsuarioAsync(int idUsuarioAdmin, int idUsuario, bool activo, CancellationToken ct) =>
+        sp.EjecutarAsync("seg.sp_CambiarEstadoUsuario",
+            new { IdUsuarioAdmin = idUsuarioAdmin, IdUsuario = idUsuario, Activo = activo }, ct);
 
-    public Task<List<UsuarioResumen>> ListarUsuariosAsync(CancellationToken ct) =>
-        db.Usuario.AsNoTracking()
-            .OrderBy(u => u.NombreUsuario)
-            .Select(u => new UsuarioResumen(
-                u.IdUsuario,
-                u.NombreUsuario,
-                u.IdUsuarioNavigation.Nombre + " " + u.IdUsuarioNavigation.Apellidos,
-                u.IdUsuarioNavigation.Correo,
-                u.Activo,
-                u.DebeCambiarPassword,
-                u.BloqueadoHasta,
-                u.UltimoAcceso,
-                u.UsuarioRol.Select(ur => ur.IdRolNavigation.Codigo).ToList()))
-            .ToListAsync(ct);
+    public async Task<List<UsuarioResumen>> ListarUsuariosAsync(int idUsuarioAdmin, CancellationToken ct) =>
+        (await sp.ConsultarAsync<FilaUsuario>("seg.sp_ListarUsuarios", new { IdUsuarioAdmin = idUsuarioAdmin }, ct))
+        .Select(u => new UsuarioResumen(u.IdUsuario, u.NombreUsuario, u.NombreCompleto, u.Correo, u.Activo,
+                                        u.DebeCambiarPassword, u.BloqueadoHasta, u.UltimoAcceso,
+                                        u.Roles?.Split(',').ToList() ?? []))
+        .ToList();
 
-    public Task<List<RolResumen>> ListarRolesAsync(CancellationToken ct) =>
-        db.Rol.AsNoTracking()
-            .OrderBy(r => r.Ambito).ThenBy(r => r.Nombre)
-            .Select(r => new RolResumen(
-                r.Codigo,
-                r.Nombre,
-                r.Ambito,
-                r.Activo,
-                r.RolModulo
-                    .OrderBy(rm => rm.IdModuloNavigation.Nombre)
-                    .Select(rm => new PermisoModulo(rm.IdModuloNavigation.Codigo, rm.IdModuloNavigation.Nombre,
-                                                    rm.PuedeVer, rm.PuedeCrear, rm.PuedeEditar, rm.PuedeAnular))
-                    .ToList()))
-            .ToListAsync(ct);
+    //El SP devuelve una fila por rol y módulo: aquí se agrupa por rol
+    public async Task<List<RolResumen>> ListarRolesAsync(int idUsuarioAdmin, CancellationToken ct) =>
+        (await sp.ConsultarAsync<FilaRolModulo>("seg.sp_ListarRoles", new { IdUsuarioAdmin = idUsuarioAdmin }, ct))
+        .GroupBy(f => f.Codigo)
+        .Select(g =>
+        {
+            var r = g.First();
+            return new RolResumen(r.Codigo, r.Nombre, r.Ambito, r.Activo,
+                g.Where(f => f.Modulo is not null)
+                 .Select(f => new PermisoModulo(f.Modulo!, f.NombreModulo!, f.PuedeVer == true, f.PuedeCrear == true,
+                                                f.PuedeEditar == true, f.PuedeAnular == true))
+                 .ToList());
+        })
+        .ToList();
 
     //Apoyo
 
@@ -190,13 +165,30 @@ public sealed class RepositorioSeguridad(HotelDbContext db, EjecutorSp sp) : IRe
         return parametros.Get<int>("IdUsuario");
     }
 
-    private static DynamicParameters ParametrosPersona(DatosPersona p) => new(new
+    private sealed class FilaUsuario
     {
-        p.TipoIdentificacion,
-        Identificacion = p.Identificacion.Trim().ToUpperInvariant(),
-        Nombre = p.Nombre.Trim(),
-        Apellidos = p.Apellidos.Trim(),
-        Correo = p.Correo.Trim().ToLowerInvariant(),
-        Telefono = p.Telefono?.Trim()
-    });
+        public int IdUsuario { get; init; }
+        public string NombreUsuario { get; init; } = "";
+        public string NombreCompleto { get; init; } = "";
+        public string Correo { get; init; } = "";
+        public bool Activo { get; init; }
+        public bool DebeCambiarPassword { get; init; }
+        public DateTime? BloqueadoHasta { get; init; }
+        public DateTime? UltimoAcceso { get; init; }
+        public string? Roles { get; init; }
+    }
+
+    private sealed class FilaRolModulo
+    {
+        public string Codigo { get; init; } = "";
+        public string Nombre { get; init; } = "";
+        public string Ambito { get; init; } = "";
+        public bool Activo { get; init; }
+        public string? Modulo { get; init; }
+        public string? NombreModulo { get; init; }
+        public bool? PuedeVer { get; init; }
+        public bool? PuedeCrear { get; init; }
+        public bool? PuedeEditar { get; init; }
+        public bool? PuedeAnular { get; init; }
+    }
 }

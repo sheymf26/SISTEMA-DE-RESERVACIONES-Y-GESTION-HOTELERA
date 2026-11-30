@@ -16,7 +16,7 @@ public interface IRepositorioSeguridad
 
     // Contraseña
     Task<string?> ObtenerPasswordHashAsync(int idUsuario, CancellationToken ct);
-    Task ActualizarPasswordAsync(int idUsuario, string passwordHash, bool debeCambiar, CancellationToken ct);
+    Task CambiarPasswordAsync(int idUsuario, string passwordHash, CancellationToken ct);
 
     // Altas
     Task<int> RegistrarClienteAsync(DatosPersona persona, string nombreUsuario, string passwordHash, CancellationToken ct);
@@ -28,9 +28,9 @@ public interface IRepositorioSeguridad
     Task<bool> ExisteRolAsync(string codigoRol, CancellationToken ct);
     Task AsignarRolAsync(int idUsuarioAdmin, int idUsuario, string codigoRol, CancellationToken ct);
     Task QuitarRolAsync(int idUsuarioAdmin, int idUsuario, string codigoRol, CancellationToken ct);
-    Task<bool> CambiarEstadoUsuarioAsync(int idUsuario, bool activo, CancellationToken ct);
-    Task<List<UsuarioResumen>> ListarUsuariosAsync(CancellationToken ct);
-    Task<List<RolResumen>> ListarRolesAsync(CancellationToken ct);
+    Task CambiarEstadoUsuarioAsync(int idUsuarioAdmin, int idUsuario, bool activo, CancellationToken ct);
+    Task<List<UsuarioResumen>> ListarUsuariosAsync(int idUsuarioAdmin, CancellationToken ct);
+    Task<List<RolResumen>> ListarRolesAsync(int idUsuarioAdmin, CancellationToken ct);
 }
 
 //Implementado en la API (ASP.NET Identity PasswordHasher: PBKDF2, el formato "AQAAAA..." que acepta CK_Usuario_Hash)

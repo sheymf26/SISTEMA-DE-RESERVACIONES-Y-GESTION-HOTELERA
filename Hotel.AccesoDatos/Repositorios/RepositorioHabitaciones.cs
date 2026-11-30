@@ -8,8 +8,6 @@ namespace Hotel.AccesoDatos.Repositorios;
 
 public sealed class RepositorioHabitaciones(HotelDbContext db, EjecutorSp sp) : IRepositorioHabitaciones
 {
-    private static readonly string[] EstadosReservaVigente = ["PENDIENTE", "CONFIRMADA", "CHECKIN"];
-
     private static DateOnly Hoy => DateOnly.FromDateTime(DateTime.Today);
 
     public Task<List<EdificioDto>> ListarEdificiosAsync(CancellationToken ct) =>
@@ -80,24 +78,18 @@ public sealed class RepositorioHabitaciones(HotelDbContext db, EjecutorSp sp) : 
     public Task<bool> ExisteHabitacionAsync(int idHabitacion, CancellationToken ct) =>
         db.Habitacion.AnyAsync(h => h.IdHabitacion == idHabitacion, ct);
 
-    public Task<bool> TieneReservasVigentesAsync(int idHabitacion, CancellationToken ct) =>
-        db.ReservaHabitacion.AnyAsync(l =>
-            l.IdHabitacion == idHabitacion
-            && l.Estado == "ACTIVA"
-            && EstadosReservaVigente.Contains(l.IdReservaNavigation.Estado)
-            && l.FechaHasta > Hoy, ct);
-
     public Task CambiarEstadoHabitacionAsync(int idHabitacion, string estado, int idUsuario, CancellationToken ct) =>
         sp.EjecutarAsync("hab.sp_CambiarEstadoHabitacion",
             new { IdHabitacion = idHabitacion, Estado = estado, IdUsuario = idUsuario }, ct);
 
-    public Task CambiarTipoHabitacionAsync(int idHabitacion, int idTipoHabitacion, CancellationToken ct) =>
-        db.Habitacion.Where(h => h.IdHabitacion == idHabitacion)
-            .ExecuteUpdateAsync(s => s.SetProperty(h => h.IdTipoHabitacion, idTipoHabitacion), ct);
+    //rol_api no tiene UPDATE sobre hab.Habitacion: va por procedimiento (que además revisa reservas vigentes)
+    public Task CambiarTipoHabitacionAsync(int idHabitacion, int idTipoHabitacion, int idUsuario, CancellationToken ct) =>
+        sp.EjecutarAsync("hab.sp_CambiarTipoHabitacion",
+            new { IdHabitacion = idHabitacion, IdTipoHabitacion = idTipoHabitacion, IdUsuario = idUsuario }, ct);
 
-    public Task CambiarActivaHabitacionAsync(int idHabitacion, bool activa, CancellationToken ct) =>
-        db.Habitacion.Where(h => h.IdHabitacion == idHabitacion)
-            .ExecuteUpdateAsync(s => s.SetProperty(h => h.Activa, activa), ct);
+    public Task CambiarActivaHabitacionAsync(int idHabitacion, bool activa, int idUsuario, CancellationToken ct) =>
+        sp.EjecutarAsync("hab.sp_CambiarActivaHabitacion",
+            new { IdHabitacion = idHabitacion, Activa = activa, IdUsuario = idUsuario }, ct);
 
     //Bloqueos
 
@@ -106,7 +98,7 @@ public sealed class RepositorioHabitaciones(HotelDbContext db, EjecutorSp sp) : 
             .Where(b => b.IdHabitacion == idHabitacion && (!soloVigentes || (b.Activo && b.FechaHasta > Hoy)))
             .OrderBy(b => b.FechaDesde)
             .Select(b => new BloqueoDto(b.IdBloqueo, b.FechaDesde, b.FechaHasta, b.Motivo, b.Activo,
-                                        b.CreadoPorNavigation == null ? null : b.CreadoPorNavigation.NombreUsuario,
+                                        db.Persona.Where(p => p.IdPersona == b.CreadoPor).Select(p => p.Nombre + " " + p.Apellidos).FirstOrDefault(),
                                         b.FechaCreacion))
             .ToListAsync(ct);
 

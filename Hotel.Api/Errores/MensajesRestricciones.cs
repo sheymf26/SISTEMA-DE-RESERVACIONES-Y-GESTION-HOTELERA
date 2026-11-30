@@ -29,7 +29,19 @@ public static partial class MensajesRestricciones
         ["CK_Temporada_Fechas"] = "La fecha final de la temporada no puede ser anterior a la inicial.",
         ["CK_Temporada_Ajuste"] = "El ajuste debe estar entre -90 % y 200 %: positivo para temporada ALTA y negativo para BAJA.",
         ["CK_Bloqueo_Fechas"] = "La fecha final del bloqueo debe ser posterior a la inicial.",
-        ["CK_Habitacion_Estado"] = "Estado de habitación inválido."
+        ["CK_Habitacion_Estado"] = "Estado de habitación inválido.",
+
+        // Reservas
+        ["CK_Reserva_MaxNoches"] = "Una reservación puede durar como máximo 60 noches.",
+        ["CK_RH_Personas"] = "Cada habitación necesita al menos un adulto y máximo 8 personas.",
+        ["CK_Huesped_Id"] = "Indique el tipo y el número de identificación del huésped, o ninguno de los dos.",
+        ["CK_Pago_Monto"] = "El monto debe ser mayor a cero.",
+        ["CK_Pago_SinTarjeta"] = "La referencia no puede contener un número de tarjeta (13 o más dígitos seguidos): use el número de autorización.",
+        ["UX_Descuento_Codigo"] = "Ya existe un descuento con ese código.",
+        ["CK_Descuento_Valor"] = "El valor debe ser mayor a cero y, si es porcentaje, como máximo 100.",
+        ["CK_Descuento_Codigo"] = "Las promociones necesitan un código; los descuentos de cliente frecuente y las cortesías no llevan código.",
+        ["CK_Descuento_Fechas"] = "La fecha final del descuento no puede ser anterior a la inicial.",
+        ["CK_Descuento_Usos"] = "Los usos máximos deben ser mayores a cero."
     };
 
     //El nombre de la restricción viene entre comillas en el mensaje de SQL Server (en cualquier idioma)
@@ -40,6 +52,6 @@ public static partial class MensajesRestricciones
         return null;
     }
 
-    [GeneratedRegex(@"\b(CK|UQ|FK|PK)_[A-Za-z0-9_]+")]
+    [GeneratedRegex(@"\b(CK|UQ|UX|FK|PK)_[A-Za-z0-9_]+")]
     private static partial Regex NombreRestriccion();
 }

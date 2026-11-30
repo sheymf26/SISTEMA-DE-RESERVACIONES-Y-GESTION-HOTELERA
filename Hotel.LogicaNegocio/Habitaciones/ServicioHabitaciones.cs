@@ -30,22 +30,13 @@ public sealed class ServicioHabitaciones(
         await repo.CambiarEstadoHabitacionAsync(idHabitacion, estado, IdUsuario, ct);
     }
 
-    //Cambiar el tipo cambia capacidad y precio: no se permite con reservas vigentes en la habitación
-    public async Task CambiarTipoAsync(int idHabitacion, int idTipoHabitacion, CancellationToken ct)
-    {
-        await ExigirHabitacionAsync(idHabitacion, ct);
-        if (!await catalogo.ExisteTipoAsync(idTipoHabitacion, soloActivos: true, ct))
-            throw new ExcepcionNegocio(TipoError.NoEncontrado, "El tipo de habitación no existe o está inactivo.");
-        await ExigirSinReservasAsync(idHabitacion, "cambiar su tipo", ct);
-        await repo.CambiarTipoHabitacionAsync(idHabitacion, idTipoHabitacion, ct);
-    }
+    //hab.sp_CambiarTipoHabitacion: exige tipo activo y que no haya reservas vigentes (cambia capacidad y precio)
+    public Task CambiarTipoAsync(int idHabitacion, int idTipoHabitacion, CancellationToken ct) =>
+        repo.CambiarTipoHabitacionAsync(idHabitacion, idTipoHabitacion, IdUsuario, ct);
 
-    public async Task CambiarActivaAsync(int idHabitacion, bool activa, CancellationToken ct)
-    {
-        await ExigirHabitacionAsync(idHabitacion, ct);
-        if (!activa) await ExigirSinReservasAsync(idHabitacion, "desactivarla", ct);
-        await repo.CambiarActivaHabitacionAsync(idHabitacion, activa, ct);
-    }
+    //hab.sp_CambiarActivaHabitacion: no se desactiva con reservas vigentes
+    public Task CambiarActivaAsync(int idHabitacion, bool activa, CancellationToken ct) =>
+        repo.CambiarActivaHabitacionAsync(idHabitacion, activa, IdUsuario, ct);
 
     //Amenidad extra de una habitación puntual (además de las de su tipo)
     public async Task ConfigurarAmenidadAsync(int idHabitacion, int idAmenidad, bool asignar, CancellationToken ct)
@@ -83,12 +74,6 @@ public sealed class ServicioHabitaciones(
         if (!await repo.ExisteHabitacionAsync(idHabitacion, ct)) throw HabitacionNoExiste();
     }
 
-    private async Task ExigirSinReservasAsync(int idHabitacion, string accion, CancellationToken ct)
-    {
-        if (await repo.TieneReservasVigentesAsync(idHabitacion, ct))
-            throw new ExcepcionNegocio(TipoError.Conflicto,
-                $"La habitación tiene reservaciones vigentes: reubíquelas antes de {accion}.");
-    }
 
     private static ExcepcionNegocio HabitacionNoExiste() => new(TipoError.NoEncontrado, "La habitación no existe.");
 }

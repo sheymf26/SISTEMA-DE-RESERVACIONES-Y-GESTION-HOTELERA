@@ -215,3 +215,132 @@ DELETE {{Hotel.Api_HostAddress}}/api/habitaciones/1/bloqueos/1
 Authorization: Bearer {{token}}
 
 ###
+
+### ===================== RESERVAS =====================
+
+### Disponibilidad (pública, agrupada por tipo)
+GET {{Hotel.Api_HostAddress}}/api/disponibilidad?fechaEntrada=2026-12-10&fechaSalida=2026-12-13&personas=2
+
+### Políticas de cancelación (pública)
+GET {{Hotel.Api_HostAddress}}/api/politicas-cancelacion
+
+### Registrar cliente en recepción (sin cuenta en la app)
+POST {{Hotel.Api_HostAddress}}/api/clientes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "tipoIdentificacion": "CEDULA",
+  "identificacion": "404440444",
+  "nombre": "Carlos",
+  "apellidos": "Mora",
+  "correo": "carlos@correo.test",
+  "telefono": "88887777"
+}
+
+### Buscar clientes
+GET {{Hotel.Api_HostAddress}}/api/clientes?texto=mora
+Authorization: Bearer {{token}}
+
+### Crear reserva en recepción (sin idHabitacion la BD asigna una del tipo)
+POST {{Hotel.Api_HostAddress}}/api/reservas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "idCliente": 2,
+  "fechaEntrada": "2026-12-10",
+  "fechaSalida": "2026-12-13",
+  "habitaciones": [ { "idTipoHabitacion": 2, "adultos": 2, "ninos": 0 } ],
+  "codigoDescuento": null,
+  "observaciones": "Llega tarde"
+}
+
+### Listar reservas (filtros opcionales)
+GET {{Hotel.Api_HostAddress}}/api/reservas?estado=PENDIENTE&pagina=1&tamano=20
+Authorization: Bearer {{token}}
+
+### Detalle (líneas, huéspedes, plan de abonos, pagos, cancelación)
+GET {{Hotel.Api_HostAddress}}/api/reservas/1
+Authorization: Bearer {{token}}
+
+### Registrar pago (al cubrir el anticipo la reserva pasa a CONFIRMADA)
+POST {{Hotel.Api_HostAddress}}/api/reservas/1/pagos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "tipoMovimiento": "ANTICIPO", "metodo": "SINPE", "monto": 55935, "referencia": "AUT-778899" }
+
+### Aplicar descuento (recepción: por código o idDescuento)
+POST {{Hotel.Api_HostAddress}}/api/reservas/1/descuento
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "codigo": "NAVIDAD10" }
+
+### Cambiar ocupación de una habitación de la reserva
+PUT {{Hotel.Api_HostAddress}}/api/reservas/1/lineas/1/ocupacion
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "adultos": 3, "ninos": 0 }
+
+### Cambiar de habitación (sin idHabitacionNueva la asigna la BD)
+POST {{Hotel.Api_HostAddress}}/api/reservas/1/lineas/1/cambio
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "motivo": "Pidió vista al jardín" }
+
+### Registrar huésped
+POST {{Hotel.Api_HostAddress}}/api/reservas/1/lineas/1/huespedes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombreCompleto": "Ana Mora", "tipoIdentificacion": "CEDULA", "identificacion": "505550555" }
+
+### Simular cancelación
+GET {{Hotel.Api_HostAddress}}/api/reservas/1/cancelacion
+Authorization: Bearer {{token}}
+
+### Cancelar
+POST {{Hotel.Api_HostAddress}}/api/reservas/1/cancelacion
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "motivo": "El cliente canceló por teléfono", "metodoReembolso": "SINPE" }
+
+### Descuentos
+GET {{Hotel.Api_HostAddress}}/api/descuentos?incluirInactivos=true
+Authorization: Bearer {{token}}
+
+###
+POST {{Hotel.Api_HostAddress}}/api/descuentos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Navidad 10%", "clase": "PROMOCION", "tipo": "PORCENTAJE", "valor": 10, "aplicaA": "HOSPEDAJE", "codigo": "NAVIDAD10" }
+
+### --- App de clientes (token de un login con origen APP) ---
+GET {{Hotel.Api_HostAddress}}/api/mis-reservas
+Authorization: Bearer {{token}}
+
+###
+POST {{Hotel.Api_HostAddress}}/api/mis-reservas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fechaEntrada": "2026-12-13",
+  "fechaSalida": "2026-12-17",
+  "habitaciones": [ { "idTipoHabitacion": 2, "adultos": 2 } ]
+}
+
+###
+POST {{Hotel.Api_HostAddress}}/api/mis-reservas/1/cancelacion
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "motivo": "Cambio de planes" }
+
+###

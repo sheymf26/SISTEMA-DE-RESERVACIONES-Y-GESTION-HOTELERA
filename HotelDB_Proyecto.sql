@@ -3043,6 +3043,147 @@ BEGIN
 END
 GO
 
+-- 18b. PROCEDIMIENTOS DE APOYO AL API
+/* rol_api no puede leer ni escribir seg.* y no tiene UPDATE sobre hab.Habitacion:
+   todo lo que el API necesita de esas tablas pasa por aquí. */
+
+-- Se consulta en cada petición autenticada: si el sello cambió o el usuario se desactivó, el JWT ya no sirve
+CREATE PROCEDURE seg.sp_ObtenerEstadoSesion @IdUsuario INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT SecurityStamp, Activo FROM seg.Usuario WHERE IdUsuario = @IdUsuario;
+END
+GO
+-- Mismas columnas que sp_ObtenerUsuarioLogin, por Id (renovar sesión, "mi perfil")
+CREATE PROCEDURE seg.sp_ObtenerUsuario @IdUsuario INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Login VARCHAR(150) = (SELECT NombreUsuario FROM seg.Usuario WHERE IdUsuario = @IdUsuario);
+    EXEC seg.sp_ObtenerUsuarioLogin @Login;      -- con NULL devuelve el conjunto vacío
+END
+GO
+-- El propio usuario cambia su contraseña (el API ya verificó la actual). El trigger renueva el sello y revoca sesiones
+CREATE PROCEDURE seg.sp_CambiarPassword @IdUsuario INT, @PasswordHash VARCHAR(255)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE seg.Usuario SET PasswordHash = @PasswordHash, DebeCambiarPassword = 0
+    WHERE IdUsuario = @IdUsuario AND Activo = 1;
+    IF @@ROWCOUNT = 0 THROW 50113, N'El usuario no existe o está inactivo.', 1;
+END
+GO
+-- Contraseña temporal asignada por un administrador: debe cambiarla al entrar
+CREATE PROCEDURE seg.sp_ExigirCambioPassword @IdUsuarioAdmin INT, @IdUsuario INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    EXEC seg.sp_ExigirPermiso @IdUsuarioAdmin, 'SEGURIDAD', 'C';
+    UPDATE seg.Usuario SET DebeCambiarPassword = 1 WHERE IdUsuario = @IdUsuario;
+    IF @@ROWCOUNT = 0 THROW 50113, N'El usuario no existe o está inactivo.', 1;
+END
+GO
+-- Desactivar dispara trg_Usuario_Seguridad: renueva el sello y revoca sus sesiones
+CREATE PROCEDURE seg.sp_CambiarEstadoUsuario @IdUsuarioAdmin INT, @IdUsuario INT, @Activo BIT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    EXEC seg.sp_ExigirPermiso @IdUsuarioAdmin, 'SEGURIDAD', 'E';
+    IF @IdUsuarioAdmin = @IdUsuario AND @Activo = 0 THROW 50109, N'Un usuario no puede desactivarse a sí mismo.', 1;
+    UPDATE seg.Usuario SET Activo = @Activo WHERE IdUsuario = @IdUsuario;
+    IF @@ROWCOUNT = 0 THROW 50113, N'El usuario no existe o está inactivo.', 1;
+END
+GO
+-- Arranque: ¿ya existe un administrador activo? (misma condición que sp_CrearUsuario)
+CREATE PROCEDURE seg.sp_HayAdministrador
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT CAST(IIF(EXISTS (SELECT 1 FROM seg.UsuarioRol ur JOIN seg.Rol r ON r.IdRol = ur.IdRol
+                            JOIN seg.Usuario u ON u.IdUsuario = ur.IdUsuario
+                            WHERE r.Codigo = 'ADMIN' AND u.Activo = 1), 1, 0) AS BIT) AS HayAdministrador;
+END
+GO
+-- sp_AsignarRol no avisa si el código no existe: el API lo consulta antes
+CREATE PROCEDURE seg.sp_ExisteRol @CodigoRol VARCHAR(30)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT CAST(IIF(EXISTS (SELECT 1 FROM seg.Rol WHERE Codigo = @CodigoRol AND Activo = 1), 1, 0) AS BIT) AS Existe;
+END
+GO
+CREATE PROCEDURE seg.sp_ListarUsuarios @IdUsuarioAdmin INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    EXEC seg.sp_ExigirPermiso @IdUsuarioAdmin, 'SEGURIDAD', 'V';
+    SELECT u.IdUsuario, u.NombreUsuario, CONCAT(p.Nombre, ' ', p.Apellidos) AS NombreCompleto, p.Correo, u.Activo,
+           u.DebeCambiarPassword, u.BloqueadoHasta, u.UltimoAcceso,
+           (SELECT STRING_AGG(r.Codigo, ',') WITHIN GROUP (ORDER BY r.Codigo)
+            FROM seg.UsuarioRol ur JOIN seg.Rol r ON r.IdRol = ur.IdRol WHERE ur.IdUsuario = u.IdUsuario) AS Roles
+    FROM seg.Usuario u JOIN dbo.Persona p ON p.IdPersona = u.IdUsuario
+    ORDER BY u.NombreUsuario;
+END
+GO
+-- Una fila por rol y módulo (los roles sin módulos salen una vez con Modulo NULL)
+CREATE PROCEDURE seg.sp_ListarRoles @IdUsuarioAdmin INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    EXEC seg.sp_ExigirPermiso @IdUsuarioAdmin, 'SEGURIDAD', 'V';
+    SELECT r.Codigo, r.Nombre, r.Ambito, r.Activo, m.Codigo AS Modulo, m.Nombre AS NombreModulo,
+           rm.PuedeVer, rm.PuedeCrear, rm.PuedeEditar, rm.PuedeAnular
+    FROM seg.Rol r
+    LEFT JOIN seg.RolModulo rm ON rm.IdRol = r.IdRol
+    LEFT JOIN seg.Modulo m     ON m.IdModulo = rm.IdModulo
+    ORDER BY r.Ambito, r.Nombre, m.Nombre;
+END
+GO
+-- Cambiar el tipo cambia capacidad y tarifa: no se permite con reservaciones vigentes en la habitación
+CREATE PROCEDURE hab.sp_CambiarTipoHabitacion @IdHabitacion INT, @IdTipoHabitacion INT, @IdUsuario INT
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    EXEC seg.sp_ExigirPermiso @IdUsuario, 'HABITACIONES', 'E';
+    IF NOT EXISTS (SELECT 1 FROM hab.Habitacion WHERE IdHabitacion = @IdHabitacion)
+        THROW 50144, N'La habitación no existe.', 1;
+    IF NOT EXISTS (SELECT 1 FROM hab.TipoHabitacion WHERE IdTipoHabitacion = @IdTipoHabitacion AND Activo = 1)
+        THROW 50143, N'El tipo de habitación no existe o está inactivo.', 1;
+    BEGIN TRY
+        BEGIN TRAN;
+        EXEC res.sp_BloquearDisponibilidad;          -- que nadie reserve la habitación mientras cambia
+        IF EXISTS (SELECT 1 FROM res.ReservaHabitacion lin JOIN res.Reserva r ON r.IdReserva = lin.IdReserva
+                   WHERE lin.IdHabitacion = @IdHabitacion AND lin.Estado = 'ACTIVA'
+                     AND r.Estado IN ('PENDIENTE','CONFIRMADA','CHECKIN') AND lin.FechaHasta > CAST(SYSDATETIME() AS DATE))
+            THROW 50142, N'La habitación tiene reservaciones vigentes: reubíquelas antes de cambiar su tipo.', 1;
+        UPDATE hab.Habitacion SET IdTipoHabitacion = @IdTipoHabitacion WHERE IdHabitacion = @IdHabitacion;
+        COMMIT;
+    END TRY
+    BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; THROW; END CATCH
+END
+GO
+CREATE PROCEDURE hab.sp_CambiarActivaHabitacion @IdHabitacion INT, @Activa BIT, @IdUsuario INT
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    EXEC seg.sp_ExigirPermiso @IdUsuario, 'HABITACIONES', 'A';
+    IF NOT EXISTS (SELECT 1 FROM hab.Habitacion WHERE IdHabitacion = @IdHabitacion)
+        THROW 50144, N'La habitación no existe.', 1;
+    BEGIN TRY
+        BEGIN TRAN;
+        EXEC res.sp_BloquearDisponibilidad;
+        IF @Activa = 0 AND EXISTS (SELECT 1 FROM res.ReservaHabitacion lin JOIN res.Reserva r ON r.IdReserva = lin.IdReserva
+                                   WHERE lin.IdHabitacion = @IdHabitacion AND lin.Estado = 'ACTIVA'
+                                     AND r.Estado IN ('PENDIENTE','CONFIRMADA','CHECKIN') AND lin.FechaHasta > CAST(SYSDATETIME() AS DATE))
+            THROW 50145, N'La habitación tiene reservaciones vigentes: reubíquelas antes de desactivarla.', 1;
+        UPDATE hab.Habitacion SET Activa = @Activa WHERE IdHabitacion = @IdHabitacion;
+        COMMIT;
+    END TRY
+    BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; THROW; END CATCH
+END
+GO
+
 
 -- 19. DATOS INICIALES
 
@@ -3261,3 +3402,10 @@ CREATE LOGIN hotel_api WITH PASSWORD = N'<<CONTRASEÑA_LARGA_ALEATORIA>>', CHECK
 CREATE USER hotel_api FOR LOGIN hotel_api;
 ALTER ROLE rol_api ADD MEMBER hotel_api;
 */
+-- El login vive en la instancia y sobrevive a recrear la base: si ya existe, se vuelve a crear su usuario aquí
+IF SUSER_ID(N'hotel_api') IS NOT NULL AND USER_ID(N'hotel_api') IS NULL
+BEGIN
+    CREATE USER hotel_api FOR LOGIN hotel_api;
+    ALTER ROLE rol_api ADD MEMBER hotel_api;
+END
+GO

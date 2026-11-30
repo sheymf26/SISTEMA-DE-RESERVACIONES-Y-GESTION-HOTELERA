@@ -1,0 +1,187 @@
+using System.Text.Json;
+using Hotel.LogicaNegocio.Abstracciones;
+using Hotel.LogicaNegocio.Errores;
+using Hotel.LogicaNegocio.Seguridad;
+
+namespace Hotel.LogicaNegocio.Reservas;
+
+//Reservaciones para recepción (módulo RESERVAS) y para la app de clientes (solo las propias).
+//Las reglas (disponibilidad, temporadas, descuentos, abonos, penalizaciones) están en los procedimientos res.*
+public sealed class ServicioReservas(IRepositorioReservas repo, IUsuarioActual usuarioActual)
+{
+    private int IdUsuario => usuarioActual.IdUsuario
+                             ?? throw new ExcepcionNegocio(TipoError.NoAutorizado, "Debe iniciar sesión.");
+
+    //En la app el cliente es la misma persona que el usuario (IdCliente = IdUsuario = IdPersona)
+    private int IdClienteActual => IdUsuario;
+
+    //Disponibilidad
+
+    public async Task<List<DisponibilidadTipo>> BuscarDisponibilidadAsync(FiltroDisponibilidad f, CancellationToken ct)
+    {
+        var filas = await repo.BuscarDisponibilidadAsync(f.FechaEntrada!.Value, f.FechaSalida!.Value, f.Personas, f.IdTipoHabitacion, ct);
+        return filas
+            .GroupBy(x => x.IdTipoHabitacion)
+            .Select(g =>
+            {
+                var t = g.First();
+                return new DisponibilidadTipo(t.IdTipoHabitacion, t.Tipo, t.Descripcion, t.CapacidadBase, t.CapacidadMaxima,
+                    t.CantidadCamas, t.TipoCama, t.MetrosCuadrados, t.PrecioBaseNoche, t.PrecioBasePersonaExtra,
+                    t.SubtotalEstimado ?? 0, g.Count(),
+                    g.Select(h => new HabitacionDisponible(h.IdHabitacion, h.Codigo, h.Edificio, h.Piso, LeerAmenidades(h.Amenidades)))
+                     .ToList());
+            })
+            .ToList();
+    }
+
+    //Crear
+
+    public Task<ReservaDetalle> CrearRecepcionAsync(SolicitudReserva s, CancellationToken ct)
+    {
+        if (s.IdCliente is not int idCliente)
+            throw new ExcepcionNegocio(TipoError.Validacion, "Indique el cliente de la reservación.");
+        return CrearAsync(s, idCliente, "RECEPCION", ct);
+    }
+
+    public Task<ReservaDetalle> CrearPropiaAsync(SolicitudReserva s, CancellationToken ct) =>
+        CrearAsync(s, IdClienteActual, "APP", ct);
+
+    private async Task<ReservaDetalle> CrearAsync(SolicitudReserva s, int idCliente, string canal, CancellationToken ct)
+    {
+        //OPENJSON del SP distingue mayúsculas: se envía con los nombres exactos que espera
+        var habitaciones = JsonSerializer.Serialize(s.Habitaciones.Select(h => new
+        {
+            h.IdHabitacion, h.IdTipoHabitacion, h.Adultos, h.Ninos
+        }));
+        var id = await repo.CrearAsync(idCliente, s.FechaEntrada, s.FechaSalida, canal, habitaciones,
+            Limpiar(s.CodigoDescuento)?.ToUpperInvariant(), Limpiar(s.Observaciones), IdUsuario, ct);
+        return await ObtenerAsync(id, ct);
+    }
+
+    //Consultar
+
+    public Task<PaginaReservas> ListarAsync(FiltroReservas filtro, CancellationToken ct) => repo.ListarAsync(filtro, ct);
+
+    public Task<PaginaReservas> ListarPropiasAsync(FiltroReservas filtro, CancellationToken ct) =>
+        repo.ListarAsync(new FiltroReservas
+        {
+            Estado = filtro.Estado, Desde = filtro.Desde, Hasta = filtro.Hasta, Texto = filtro.Texto,
+            Pagina = filtro.Pagina, Tamano = filtro.Tamano, IdCliente = IdClienteActual
+        }, ct);
+
+    public async Task<ReservaDetalle> ObtenerAsync(int idReserva, CancellationToken ct) =>
+        await repo.ObtenerDetalleAsync(idReserva, ct) ?? throw ReservaNoExiste();
+
+    public async Task<ReservaDetalle> ObtenerPropiaAsync(int idReserva, CancellationToken ct)
+    {
+        await ExigirPropiaAsync(idReserva, ct);
+        return await ObtenerAsync(idReserva, ct);
+    }
+
+    //Descuentos
+
+    public async Task<ReservaDetalle> AplicarDescuentoAsync(int idReserva, SolicitudDescuento s, CancellationToken ct)
+    {
+        if (s.IdDescuento is null && string.IsNullOrWhiteSpace(s.Codigo))
+            throw new ExcepcionNegocio(TipoError.Validacion, "Indique el descuento o su código.");
+        await repo.AplicarDescuentoAsync(idReserva, s.IdDescuento, Limpiar(s.Codigo)?.ToUpperInvariant(), IdUsuario, null, ct);
+        return await ObtenerAsync(idReserva, ct);
+    }
+
+    //La BD exige que sea un código PROMOCION y que rebaje más que el descuento actual
+    public async Task<ReservaDetalle> AplicarCodigoPropioAsync(int idReserva, string? codigo, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(codigo))
+            throw new ExcepcionNegocio(TipoError.Validacion, "Indique el código promocional.");
+        await ExigirPropiaAsync(idReserva, ct);
+        await repo.AplicarDescuentoAsync(idReserva, null, codigo.Trim().ToUpperInvariant(), IdUsuario, IdClienteActual, ct);
+        return await ObtenerAsync(idReserva, ct);
+    }
+
+    //Pagos y cambios (recepción)
+
+    //Al cubrir el anticipo, trg_Pago_Procesar confirma la reservación y reparte lo pagado en el plan de abonos
+    public async Task<ReservaDetalle> RegistrarPagoAsync(int idReserva, SolicitudPago pago, CancellationToken ct)
+    {
+        await ExigirExisteAsync(idReserva, ct);
+        await repo.RegistrarPagoAsync(idReserva, pago with { Referencia = Limpiar(pago.Referencia) }, IdUsuario, ct);
+        return await ObtenerAsync(idReserva, ct);
+    }
+
+    public async Task<ReservaDetalle> ModificarOcupacionAsync(int idReserva, int idLinea, SolicitudOcupacion s, CancellationToken ct)
+    {
+        await ExigirLineaAsync(idReserva, idLinea, ct);
+        await repo.ModificarOcupacionAsync(idLinea, s.Adultos, s.Ninos, IdUsuario, ct);
+        return await ObtenerAsync(idReserva, ct);
+    }
+
+    public async Task<ReservaDetalle> CambiarHabitacionAsync(int idReserva, int idLinea, SolicitudCambioHabitacion s, CancellationToken ct)
+    {
+        await ExigirLineaAsync(idReserva, idLinea, ct);
+        await repo.CambiarHabitacionAsync(idLinea, s with { Motivo = s.Motivo.Trim() }, IdUsuario, ct);
+        return await ObtenerAsync(idReserva, ct);
+    }
+
+    //trg_Huesped_Capacidad impide registrar más huéspedes que personas en la línea
+    public async Task<int> AgregarHuespedAsync(int idReserva, int idLinea, DatosHuesped datos, CancellationToken ct)
+    {
+        await ExigirLineaAsync(idReserva, idLinea, ct);
+        return await repo.AgregarHuespedAsync(idLinea, datos, ct);
+    }
+
+    public async Task ActualizarHuespedAsync(int idReserva, int idLinea, int idHuesped, DatosHuesped datos, CancellationToken ct)
+    {
+        await ExigirLineaAsync(idReserva, idLinea, ct);
+        if (!await repo.ActualizarHuespedAsync(idLinea, idHuesped, datos, ct))
+            throw new ExcepcionNegocio(TipoError.NoEncontrado, "El huésped no existe en esa habitación de la reservación.");
+    }
+
+    //Cancelación
+
+    public async Task<CalculoCancelacion> SimularCancelacionAsync(int idReserva, CancellationToken ct) =>
+        await repo.SimularCancelacionAsync(idReserva, ct) ?? throw ReservaNoExiste();
+
+    public async Task<CalculoCancelacion> SimularCancelacionPropiaAsync(int idReserva, CancellationToken ct)
+    {
+        await ExigirPropiaAsync(idReserva, ct);
+        return await SimularCancelacionAsync(idReserva, ct);
+    }
+
+    public async Task<CalculoCancelacion> CancelarAsync(int idReserva, SolicitudCancelacion s, CancellationToken ct) =>
+        await repo.CancelarAsync(idReserva, s.Motivo.Trim(), s.MetodoReembolso, IdUsuario, null, ct) ?? throw ReservaNoExiste();
+
+    public async Task<CalculoCancelacion> CancelarPropiaAsync(int idReserva, SolicitudCancelacion s, CancellationToken ct)
+    {
+        await ExigirPropiaAsync(idReserva, ct);
+        return await repo.CancelarAsync(idReserva, s.Motivo.Trim(), s.MetodoReembolso, IdUsuario, IdClienteActual, ct)
+               ?? throw ReservaNoExiste();
+    }
+
+    //Apoyo 
+
+    private async Task ExigirExisteAsync(int idReserva, CancellationToken ct)
+    {
+        if (await repo.ObtenerClienteDeReservaAsync(idReserva, ct) is null) throw ReservaNoExiste();
+    }
+
+    //Una reservación ajena responde igual que una inexistente: no se revela que existe
+    private async Task ExigirPropiaAsync(int idReserva, CancellationToken ct)
+    {
+        if (await repo.ObtenerClienteDeReservaAsync(idReserva, ct) != IdClienteActual) throw ReservaNoExiste();
+    }
+
+    private async Task ExigirLineaAsync(int idReserva, int idLinea, CancellationToken ct)
+    {
+        if (!await repo.LineaPerteneceAsync(idReserva, idLinea, ct))
+            throw new ExcepcionNegocio(TipoError.NoEncontrado, "La habitación indicada no pertenece a la reservación.");
+    }
+
+    private static List<AmenidadDisponible> LeerAmenidades(string? json) =>
+        string.IsNullOrWhiteSpace(json)
+            ? []
+            : JsonSerializer.Deserialize<List<AmenidadDisponible>>(json) ?? [];
+
+    private static string? Limpiar(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
+
+    private static ExcepcionNegocio ReservaNoExiste() => new(TipoError.NoEncontrado, "La reservación no existe.");
+}

@@ -1,6 +1,7 @@
 using Hotel.AccesoDatos;
 using Hotel.Api.Errores;
 using Hotel.Api.Seguridad;
+using Hotel.Api.Servicios;
 using Hotel.LogicaNegocio;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +22,9 @@ builder.Services.AddSeguridad(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ManejadorErroresNegocio>();
 builder.Services.AddExceptionHandler<ManejadorErroresSql>();
+
+//Tareas en segundo plano: expirar reservas pendientes, no-show y abonos vencidos
+builder.Services.AddHostedService<MantenimientoReservasService>();
 
 //CORS: el front se sirve aparte (VS Code: Live Server / Vite) y AllowCredentials para la cookie del refresh token
 const string PoliticaFront = "Front";

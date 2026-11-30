@@ -18,6 +18,12 @@ public sealed class OpcionesJwt
 }
 
 //Nombres de los claims propios del JWT
+//Políticas de autorización con nombre (además de [Permiso] por módulo)
+public static class Politicas
+{
+    public const string Cliente = "Cliente";
+}
+
 public static class ClaimsHotel
 {
     public const string Sello = "stamp";      // SecurityStamp de seg.Usuario

@@ -45,7 +45,9 @@ public static class ServiciosSeguridad
 
         //Seguro por defecto: todo endpoint exige sesión salvo los marcados con [AllowAnonymous]
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+            //App de clientes: usuario con rol de ámbito APP (su IdUsuario es también su IdCliente)
+            .AddPolicy(Politicas.Cliente, p => p.RequireAuthenticatedUser().RequireClaim(ClaimsHotel.App, "true"));
 
         return services;
     }

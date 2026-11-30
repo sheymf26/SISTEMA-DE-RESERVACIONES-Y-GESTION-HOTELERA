@@ -9,9 +9,9 @@ public sealed class ServicioUsuarios(IRepositorioSeguridad repo, IHasherPassword
     private int IdAdmin => usuarioActual.IdUsuario
                            ?? throw new ExcepcionNegocio(TipoError.NoAutorizado, "Debe iniciar sesión.");
 
-    public Task<List<UsuarioResumen>> ListarAsync(CancellationToken ct) => repo.ListarUsuariosAsync(ct);
+    public Task<List<UsuarioResumen>> ListarAsync(CancellationToken ct) => repo.ListarUsuariosAsync(IdAdmin, ct);
 
-    public Task<List<RolResumen>> ListarRolesAsync(CancellationToken ct) => repo.ListarRolesAsync(ct);
+    public Task<List<RolResumen>> ListarRolesAsync(CancellationToken ct) => repo.ListarRolesAsync(IdAdmin, ct);
 
     public async Task<int> CrearAsync(SolicitudCrearUsuario solicitud, CancellationToken ct)
     {
@@ -30,14 +30,10 @@ public sealed class ServicioUsuarios(IRepositorioSeguridad repo, IHasherPassword
     public Task QuitarRolAsync(int idUsuario, string codigoRol, CancellationToken ct) =>
         repo.QuitarRolAsync(IdAdmin, idUsuario, codigoRol, ct);
 
+    //La BD impide desactivarse a sí mismo (50109) y avisa si el usuario no existe (50113).
     //Desactivar dispara el trigger de seg.Usuario: renueva el SecurityStamp y revoca sus sesiones
-    public async Task CambiarEstadoAsync(int idUsuario, bool activo, CancellationToken ct)
-    {
-        if (idUsuario == IdAdmin && !activo)
-            throw new ExcepcionNegocio(TipoError.Validacion, "No puede desactivar su propio usuario.");
-        if (!await repo.CambiarEstadoUsuarioAsync(idUsuario, activo, ct))
-            throw new ExcepcionNegocio(TipoError.NoEncontrado, "El usuario no existe.");
-    }
+    public Task CambiarEstadoAsync(int idUsuario, bool activo, CancellationToken ct) =>
+        repo.CambiarEstadoUsuarioAsync(IdAdmin, idUsuario, activo, ct);
 
     //seg.sp_AsignarRol no avisa si el código no existe: se valida antes para no responder "éxito" sin hacer nada
     private async Task ExigirRolAsync(string codigoRol, CancellationToken ct)

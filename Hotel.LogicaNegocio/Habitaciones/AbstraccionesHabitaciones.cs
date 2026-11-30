@@ -35,11 +35,9 @@ public interface IRepositorioHabitaciones
     Task<List<HabitacionResumen>> ListarHabitacionesAsync(FiltroHabitaciones filtro, CancellationToken ct);
     Task<HabitacionDetalle?> ObtenerHabitacionAsync(int idHabitacion, CancellationToken ct);
     Task<bool> ExisteHabitacionAsync(int idHabitacion, CancellationToken ct);
-    //Reservas PENDIENTE/CONFIRMADA/CHECKIN que todavía no terminan
-    Task<bool> TieneReservasVigentesAsync(int idHabitacion, CancellationToken ct);
     Task CambiarEstadoHabitacionAsync(int idHabitacion, string estado, int idUsuario, CancellationToken ct);
-    Task CambiarTipoHabitacionAsync(int idHabitacion, int idTipoHabitacion, CancellationToken ct);
-    Task CambiarActivaHabitacionAsync(int idHabitacion, bool activa, CancellationToken ct);
+    Task CambiarTipoHabitacionAsync(int idHabitacion, int idTipoHabitacion, int idUsuario, CancellationToken ct);
+    Task CambiarActivaHabitacionAsync(int idHabitacion, bool activa, int idUsuario, CancellationToken ct);
 
     Task<List<BloqueoDto>> ListarBloqueosAsync(int idHabitacion, bool soloVigentes, CancellationToken ct);
     Task<int> CrearBloqueoAsync(int idHabitacion, SolicitudBloqueo datos, int idUsuario, CancellationToken ct);
