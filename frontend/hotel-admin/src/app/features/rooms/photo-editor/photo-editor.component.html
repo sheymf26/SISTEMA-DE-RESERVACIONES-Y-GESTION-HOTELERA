@@ -1,0 +1,53 @@
+<fieldset [disabled]="disabled()">
+  <legend>Fotografías</legend>
+  <p>JPG, PNG o WebP · máximo 5 MB por archivo y 12 fotografías.</p>
+  <input
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    multiple
+    (change)="add($event)"
+    aria-label="Agregar fotografías"
+  />
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  <div class="gallery">
+    @for (photo of photos(); track photo.idFoto) {
+      @if (!draft().removed.includes(photo.idFoto)) {
+        <div class="item">
+          <app-room-photo [url]="photo.url" />
+          <label
+            ><input
+              type="radio"
+              name="principal"
+              [checked]="
+                draft().principal === 'existing:' + photo.idFoto ||
+                (!draft().principal && photo.esPrincipal)
+              "
+              (change)="principal('existing:' + photo.idFoto)"
+            />
+            Principal</label
+          >
+          <button type="button" (click)="removeExisting(photo.idFoto)">
+            Eliminar al guardar
+          </button>
+        </div>
+      }
+    }
+    @for (photo of draft().added; track photo.key) {
+      <div class="item">
+        <img [src]="photo.preview" [alt]="photo.file.name" />
+        <label
+          ><input
+            type="radio"
+            name="principal"
+            [checked]="draft().principal === photo.key"
+            (change)="principal(photo.key)"
+          />
+          Principal</label
+        >
+        <button type="button" (click)="removeAdded(photo)">Quitar</button>
+      </div>
+    }
+  </div>
+</fieldset>

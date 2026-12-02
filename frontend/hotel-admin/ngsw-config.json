@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "hotel-shell",
+      "installMode": "prefetch",
+      "resources": {
+        "files": ["/index.html", "/*.css", "/*.js", "/manifest.webmanifest"]
+      }
+    },
+    {
+      "name": "hotel-icons",
+      "installMode": "lazy",
+      "resources": { "files": ["/icons/**"] }
+    }
+  ],
+  "dataGroups": [],
+  "navigationUrls": [
+    "/**",
+    "!/**/*.*",
+    "!/api",
+    "!/api/**",
+    "!/assets/**",
+    "!/icons/**",
+    "!/__/**"
+  ]
+}

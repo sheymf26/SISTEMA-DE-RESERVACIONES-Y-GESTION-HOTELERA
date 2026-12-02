@@ -1,0 +1,346 @@
+@Hotel.Api_HostAddress = http://localhost:5170
+# Pegue aquí el accessToken que devuelve el login
+@token = PEGUE_EL_ACCESS_TOKEN
+
+### Salud: la API responde y llega a HotelDB
+GET {{Hotel.Api_HostAddress}}/api/salud
+Accept: application/json
+
+### 1) Arranque (una sola vez): crea el primer ADMIN. La clave está en user secrets (Inicializacion:Clave)
+POST {{Hotel.Api_HostAddress}}/api/auth/inicializar
+Content-Type: application/json
+
+{
+  "clave": "PEGUE_LA_CLAVE_DE_INICIALIZACION",
+  "persona": {
+    "tipoIdentificacion": "CEDULA",
+    "identificacion": "101110111",
+    "nombre": "Nombre",
+    "apellidos": "Apellidos",
+    "correo": "admin@hotel.test"
+  },
+  "empleado": {
+    "idPuesto": 1,
+    "tipoSalario": "MENSUAL",
+    "montoSalario": 1500000,
+    "fechaIngreso": "2026-01-15"
+  },
+  "nombreUsuario": "admin",
+  "password": "Admin2026!"
+}
+
+### 2) Login web (refresh token en cookie HttpOnly) — origen APP lo devuelve en el cuerpo
+POST {{Hotel.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "login": "admin",
+  "password": "Admin2026!",
+  "origen": "WEB"
+}
+
+### Usuario actual y sus permisos
+GET {{Hotel.Api_HostAddress}}/api/auth/yo
+Authorization: Bearer {{token}}
+
+### Renovar el access token (la web usa la cookie; la app manda { "refreshToken": "..." })
+POST {{Hotel.Api_HostAddress}}/api/auth/refrescar
+
+### Registro de cliente desde la app
+POST {{Hotel.Api_HostAddress}}/api/auth/registro
+Content-Type: application/json
+
+{
+  "persona": {
+    "tipoIdentificacion": "PASAPORTE",
+    "identificacion": "AB12345",
+    "nombre": "Cliente",
+    "apellidos": "De Prueba",
+    "correo": "cliente@correo.test"
+  },
+  "nombreUsuario": "cliente1",
+  "password": "Cliente2026"
+}
+
+### Usuarios (módulo SEGURIDAD)
+GET {{Hotel.Api_HostAddress}}/api/usuarios
+Authorization: Bearer {{token}}
+
+### Roles con sus permisos por módulo
+GET {{Hotel.Api_HostAddress}}/api/roles
+Authorization: Bearer {{token}}
+
+### Crear usuario para una persona existente (contraseña temporal)
+POST {{Hotel.Api_HostAddress}}/api/usuarios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "idPersona": 1,
+  "nombreUsuario": "recepcion1",
+  "passwordTemporal": "Temporal2026",
+  "codigoRol": "RECEPCIONISTA"
+}
+
+### Asignar / quitar rol
+PUT {{Hotel.Api_HostAddress}}/api/usuarios/1/roles/RECEPCIONISTA
+Authorization: Bearer {{token}}
+
+###
+DELETE {{Hotel.Api_HostAddress}}/api/usuarios/1/roles/RECEPCIONISTA
+Authorization: Bearer {{token}}
+
+### Activar / desactivar usuario
+PATCH {{Hotel.Api_HostAddress}}/api/usuarios/1/estado
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "activo": false }
+
+### Cambiar contraseña (cierra todas las sesiones)
+POST {{Hotel.Api_HostAddress}}/api/auth/cambiar-password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "passwordActual": "Admin2026!",
+  "passwordNueva": "OtraClave2026"
+}
+
+### Cerrar sesión
+POST {{Hotel.Api_HostAddress}}/api/auth/cerrar-sesion
+Authorization: Bearer {{token}}
+
+### ===================== HABITACIONES =====================
+
+### Catálogo público para la app (sin sesión)
+GET {{Hotel.Api_HostAddress}}/api/catalogo/tipos-habitacion
+
+### Tipos de habitación (?incluirInactivos=true)
+GET {{Hotel.Api_HostAddress}}/api/tipos-habitacion
+Authorization: Bearer {{token}}
+
+### Crear tipo de habitación
+POST {{Hotel.Api_HostAddress}}/api/tipos-habitacion
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Junior Suite",
+  "capacidadBase": 2,
+  "capacidadMaxima": 3,
+  "cantidadCamas": 1,
+  "tipoCama": "KING",
+  "precioNoche": 95000,
+  "precioPersonaExtra": 15000,
+  "metrosCuadrados": 38,
+  "descripcion": "Suite pequeña con balcón"
+}
+
+### Activar / desactivar tipo
+PATCH {{Hotel.Api_HostAddress}}/api/tipos-habitacion/5/estado
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "activo": false }
+
+### Asignar / quitar amenidad a un tipo (todas sus habitaciones)
+PUT {{Hotel.Api_HostAddress}}/api/tipos-habitacion/1/amenidades/5
+Authorization: Bearer {{token}}
+
+### Amenidades
+GET {{Hotel.Api_HostAddress}}/api/amenidades
+Authorization: Bearer {{token}}
+
+###
+POST {{Hotel.Api_HostAddress}}/api/amenidades
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "codigo": "TERRAZA", "nombre": "Terraza privada" }
+
+### Temporadas (?anio=2027)
+GET {{Hotel.Api_HostAddress}}/api/temporadas?anio=2027
+Authorization: Bearer {{token}}
+
+###
+POST {{Hotel.Api_HostAddress}}/api/temporadas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Vacaciones de medio año",
+  "tipo": "ALTA",
+  "fechaInicio": "2027-07-01",
+  "fechaFin": "2027-07-15",
+  "porcentajeAjuste": 10
+}
+
+### Edificios y pisos
+GET {{Hotel.Api_HostAddress}}/api/edificios
+Authorization: Bearer {{token}}
+
+### Habitaciones con filtros opcionales
+GET {{Hotel.Api_HostAddress}}/api/habitaciones?edificio=A&piso=1
+Authorization: Bearer {{token}}
+
+### Ocupación de hoy por edificio
+GET {{Hotel.Api_HostAddress}}/api/habitaciones/ocupacion
+Authorization: Bearer {{token}}
+
+### Detalle (amenidades + bloqueos vigentes)
+GET {{Hotel.Api_HostAddress}}/api/habitaciones/1
+Authorization: Bearer {{token}}
+
+### Cambiar estado: DISPONIBLE / LIMPIEZA / MANTENIMIENTO / FUERA_SERVICIO
+PUT {{Hotel.Api_HostAddress}}/api/habitaciones/1/estado
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "estado": "LIMPIEZA" }
+
+### Bloquear por mantenimiento
+POST {{Hotel.Api_HostAddress}}/api/habitaciones/1/bloqueos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fechaDesde": "2026-12-01",
+  "fechaHasta": "2026-12-03",
+  "motivo": "Cambio de alfombra"
+}
+
+### Anular bloqueo
+DELETE {{Hotel.Api_HostAddress}}/api/habitaciones/1/bloqueos/1
+Authorization: Bearer {{token}}
+
+###
+
+### ===================== RESERVAS =====================
+
+### Disponibilidad (pública, agrupada por tipo)
+GET {{Hotel.Api_HostAddress}}/api/disponibilidad?fechaEntrada=2026-12-10&fechaSalida=2026-12-13&personas=2
+
+### Políticas de cancelación (pública)
+GET {{Hotel.Api_HostAddress}}/api/politicas-cancelacion
+
+### Registrar cliente en recepción (sin cuenta en la app)
+POST {{Hotel.Api_HostAddress}}/api/clientes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "tipoIdentificacion": "CEDULA",
+  "identificacion": "404440444",
+  "nombre": "Carlos",
+  "apellidos": "Mora",
+  "correo": "carlos@correo.test",
+  "telefono": "88887777"
+}
+
+### Buscar clientes
+GET {{Hotel.Api_HostAddress}}/api/clientes?texto=mora
+Authorization: Bearer {{token}}
+
+### Crear reserva en recepción (sin idHabitacion la BD asigna una del tipo)
+POST {{Hotel.Api_HostAddress}}/api/reservas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "idCliente": 2,
+  "fechaEntrada": "2026-12-10",
+  "fechaSalida": "2026-12-13",
+  "habitaciones": [ { "idTipoHabitacion": 2, "adultos": 2, "ninos": 0 } ],
+  "codigoDescuento": null,
+  "observaciones": "Llega tarde"
+}
+
+### Listar reservas (filtros opcionales)
+GET {{Hotel.Api_HostAddress}}/api/reservas?estado=PENDIENTE&pagina=1&tamano=20
+Authorization: Bearer {{token}}
+
+### Detalle (líneas, huéspedes, plan de abonos, pagos, cancelación)
+GET {{Hotel.Api_HostAddress}}/api/reservas/1
+Authorization: Bearer {{token}}
+
+### Registrar pago (al cubrir el anticipo la reserva pasa a CONFIRMADA)
+POST {{Hotel.Api_HostAddress}}/api/reservas/1/pagos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "tipoMovimiento": "ANTICIPO", "metodo": "SINPE", "monto": 55935, "referencia": "AUT-778899" }
+
+### Aplicar descuento (recepción: por código o idDescuento)
+POST {{Hotel.Api_HostAddress}}/api/reservas/1/descuento
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "codigo": "NAVIDAD10" }
+
+### Cambiar ocupación de una habitación de la reserva
+PUT {{Hotel.Api_HostAddress}}/api/reservas/1/lineas/1/ocupacion
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "adultos": 3, "ninos": 0 }
+
+### Cambiar de habitación (sin idHabitacionNueva la asigna la BD)
+POST {{Hotel.Api_HostAddress}}/api/reservas/1/lineas/1/cambio
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "motivo": "Pidió vista al jardín" }
+
+### Registrar huésped
+POST {{Hotel.Api_HostAddress}}/api/reservas/1/lineas/1/huespedes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombreCompleto": "Ana Mora", "tipoIdentificacion": "CEDULA", "identificacion": "505550555" }
+
+### Simular cancelación
+GET {{Hotel.Api_HostAddress}}/api/reservas/1/cancelacion
+Authorization: Bearer {{token}}
+
+### Cancelar
+POST {{Hotel.Api_HostAddress}}/api/reservas/1/cancelacion
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "motivo": "El cliente canceló por teléfono", "metodoReembolso": "SINPE" }
+
+### Descuentos
+GET {{Hotel.Api_HostAddress}}/api/descuentos?incluirInactivos=true
+Authorization: Bearer {{token}}
+
+###
+POST {{Hotel.Api_HostAddress}}/api/descuentos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Navidad 10%", "clase": "PROMOCION", "tipo": "PORCENTAJE", "valor": 10, "aplicaA": "HOSPEDAJE", "codigo": "NAVIDAD10" }
+
+### --- App de clientes (token de un login con origen APP) ---
+GET {{Hotel.Api_HostAddress}}/api/mis-reservas
+Authorization: Bearer {{token}}
+
+###
+POST {{Hotel.Api_HostAddress}}/api/mis-reservas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fechaEntrada": "2026-12-13",
+  "fechaSalida": "2026-12-17",
+  "habitaciones": [ { "idTipoHabitacion": 2, "adultos": 2 } ]
+}
+
+###
+POST {{Hotel.Api_HostAddress}}/api/mis-reservas/1/cancelacion
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "motivo": "Cambio de planes" }
+
+###

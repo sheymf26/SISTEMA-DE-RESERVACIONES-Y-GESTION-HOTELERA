@@ -1,0 +1,49 @@
+fieldset {
+  margin: 24px 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+legend {
+  color: var(--green);
+  font-weight: 600;
+}
+p {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.item {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+img,
+app-room-photo {
+  height: 140px;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+  overflow: hidden;
+}
+label,
+button {
+  font-size: 0.8rem;
+  color: var(--green);
+}
+button {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 8px;
+  cursor: pointer;
+}
+input[type='file'] {
+  max-width: 100%;
+}

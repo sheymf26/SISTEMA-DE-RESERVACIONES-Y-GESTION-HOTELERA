@@ -1,0 +1,122 @@
+<section class="rooms" aria-labelledby="rooms-title">
+  <div class="rooms-heading">
+    <h1 id="rooms-title">Habitaciones</h1>
+    @if (session.can('puedeCrear')) {
+      <button
+        class="add-button"
+        type="button"
+        (click)="add()"
+        [disabled]="!catalogs()"
+      >
+        <span aria-hidden="true">+</span> Agregar habitación
+      </button>
+    }
+  </div>
+  <p class="intro">Explora y administra las habitaciones del hotel.</p>
+
+  <app-room-filters
+    [filters]="filters()"
+    (filtersChange)="filter($event)"
+    [catalogs]="catalogs()"
+  />
+  @if (notice()) {
+    <p class="message" role="status">{{ notice() }}</p>
+  }
+  @if (error()) {
+    <div class="message error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="retry()">Intentar nuevamente</button>
+    </div>
+  }
+  @if (loading() || detailLoading()) {
+    <p class="message" role="status">
+      {{
+        detailLoading() ? 'Cargando habitación…' : 'Consultando habitaciones…'
+      }}
+    </p>
+  }
+  <div
+    class="rooms-grid"
+    aria-label="Habitaciones registradas"
+    [attr.aria-busy]="loading()"
+  >
+    @for (room of rooms(); track room.idHabitacion) {
+      <app-room-card
+        [room]="card(room)"
+        [canEdit]="session.can('puedeEditar') && !!catalogs()"
+        (details)="open(room, 'details')"
+        (edit)="open(room, 'edit')"
+      />
+    }
+  </div>
+  @if (!loading() && !error() && !rooms().length) {
+    <p class="message">No hay habitaciones que coincidan con los filtros.</p>
+  }
+  @if (total() > 0) {
+    <nav class="pagination" aria-label="Paginación de habitaciones">
+      <button
+        type="button"
+        [disabled]="page() <= 1 || loading()"
+        (click)="paginate(-1)"
+      >
+        Anterior
+      </button>
+      <span
+        >Página {{ page() }} de {{ pages() }} · {{ total() }} habitaciones</span
+      >
+      <button
+        type="button"
+        [disabled]="page() >= pages() || loading()"
+        (click)="paginate(1)"
+      >
+        Siguiente
+      </button>
+    </nav>
+  }
+</section>
+
+<ion-modal
+  [isOpen]="!!mode()"
+  [canDismiss]="!busy()"
+  (didDismiss)="close()"
+  aria-labelledby="room-dialog-title"
+>
+  <ng-template>
+    <div class="modal-panel">
+      <header>
+        <h2 id="room-dialog-title">
+          {{
+            mode() === 'create'
+              ? 'Agregar habitación'
+              : mode() === 'edit'
+                ? 'Editar habitación'
+                : 'Detalles de habitación'
+          }}
+        </h2>
+        <button
+          type="button"
+          (click)="close()"
+          [disabled]="busy()"
+          aria-label="Cerrar ventana"
+        >
+          <app-icon name="close" />
+        </button>
+      </header>
+      <div class="modal-body">
+        @if (mode() === 'details') {
+          @if (selected(); as room) {
+            <app-room-details [room]="room" />
+          }
+        } @else if (catalogs(); as catalog) {
+          <app-room-editor
+            [room]="selected()"
+            [catalogs]="catalog"
+            (saved)="saved($event)"
+            (busyChange)="busy.set($event)"
+            (close)="close()"
+          />
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
