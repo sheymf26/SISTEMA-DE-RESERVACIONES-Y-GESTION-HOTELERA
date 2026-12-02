@@ -2,13 +2,22 @@ using Hotel.AccesoDatos;
 using Hotel.Api.Errores;
 using Hotel.Api.Seguridad;
 using Hotel.Api.Servicios;
+using Hotel.Api.Despliegue;
+using Hotel.Api.Estado;
 using Hotel.LogicaNegocio;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-var builder = WebApplication.CreateBuilder(args);
+var aprovisionarJefe = args.Contains("--aprovisionar-jefe", StringComparer.Ordinal);
+var interactivo = args.Contains("--interactivo", StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(a => a is not ("--aprovisionar-jefe" or "--interactivo")).ToArray());
+var origenes = builder.AgregarDespliegue();
+if (builder.Environment.IsProduction())
+    builder.Logging.AddJsonConsole(o => { o.UseUtcTimestamp = true; o.TimestampFormat = "O"; });
 
 //Cadena de conexión con la db bro, esta en desarrollo y preferiblemente vive en user secrets (no en git :v) cada uno debe configurar las suya
 var cadenaConexion = builder.Configuration.GetConnectionString("HotelDB");
-if (string.IsNullOrWhiteSpace(cadenaConexion))
+if (string.IsNullOrWhiteSpace(cadenaConexion) && builder.Environment.IsDevelopment())
     throw new InvalidOperationException(
         "Falta ConnectionStrings:HotelDB. Configúrela con: " +
         "dotnet user-secrets set \"ConnectionStrings:HotelDB\" \"Server=...;Database=HotelDB;Trusted_Connection=True;TrustServerCertificate=True\" --project Hotel.Api");
@@ -16,7 +25,12 @@ if (string.IsNullOrWhiteSpace(cadenaConexion))
 //Capas: acceso a datos, lógica de negocio y seguridad (JWT, permisos, usuario actual)
 builder.Services.AddAccesoDatos(cadenaConexion);
 builder.Services.AddLogicaNegocio();
+builder.Services.AddScoped<Hotel.Api.Habitaciones.AlmacenFotos>();
 builder.Services.AddSeguridad(builder.Configuration);
+builder.Services.Configure<OpcionesSesionWeb>(builder.Configuration.GetSection("SesionWeb"));
+builder.Services.AddHealthChecks()
+    .AddCheck("proceso", () => HealthCheckResult.Healthy(), tags: ["live"])
+    .AddCheck<EstadoSqlServer>("sql", tags: ["ready"]);
 
 //Errores: todo sale como ProblemDetails; los THROW de la BD y las ExcepcionNegocio se traducen a 4xx
 builder.Services.AddProblemDetails();
@@ -30,7 +44,6 @@ builder.Services.AddHostedService<EnvioHaciendaService>();
 
 //CORS: el front se sirve aparte (VS Code: Live Server / Vite) y AllowCredentials para la cookie del refresh token
 const string PoliticaFront = "Front";
-var origenes = builder.Configuration.GetSection("Cors:Origenes").Get<string[]>() ?? [];
 builder.Services.AddCors(o => o.AddPolicy(PoliticaFront, p => p
     .WithOrigins(origenes)
     .AllowAnyHeader()
@@ -41,20 +54,48 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+if (aprovisionarJefe)
+{
+    try
+    {
+        if (string.IsNullOrWhiteSpace(cadenaConexion))
+            throw new InvalidOperationException("El aprovisionamiento requiere configurar SQL Server; no se creó ninguna cuenta.");
+        await AprovisionamientoJefe.EjecutarAsync(app.Services, app.Configuration, app.Environment.IsDevelopment(), interactivo);
+    }
+    catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.DataAnnotations.ValidationException)
+    {
+        Console.Error.WriteLine(ex.Message);
+        Environment.ExitCode = 1;
+    }
+    return;
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+if (builder.Configuration.GetValue<bool>("Proxy:Habilitado")) app.UseForwardedHeaders();
+if (!app.Environment.IsDevelopment()) app.UseHsts();
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
 }
 
-app.UseHttpsRedirection();
+// Las sondas internas no necesitan TLS ni SQL; la API mantiene la redirección HTTPS.
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/health"),
+    branch => branch.UseHttpsRedirection());
 app.UseCors(PoliticaFront);
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<ControlOrigenSesion>();
 
+app.MapHealthChecks("/health", new HealthCheckOptions
+{
+    Predicate = r => r.Tags.Contains("live"), ResponseWriter = RespuestaEstado.EscribirAsync
+}).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = r => r.Tags.Contains("ready"), ResponseWriter = RespuestaEstado.EscribirAsync
+}).AllowAnonymous();
 app.MapControllers();
 
 app.Run();

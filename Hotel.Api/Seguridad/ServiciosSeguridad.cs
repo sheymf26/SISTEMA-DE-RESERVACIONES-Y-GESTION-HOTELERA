@@ -68,5 +68,13 @@ public static class ServiciosSeguridad
         var estado = await repo.ObtenerEstadoSesionAsync(idUsuario, contexto.HttpContext.RequestAborted);
         if (estado is not { Activo: true } || !string.Equals(estado.SecurityStamp.ToString(), sello, StringComparison.OrdinalIgnoreCase))
             contexto.Fail("La sesión fue revocada.");
+        else
+        {
+            var perfiles = contexto.HttpContext.RequestServices.GetRequiredService<IRepositorioPerfil>();
+            var perfil = await perfiles.ObtenerAsync(idUsuario, contexto.HttpContext.RequestAborted);
+            if (perfil is null) contexto.Fail("La cuenta no tiene perfil.");
+            else if (perfil.DebeCambiarPassword && principal?.Identity is ClaimsIdentity identidad)
+                identidad.AddClaim(new Claim("password_pendiente", "true"));
+        }
     }
 }

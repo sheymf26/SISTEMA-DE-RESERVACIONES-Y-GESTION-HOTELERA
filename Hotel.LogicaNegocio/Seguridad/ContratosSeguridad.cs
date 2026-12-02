@@ -62,7 +62,8 @@ public sealed record SolicitudCrearUsuario(
 
 public sealed record SolicitudCambioPassword(
     [Required(ErrorMessage = "Indique la contraseña actual.")] string PasswordActual,
-    [Required(ErrorMessage = "Indique la contraseña nueva.")] string PasswordNueva);
+    [Required(ErrorMessage = "Indique la contraseña nueva.")] string PasswordNueva,
+    [StringLength(128)] string? Confirmacion = null);
 
 //"Olvidé mi contraseña": se acepta el nombre de usuario o el correo
 public sealed record SolicitudRecuperacion(
@@ -82,7 +83,8 @@ public sealed record PermisoModulo(string Modulo, string Nombre, bool PuedeVer, 
 
 public sealed record UsuarioSesion(
     int IdUsuario, string NombreUsuario, string Nombre, string Apellidos, string Correo,
-    bool DebeCambiarPassword, bool AccesoSistema, bool AccesoApp, IReadOnlyList<PermisoModulo> Permisos);
+    bool DebeCambiarPassword, bool AccesoSistema, bool AccesoApp, IReadOnlyList<PermisoModulo> Permisos,
+    IReadOnlyList<RolSesion>? Roles = null, bool Activo = true, string? FotoUrl = null);
 
 public sealed record ResultadoSesion(
     string AccessToken, DateTime AccessExpira, string RefreshToken, DateTime RefreshExpira, UsuarioSesion Usuario);

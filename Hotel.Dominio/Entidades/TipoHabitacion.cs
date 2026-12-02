@@ -13,9 +13,9 @@ public partial class TipoHabitacion
 
     public byte CapacidadMaxima { get; set; }
 
-    public byte CantidadCamas { get; set; }
+    public byte? CantidadCamas { get; set; }
 
-    public string TipoCama { get; set; } = null!;
+    public string? TipoCama { get; set; }
 
     public decimal? MetrosCuadrados { get; set; }
 

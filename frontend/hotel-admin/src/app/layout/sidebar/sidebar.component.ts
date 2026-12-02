@@ -1,6 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  output,
+} from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { canAccessModule, NAVIGATION_GROUPS } from '../../core/navigation/module-catalog';
+import {
+  canAccessModule,
+  NAVIGATION_GROUPS,
+} from '../../core/navigation/module-catalog';
 import { SESSION_GATEWAY } from '../../core/session/session-gateway';
 import { IconComponent } from '../../shared/icon/icon.component';
 
@@ -21,7 +30,9 @@ export class SidebarComponent {
 
     return NAVIGATION_GROUPS.map((group) => ({
       ...group,
-      modules: group.modules.filter((module) => canAccessModule(module, roles)),
+      modules: group.modules.filter((module) =>
+        canAccessModule(module, roles, this.session.user()?.permissions),
+      ),
     })).filter((group) => group.modules.length > 0);
   });
 }

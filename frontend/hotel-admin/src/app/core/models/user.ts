@@ -1,6 +1,7 @@
-export type Role = 'jefe' | 'administrador' | 'cocinero';
+export type Role = string;
 
 export interface SessionUser {
+  readonly permissions?: readonly { modulo: string; puedeVer: boolean }[];
   readonly id: string;
   readonly username: string;
   readonly firstName: string;

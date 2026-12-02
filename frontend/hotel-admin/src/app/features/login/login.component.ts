@@ -1,8 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { SESSION_GATEWAY } from '../../core/session/session-gateway';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { apiError } from '../../core/session/api-session.service';
 
 @Component({
   selector: 'app-login',
@@ -26,22 +32,23 @@ export class LoginComponent {
   }
 
   async signIn(): Promise<void> {
-    if (this.submitting()) {
-      return;
-    }
-
+    if (this.submitting()) return;
     this.error.set('');
     this.submitting.set(true);
-
     try {
       const accepted = await this.session.signIn(this.username, this.password);
       this.password = '';
-
-      if (accepted) {
-        await this.router.navigate(['/dashboard']);
-      } else {
-        this.error.set('Usa jefe, administrador o cocinero y una contraseña de prueba.');
-      }
+      if (accepted)
+        await this.router.navigate([
+          this.session.mustChangePassword?.() ? '/mi-perfil' : '/dashboard',
+        ]);
+      else
+        this.error.set(
+          'No se pudo iniciar sesión con las credenciales proporcionadas.',
+        );
+    } catch (error) {
+      this.password = '';
+      this.error.set(apiError(error));
     } finally {
       this.submitting.set(false);
     }

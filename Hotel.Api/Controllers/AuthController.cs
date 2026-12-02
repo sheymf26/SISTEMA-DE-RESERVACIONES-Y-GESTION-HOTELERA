@@ -6,6 +6,8 @@ using Hotel.LogicaNegocio.Seguridad;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.Extensions.Options;
+using Hotel.Api.Seguridad;
 
 namespace Hotel.Api.Controllers;
 
@@ -18,10 +20,9 @@ public sealed record RespuestaSesion(
 public sealed class AuthController(
     ServicioAutenticacion autenticacion,
     IUsuarioActual usuarioActual,
-    IConfiguration configuracion) : ControllerBase
+    IOptions<OpcionesSesionWeb> opcionesSesion) : ControllerBase
 {
-    private const string CookieRefresh = "hotel_refresh";
-    private const string RutaCookie = "/api/auth";
+    private const string CookieRefresh = OpcionesSesionWeb.NombreCookie;
 
     private string? Ip => HttpContext.Connection.RemoteIpAddress?.ToString();
     private int IdUsuario => usuarioActual.IdUsuario
@@ -101,20 +102,10 @@ public sealed class AuthController(
         return StatusCode(StatusCodes.Status201Created, new { idCliente });
     }
 
-    //Arranque del sistema: crea el primer administrador. Exige Inicializacion:Clave (user secrets);
-    //sin esa configuración el endpoint no existe
+    // Se conserva la ruta para responder explícitamente 404; el aprovisionamiento ahora es local.
     [AllowAnonymous]
     [HttpPost("inicializar")]
-    public async Task<IActionResult> Inicializar(SolicitudInicializacion solicitud, CancellationToken ct)
-    {
-        var clave = configuracion["Inicializacion:Clave"];
-        if (string.IsNullOrWhiteSpace(clave)) return NotFound();
-        if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(clave), Encoding.UTF8.GetBytes(solicitud.Clave)))
-            throw new ExcepcionNegocio(TipoError.Prohibido, "La clave de inicialización no es correcta.");
-
-        var idUsuario = await autenticacion.InicializarAsync(solicitud, ct);
-        return StatusCode(StatusCodes.Status201Created, new { idUsuario });
-    }
+    public IActionResult Inicializar() => NotFound();
 
     private RespuestaSesion Responder(ResultadoSesion sesion, bool refreshEnCuerpo)
     {
@@ -129,12 +120,6 @@ public sealed class AuthController(
     private void BorrarCookie() => Response.Cookies.Delete(CookieRefresh, OpcionesCookie(null));
 
     //HttpOnly: el JavaScript del front no puede leerla. Path /api/auth: solo viaja a estos endpoints
-    private static CookieOptions OpcionesCookie(DateTimeOffset? expira) => new()
-    {
-        HttpOnly = true,
-        Secure = true,
-        SameSite = SameSiteMode.Strict,
-        Path = RutaCookie,
-        Expires = expira
-    };
+    private CookieOptions OpcionesCookie(DateTimeOffset? expira)
+        => opcionesSesion.Value.CrearCookie(expira);
 }

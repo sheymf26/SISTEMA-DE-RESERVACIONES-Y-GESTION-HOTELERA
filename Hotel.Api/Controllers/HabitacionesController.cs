@@ -17,7 +17,7 @@ public sealed class EdificiosController(ServicioHabitaciones habitaciones) : Con
 
 [ApiController]
 [Route("api/habitaciones")]
-public sealed class HabitacionesController(ServicioHabitaciones habitaciones) : ControllerBase
+public sealed partial class HabitacionesController(ServicioHabitaciones habitaciones, Hotel.Api.Habitaciones.AlmacenFotos fotos) : ControllerBase
 {
     //Filtros opcionales: ?edificio=A&piso=3&idTipoHabitacion=2&estado=LIMPIEZA&activa=true
     [HttpGet]

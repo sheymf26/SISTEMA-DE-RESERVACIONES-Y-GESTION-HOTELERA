@@ -3,10 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "start": "ng serve",
+    "start": "ng serve --host localhost --port 4200 --ssl=false --open",
     "build": "ng build",
     "test": "ng test --watch=false",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json"
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
+    "build:hosting": "npm run build && node scripts/verificar-publicacion.cjs",
+    "hosting:preview": "npm run build:hosting && firebase emulators:start --only hosting --project demo-hotel-admin --config firebase.json",
+    "hosting:deploy": "node scripts/publicar-hosting.cjs",
+    "android:sync": "npm run build:hosting && cap sync android"
   },
   "dependencies": {
     "@angular/common": "22.2.3",
@@ -15,6 +19,9 @@
     "@angular/forms": "22.2.3",
     "@angular/platform-browser": "22.2.3",
     "@angular/router": "22.2.3",
+    "@angular/service-worker": "22.2.3",
+    "@capacitor/android": "9.0.0",
+    "@capacitor/core": "9.0.0",
     "@ionic/angular": "9.0.14",
     "rxjs": "~7.8.0",
     "tslib": "^2.8.1"
@@ -23,11 +30,12 @@
     "@angular/build": "22.2.3",
     "@angular/cli": "22.2.3",
     "@angular/compiler-cli": "22.2.3",
+    "@capacitor/cli": "9.0.0",
     "jsdom": "^30.1.1",
     "typescript": "~6.0.0",
     "vitest": "4.1.12"
   },
   "engines": {
-    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+    "node": "^24.15.0 || >=26.0.0"
   }
 }

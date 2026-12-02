@@ -13,6 +13,7 @@ public static class ServiciosLogicaNegocio
     {
         services.AddScoped<ServicioAutenticacion>();
         services.AddScoped<ServicioUsuarios>();
+        services.AddScoped<ServicioPerfil>();
         services.AddScoped<ServicioCatalogoHabitaciones>();
         services.AddScoped<ServicioHabitaciones>();
         services.AddScoped<ServicioReservas>();

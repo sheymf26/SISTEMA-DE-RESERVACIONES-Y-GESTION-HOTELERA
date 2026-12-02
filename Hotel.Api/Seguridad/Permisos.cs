@@ -26,6 +26,8 @@ public sealed class ManejadorPermiso(IRepositorioSeguridad repo, IMemoryCache ca
 
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext contexto, RequisitoPermiso requisito)
     {
+        // Estado consultado en SQL al validar el JWT; no depende de una bandera del frontend.
+        if (contexto.User.HasClaim("password_pendiente", "true")) return;
         if (!int.TryParse(contexto.User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var idUsuario)) return;
         var sello = contexto.User.FindFirstValue(ClaimsHotel.Sello);
 
