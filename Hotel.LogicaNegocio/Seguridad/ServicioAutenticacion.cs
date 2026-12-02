@@ -8,7 +8,8 @@ public sealed class ServicioAutenticacion(
     IRepositorioSeguridad repo,
     IHasherPassword hasher,
     IGeneradorTokens tokens,
-    IMemoryCache cache)
+    IMemoryCache cache,
+    IRepositorioPerfil perfiles)
 {
     //Hash de relleno para verificar cuando el usuario no existe: la respuesta tarda lo mismo y no revela qué cuentas existen
     private static string? _hashFicticio;
@@ -74,13 +75,15 @@ public sealed class ServicioAutenticacion(
     {
         var usuario = await repo.ObtenerUsuarioPorIdAsync(idUsuario, ct)
                       ?? throw new ExcepcionNegocio(TipoError.NoEncontrado, "El usuario no existe.");
-        return ArmarUsuario(usuario, await repo.ObtenerPermisosAsync(idUsuario, ct));
+        return await ArmarUsuarioAsync(usuario, await repo.ObtenerPermisosAsync(idUsuario, ct), ct);
     }
 
     //Al cambiar el hash, el trigger de seg.Usuario renueva el SecurityStamp y revoca los refresh tokens:
     //todas las sesiones (incluida la actual) deben iniciar de nuevo
     public async Task CambiarPasswordAsync(int idUsuario, SolicitudCambioPassword solicitud, CancellationToken ct)
     {
+        if (solicitud.Confirmacion is not null && solicitud.PasswordNueva != solicitud.Confirmacion)
+            throw new ExcepcionNegocio(TipoError.Validacion, "La confirmación de contraseña no coincide.");
         PoliticaPassword.Validar(solicitud.PasswordNueva);
         var hashActual = await repo.ObtenerPasswordHashAsync(idUsuario, ct)
                          ?? throw new ExcepcionNegocio(TipoError.NoEncontrado, "El usuario no existe.");
@@ -89,7 +92,7 @@ public sealed class ServicioAutenticacion(
         if (hasher.Verificar(hashActual, solicitud.PasswordNueva))
             throw new ExcepcionNegocio(TipoError.Validacion, "La contraseña nueva debe ser distinta a la actual.");
 
-        await repo.CambiarPasswordAsync(idUsuario, hasher.Hashear(solicitud.PasswordNueva), ct);
+        await repo.CambiarPasswordAsync(idUsuario, hasher.Hashear(solicitud.PasswordNueva), ct, hashActual);
     }
 
     public Task<int> RegistrarClienteAsync(SolicitudRegistroCliente solicitud, CancellationToken ct)
@@ -112,12 +115,16 @@ public sealed class ServicioAutenticacion(
     {
         var permisos = await repo.ObtenerPermisosAsync(usuario.IdUsuario, ct);
         var acceso = tokens.GenerarAcceso(usuario);
-        return new ResultadoSesion(acceso.Token, acceso.Expira, refreshToken, refreshExpira, ArmarUsuario(usuario, permisos));
+        return new ResultadoSesion(acceso.Token, acceso.Expira, refreshToken, refreshExpira, await ArmarUsuarioAsync(usuario, permisos, ct));
     }
 
-    private static UsuarioSesion ArmarUsuario(UsuarioLogin u, IReadOnlyList<PermisoModulo> permisos) =>
-        new(u.IdUsuario, u.NombreUsuario, u.Nombre, u.Apellidos, u.Correo,
-            u.DebeCambiarPassword, u.AccesoSistema, u.AccesoApp, permisos);
+    private async Task<UsuarioSesion> ArmarUsuarioAsync(UsuarioLogin u, IReadOnlyList<PermisoModulo> permisos, CancellationToken ct)
+    {
+        var perfil = await perfiles.ObtenerAsync(u.IdUsuario, ct);
+        return new(u.IdUsuario, u.NombreUsuario, u.Nombre, u.Apellidos, u.Correo,
+            u.DebeCambiarPassword, u.AccesoSistema, u.AccesoApp, permisos,
+            await perfiles.RolesAsync(u.IdUsuario, ct), u.Activo, ServicioPerfil.UrlFoto(perfil?.RutaArchivo));
+    }
 
     private static ExcepcionNegocio CuentaBloqueada(DateTime? hasta) =>
         new(TipoError.Bloqueado, hasta is { } h

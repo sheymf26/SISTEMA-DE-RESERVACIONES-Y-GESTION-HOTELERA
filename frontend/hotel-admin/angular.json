@@ -18,7 +18,13 @@
             "styles": [
               "src/styles.scss"
             ],
-            "outputPath": "dist/hotel-admin"
+            "outputPath": "dist/hotel-admin",
+            "assets": [
+              {
+                "input": "public",
+                "glob": "**/*"
+              }
+            ]
           },
           "configurations": {
             "production": {
@@ -34,7 +40,8 @@
                   "maximumWarning": "8kB",
                   "maximumError": "12kB"
                 }
-              ]
+              ],
+              "serviceWorker": "ngsw-config.json"
             },
             "development": {
               "optimization": false,
@@ -46,6 +53,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json"
+          },
           "configurations": {
             "development": {
               "buildTarget": "hotel-admin:build:development"

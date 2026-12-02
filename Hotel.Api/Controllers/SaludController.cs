@@ -1,22 +1,24 @@
-using Hotel.AccesoDatos.Contexto;
+using Hotel.Api.Estado;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Hotel.Api.Controllers;
 
-//Verifica que la API esté arriba y llegue a la base de datos
+// Alias conservado para la comprobación de dependencias, sin detalles internos.
 [ApiController]
 [AllowAnonymous]
 [Route("api/salud")]
-public sealed class SaludController(HotelDbContext db) : ControllerBase
+public sealed class SaludController(HealthCheckService estado) : ControllerBase
 {
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Get(CancellationToken ct)
     {
-        var fechaServidor = await db.Database
-            .SqlQueryRaw<DateTime>("SELECT SYSDATETIME() AS Value")
-            .SingleAsync(ct);
-        return Ok(new { estado = "ok", baseDatos = db.Database.GetDbConnection().Database, fechaServidor });
+        var report = await estado.CheckHealthAsync(r => r.Tags.Contains("ready"), ct);
+        return new JsonResult(RespuestaEstado.Crear(report))
+        {
+            StatusCode = report.Status == HealthStatus.Healthy ? 200 : 503
+        };
     }
 }

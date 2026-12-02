@@ -29,6 +29,14 @@ public interface IRepositorioCatalogoHabitaciones
 //Operación: edificios, habitaciones, estados y bloqueos
 public interface IRepositorioHabitaciones
 {
+    Task<PaginaHabitaciones> ListarGestionAsync(FiltroGestionHabitaciones filtro, CancellationToken ct);
+    Task<HabitacionGestionDto> ObtenerGestionAsync(int id, CancellationToken ct);
+    Task<CatalogosHabitaciones> CatalogosGestionAsync(CancellationToken ct);
+    Task<HabitacionGestionDto> CrearGestionAsync(CrearHabitacion solicitud, int usuario, CancellationToken ct);
+    Task<HabitacionGestionDto> EditarGestionAsync(int id, EditarHabitacion solicitud, int usuario, CancellationToken ct);
+    Task<HabitacionGestionDto> AgregarFotoAsync(int id, string version, string archivo, bool principal, int usuario, CancellationToken ct);
+    Task<HabitacionGestionDto> CambiarFotoAsync(int id, int foto, string version, bool eliminar, int usuario, CancellationToken ct);
+    Task<ArchivoFoto> ArchivoAsync(int id, int foto, CancellationToken ct);
     Task<List<EdificioDto>> ListarEdificiosAsync(CancellationToken ct);
     Task<List<OcupacionEdificio>> ObtenerOcupacionAsync(CancellationToken ct);
 

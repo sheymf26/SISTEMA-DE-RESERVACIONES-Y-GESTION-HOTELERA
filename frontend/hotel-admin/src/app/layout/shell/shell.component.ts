@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  HostListener,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -36,15 +43,19 @@ export class ShellComponent {
     };
 
     this.media.addEventListener('change', onResize);
-    destroyRef.onDestroy(() => this.media.removeEventListener('change', onResize));
+    destroyRef.onDestroy(() =>
+      this.media.removeEventListener('change', onResize),
+    );
 
-    this.router.events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      takeUntilDestroyed(),
-    ).subscribe(() => {
-      this.menuOpen.set(false);
-      document.getElementById('main-content')?.focus();
-    });
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        this.menuOpen.set(false);
+        document.getElementById('main-content')?.focus();
+      });
   }
 
   @HostListener('document:keydown.escape')
@@ -57,11 +68,13 @@ export class ShellComponent {
 
   openMenu(): void {
     this.menuOpen.set(true);
-    setTimeout(() => document.querySelector<HTMLButtonElement>('.close-button')?.focus());
+    setTimeout(() =>
+      document.querySelector<HTMLButtonElement>('.close-button')?.focus(),
+    );
   }
 
   async signOut(): Promise<void> {
-    this.session.signOut();
+    await this.session.signOut();
     await this.router.navigate(['/login']);
   }
 

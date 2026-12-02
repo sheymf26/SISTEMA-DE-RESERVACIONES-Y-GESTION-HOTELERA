@@ -1,14 +1,17 @@
-import { ChangeDetectionStrategy, Component, model } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import {
-  BuildingCode,
-  EMPTY_ROOM_FILTERS,
-  FloorNumber,
-  RoomFilters,
-  ROOM_STATUS_LABELS,
-  ROOM_TYPES,
-  RoomStatus,
-} from '../models/room';
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  model,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ROOM_STATUS_LABELS } from '../models/room';
+import {
+  ApiRoomFilters,
+  EMPTY_API_FILTERS,
+  RoomCatalogs,
+} from '../models/room-api';
 
 @Component({
   selector: 'app-room-filters',
@@ -19,13 +22,31 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RoomFiltersComponent {
-  readonly filters = model<RoomFilters>(EMPTY_ROOM_FILTERS);
-  readonly buildings: readonly BuildingCode[] = ['A', 'B', 'C', 'D'];
-  readonly floors: readonly FloorNumber[] = [1, 2, 3, 4, 5, 6];
-  readonly types = ROOM_TYPES;
-  readonly statuses = Object.entries(ROOM_STATUS_LABELS) as [RoomStatus, string][];
+  readonly filters = model<ApiRoomFilters>(EMPTY_API_FILTERS);
+  readonly catalogs = input<RoomCatalogs | null>(null);
+  readonly statusLabels = ROOM_STATUS_LABELS;
+  readonly floors = computed(() =>
+    [
+      ...new Set(
+        (this.catalogs()?.pisos ?? [])
+          .filter(
+            (p) =>
+              !this.filters().building ||
+              p.idEdificio === this.filters().building,
+          )
+          .map((p) => p.numero),
+      ),
+    ].sort((a, b) => a - b),
+  );
 
-  setFilter<Key extends keyof RoomFilters>(key: Key, value: RoomFilters[Key]): void {
-    this.filters.update((current) => ({ ...current, [key]: value }));
+  setFilter<Key extends keyof ApiRoomFilters>(
+    key: Key,
+    value: ApiRoomFilters[Key],
+  ): void {
+    this.filters.update((current) => ({
+      ...current,
+      [key]: value,
+      ...(key === 'building' ? { floor: '' as const } : {}),
+    }));
   }
 }

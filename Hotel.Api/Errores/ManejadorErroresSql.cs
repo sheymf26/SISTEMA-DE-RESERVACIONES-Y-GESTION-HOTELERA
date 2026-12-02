@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Hotel.AccesoDatos.Contexto;
 
 namespace Hotel.Api.Errores;
 
@@ -17,14 +18,19 @@ public sealed class ManejadorErroresSql(
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext http, Exception excepcion, CancellationToken ct)
     {
-        var error = excepcion is DbUpdateConcurrencyException
+        var error = excepcion is BaseDatosNoConfiguradaException
+            ? new ErrorTraducido(StatusCodes.Status503ServiceUnavailable, "SQL Server no disponible",
+                "La conexión con SQL Server todavía no está configurada.", null)
+            : excepcion is DbUpdateConcurrencyException
             ? new ErrorTraducido(StatusCodes.Status409Conflict, "Conflicto de concurrencia",
                                  "Otro usuario modificó este registro. Actualice la pantalla e intente de nuevo.", null)
             : BuscarSqlException(excepcion) is { } sql ? Traducir(sql) : null;
 
         if (error is null) return false;
 
-        if (error.Status >= 500)
+        if (error.Status == StatusCodes.Status503ServiceUnavailable)
+            log.LogWarning("SQL Server no disponible para atender la solicitud.");
+        else if (error.Status >= 500)
             log.LogError(excepcion, "Error de base de datos no controlado");
         else
             log.LogInformation("Regla rechazada por la BD {Codigo}: {Detalle}", error.Codigo, error.Detalle);
@@ -73,6 +79,10 @@ public sealed class ManejadorErroresSql(
 
         //Si la restricción tiene un mensaje propio se usa ese; si no, uno genérico
         var mensajeRestriccion = MensajesRestricciones.Buscar(sql.Message);
+        if (sql.Errors.Cast<SqlError>().Any(e => e.Class >= 20) ||
+            sql.Number is -2 or 2 or 53 or 64 or 233 or 18456 or 4060 or 10060 or 10061 or 11001)
+            return new(StatusCodes.Status503ServiceUnavailable, "SQL Server no disponible",
+                "No se pudo conectar con SQL Server. Intente nuevamente más tarde.", null);
         return sql.Number switch
         {
             2627 or 2601 => new(StatusCodes.Status409Conflict, "Registro duplicado",

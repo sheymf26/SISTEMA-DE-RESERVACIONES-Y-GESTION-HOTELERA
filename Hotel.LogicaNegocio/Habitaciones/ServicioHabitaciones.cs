@@ -4,7 +4,7 @@ using Hotel.LogicaNegocio.Errores;
 namespace Hotel.LogicaNegocio.Habitaciones;
 
 //Operación diaria de las habitaciones (módulo HABITACIONES)
-public sealed class ServicioHabitaciones(
+public sealed partial class ServicioHabitaciones(
     IRepositorioHabitaciones repo,
     IRepositorioCatalogoHabitaciones catalogo,
     ServicioCatalogoHabitaciones servicioCatalogo,

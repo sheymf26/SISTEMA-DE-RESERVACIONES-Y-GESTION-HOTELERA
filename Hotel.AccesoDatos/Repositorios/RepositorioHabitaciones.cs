@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hotel.AccesoDatos.Repositorios;
 
-public sealed class RepositorioHabitaciones(HotelDbContext db, EjecutorSp sp) : IRepositorioHabitaciones
+public sealed partial class RepositorioHabitaciones(HotelDbContext db, EjecutorSp sp, IRepositorioCatalogoHabitaciones catalogo) : IRepositorioHabitaciones
 {
     private static DateOnly Hoy => DateOnly.FromDateTime(DateTime.Today);
 

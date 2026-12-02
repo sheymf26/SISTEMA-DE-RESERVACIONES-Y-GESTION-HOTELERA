@@ -3,6 +3,112 @@
   container-type: inline-size;
 }
 
+.rooms-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+button {
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 11px 18px;
+  color: var(--green);
+  background: white;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.add-button {
+  color: white;
+  background: var(--green);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.add-button span {
+  font-size: 1.15rem;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.message {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 0.85rem;
+}
+.error {
+  color: #8b302b;
+}
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 32px 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+ion-modal {
+  // Ionic usa position:absolute por defecto; aquí el documento completo tiene scroll.
+  position: fixed;
+  inset: 0;
+  --width: min(820px, 96vw);
+  --max-width: 96vw;
+  --height: 90dvh;
+  --max-height: 90dvh;
+  --min-height: 0;
+  --border-radius: 18px;
+  --backdrop-opacity: 0.32;
+}
+.modal-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: white;
+}
+.modal-panel header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 28px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-panel h2 {
+  font-size: 1.2rem;
+  color: var(--green);
+  margin: 0;
+}
+.modal-panel header button {
+  padding: 8px;
+  display: flex;
+}
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 28px;
+}
+@media (max-width: 540px) {
+  .modal-body {
+    padding: 20px 16px;
+  }
+  .modal-panel header {
+    padding: 16px;
+  }
+}
+
 h1 {
   margin: 0;
   color: var(--green);

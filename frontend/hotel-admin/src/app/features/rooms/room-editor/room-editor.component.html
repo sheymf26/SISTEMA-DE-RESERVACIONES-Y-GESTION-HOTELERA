@@ -1,0 +1,194 @@
+<form (ngSubmit)="save(form)" #form="ngForm">
+  <fieldset [disabled]="busy() || conflict()">
+    <legend>
+      {{
+        current()
+          ? 'Información de ' + current()?.codigo
+          : 'Registrar habitación'
+      }}
+    </legend>
+    <div class="fields">
+      <label
+        >Edificio
+        <select
+          name="building"
+          [ngModel]="building()"
+          (ngModelChange)="building.set($event); floor.set(0); number = 0"
+          required
+          [disabled]="!!current()"
+        >
+          <option [ngValue]="0" disabled>Selecciona un edificio</option>
+          @for (item of catalogs().edificios; track item.idEdificio) {
+            <option [ngValue]="item.idEdificio">{{ item.nombre }}</option>
+          }
+        </select>
+      </label>
+      <label
+        >Piso
+        <select
+          name="floor"
+          [ngModel]="floor()"
+          (ngModelChange)="floor.set($event); number = 0"
+          required
+          [disabled]="!!current()"
+        >
+          <option [ngValue]="0" disabled>Selecciona un piso</option>
+          @for (item of floors(); track item.idPiso) {
+            <option [ngValue]="item.idPiso">{{ item.numero }}</option>
+          }
+        </select>
+      </label>
+      <label
+        >Número de habitación
+        <select
+          name="number"
+          [(ngModel)]="number"
+          required
+          [disabled]="!!current()"
+        >
+          <option [ngValue]="0" disabled>Selecciona una ubicación libre</option>
+          @if (current()) {
+            <option [ngValue]="number">{{ number }}</option>
+          }
+          @for (item of numbers(); track item) {
+            <option [ngValue]="item">{{ item }}</option>
+          }
+        </select>
+      </label>
+      <label
+        >Tipo de habitación
+        <select
+          name="type"
+          [ngModel]="typeId()"
+          (ngModelChange)="typeId.set($event)"
+          required
+        >
+          <option [ngValue]="0" disabled>Selecciona un tipo</option>
+          @for (item of catalogs().tipos; track item.idTipoHabitacion) {
+            @if (
+              item.activo ||
+              item.idTipoHabitacion === current()?.tipo?.idTipoHabitacion
+            ) {
+              <option [ngValue]="item.idTipoHabitacion">
+                {{ item.nombre }}
+              </option>
+            }
+          }
+        </select>
+      </label>
+      <label
+        >Estado operativo
+        <select name="state" [(ngModel)]="state" required>
+          @for (item of catalogs().estados; track item) {
+            @if (item !== 'OCUPADA' || current()?.estado === 'OCUPADA') {
+              <option
+                [ngValue]="item"
+                [disabled]="current()?.estado === 'OCUPADA'"
+              >
+                {{ labels[item] }}
+              </option>
+            }
+          }
+        </select>
+      </label>
+      @if (current()) {
+        <label class="checkbox"
+          ><input type="checkbox" name="active" [(ngModel)]="active"
+            [disabled]="!session.can('puedeAnular')" />
+          Habitación activa</label
+        >
+      }
+    </div>
+    @if (selectedType(); as type) {
+      <div class="type-info">
+        <p>
+          Capacidad base: {{ type.capacidadBase }} · máxima:
+          {{ type.capacidadMaxima }}
+        </p>
+        <p>
+          Camas: {{ type.cantidadCamas ?? 'Sin registrar' }} ·
+          {{ type.tipoCama ?? 'Sin registrar' }}
+        </p>
+        <p>
+          {{ type.precioNoche | currency: 'CRC' : 'symbol-narrow' }} por noche ·
+          tarifa del catálogo
+        </p>
+        <p>
+          Amenidades del tipo:
+          @for (
+            amenity of type.amenidades;
+            track amenity.idAmenidad;
+            let last = $last
+          ) {
+            {{ amenity.nombre }}{{ last ? '' : ', ' }}
+          }
+        </p>
+      </div>
+    }
+    <p class="hint">
+      El estado operativo no representa disponibilidad por fechas. Las reservas
+      vigentes o futuras pueden impedir cambios.
+    </p>
+    <fieldset class="extras">
+      <legend>Amenidades específicas adicionales</legend>
+      @for (amenity of catalogs().amenidades; track amenity.idAmenidad) {
+        <label class="checkbox"
+          ><input
+            type="checkbox"
+            [checked]="amenities.includes(amenity.idAmenidad)"
+            (change)="toggleAmenity(amenity.idAmenidad, $event)"
+          />{{ amenity.nombre }}</label
+        >
+      }
+    </fieldset>
+  </fieldset>
+  @if (session.can('puedeEditar')) {
+    <app-photo-editor
+      [photos]="current()?.fotos ?? []"
+      [(draft)]="draft"
+      [disabled]="busy() || conflict()"
+    />
+  }
+  @if (
+    form.submitted &&
+    (form.invalid ||
+      !typeId() ||
+      (!current() && (!building() || !floor() || !number)))
+  ) {
+    <p role="alert">
+      Completa los campos obligatorios y selecciona una ubicación disponible.
+    </p>
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (conflict()) {
+    <p>
+      Cierra el formulario y vuelve a abrirlo para obtener los datos actuales.
+    </p>
+  }
+  <footer>
+    <button type="button" (click)="close.emit()" [disabled]="busy()">
+      {{ conflict() ? 'Cerrar' : 'Cancelar' }}
+    </button>
+    <button
+      class="primary"
+      type="submit"
+      [disabled]="
+        busy() ||
+        conflict() ||
+        form.invalid ||
+        !typeId() ||
+        (!current() && (!building() || !floor() || !number))
+      "
+    >
+      {{
+        busy()
+          ? 'Guardando…'
+          : current()
+            ? 'Guardar cambios'
+            : 'Guardar habitación'
+      }}
+    </button>
+  </footer>
+</form>

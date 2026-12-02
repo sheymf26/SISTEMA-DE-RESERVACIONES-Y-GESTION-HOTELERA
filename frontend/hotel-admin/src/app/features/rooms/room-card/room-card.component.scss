@@ -3,6 +3,19 @@
   min-width: 0;
 }
 
+.edit-button {
+  display: block;
+  margin: 12px auto 0;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--green);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+}
+
 .room-card {
   height: 100%;
   padding: 10px;

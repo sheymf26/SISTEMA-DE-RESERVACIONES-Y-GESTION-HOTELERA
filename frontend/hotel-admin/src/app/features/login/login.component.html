@@ -1,9 +1,11 @@
 <main class="login">
   <section class="identity" aria-label="Sistema de Gestión Hotelera">
-    <a class="wordmark" routerLink="/login">Gestión Hotelera<span>ADMINISTRACIÓN</span></a>
+    <a class="wordmark" routerLink="/login"
+      >Gestión Hotelera<span>ADMINISTRACIÓN</span></a
+    >
     <div class="identity-content">
       <span class="eyebrow">SISTEMA DE GESTIÓN HOTELERA</span>
-      <h1>La hospitalidad<br>empieza aquí.</h1>
+      <h1>La hospitalidad<br />empieza aquí.</h1>
       <div class="identity-rule"></div>
       <p>Un espacio para la gestión de tu hotel.</p>
     </div>
@@ -18,18 +20,38 @@
 
       <form (ngSubmit)="signIn()" #loginForm="ngForm">
         <label for="username">Usuario</label>
-        <input id="username" name="username" [(ngModel)]="username" required
-          autocomplete="username" autocapitalize="none" spellcheck="false"
-          placeholder="Escribe tu usuario" [attr.aria-describedby]="error() ? 'login-error' : null">
+        <input
+          id="username"
+          name="username"
+          [(ngModel)]="username"
+          required
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="Escribe tu usuario"
+          [attr.aria-describedby]="error() ? 'login-error' : null"
+        />
 
         <label for="password">Contraseña</label>
         <div class="password-field">
-          <input id="password" name="password" [(ngModel)]="password" required
-            [type]="showPassword() ? 'text' : 'password'" autocomplete="current-password"
-            placeholder="Escribe tu contraseña">
-          <button class="show-password" type="button" (click)="togglePassword()"
-            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-            [attr.aria-pressed]="showPassword()">
+          <input
+            id="password"
+            name="password"
+            [(ngModel)]="password"
+            required
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="current-password"
+            placeholder="Escribe tu contraseña"
+          />
+          <button
+            class="show-password"
+            type="button"
+            (click)="togglePassword()"
+            [attr.aria-label]="
+              showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'
+            "
+            [attr.aria-pressed]="showPassword()"
+          >
             <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" />
           </button>
         </div>
@@ -38,16 +60,19 @@
           <p id="login-error" class="error" role="alert">{{ error() }}</p>
         }
 
-        <button class="primary-button" type="submit" [disabled]="loginForm.invalid || submitting()">
+        <button
+          class="primary-button"
+          type="submit"
+          [disabled]="loginForm.invalid || submitting()"
+        >
           {{ submitting() ? 'Ingresando…' : 'Iniciar sesión' }}
           <app-icon name="arrow" />
         </button>
       </form>
 
-      <aside class="demo-note" aria-label="Acceso de demostración">
-        <span class="demo-label">ACCESO DEMOSTRATIVO</span>
-        <p>Usuarios: <strong>jefe</strong>, <strong>administrador</strong> o <strong>cocinero</strong>.</p>
-        <p>Escribe cualquier contraseña de prueba. No utilices una contraseña real.</p>
+      <aside class="demo-note" aria-label="Acceso del personal">
+        <span class="demo-label">ACCESO DEL PERSONAL</span>
+        <p>Utiliza la cuenta autorizada del sistema hotelero.</p>
       </aside>
     </div>
     <span class="access-footer">Sistema de Gestión Hotelera</span>

@@ -12,6 +12,11 @@ public sealed class MantenimientoReservasService(
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(configuracion.GetConnectionString("HotelDB")))
+        {
+            log.LogWarning("SQL Server no configurado; mantenimiento de reservas pendiente.");
+            return;
+        }
         if (!configuracion.GetValue("Mantenimiento:Habilitado", true))
         {
             log.LogInformation("Mantenimiento de reservas deshabilitado por configuración");

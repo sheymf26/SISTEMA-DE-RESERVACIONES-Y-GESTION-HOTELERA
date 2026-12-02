@@ -64,14 +64,14 @@ public sealed record AmenidadResumen(int IdAmenidad, string Codigo, string Nombr
 public sealed record AmenidadDto(int IdAmenidad, string Codigo, string Nombre, string? Descripcion, bool Activa);
 
 public sealed record TipoHabitacionDto(
-    int IdTipoHabitacion, string Nombre, byte CapacidadBase, byte CapacidadMaxima, byte CantidadCamas, string TipoCama,
+    int IdTipoHabitacion, string Nombre, byte CapacidadBase, byte CapacidadMaxima, byte? CantidadCamas, string? TipoCama,
     decimal? MetrosCuadrados, decimal PrecioNoche, decimal PrecioPersonaExtra, string? CodigoCabys, string? Descripcion,
     bool Activo, int HabitacionesActivas, List<AmenidadResumen> Amenidades);
 
 //Lo que ve la app de clientes: sin datos internos (CABYS, estado, conteos)
 public sealed record TipoHabitacionPublico(
     int IdTipoHabitacion, string Nombre, string? Descripcion, byte CapacidadBase, byte CapacidadMaxima,
-    byte CantidadCamas, string TipoCama, decimal? MetrosCuadrados, decimal PrecioNoche, decimal PrecioPersonaExtra,
+    byte? CantidadCamas, string? TipoCama, decimal? MetrosCuadrados, decimal PrecioNoche, decimal PrecioPersonaExtra,
     List<AmenidadResumen> Amenidades);
 
 public sealed record TemporadaDto(

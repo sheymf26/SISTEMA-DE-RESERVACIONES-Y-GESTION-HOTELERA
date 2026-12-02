@@ -57,8 +57,10 @@ public sealed class RepositorioSeguridad(HotelDbContext db, EjecutorSp sp) : IRe
         await ObtenerUsuarioPorIdAsync(idUsuario, ct) is { Activo: true } usuario ? usuario.PasswordHash : null;
 
     //El trigger de seg.Usuario renueva el sello y revoca los refresh tokens
-    public Task CambiarPasswordAsync(int idUsuario, string passwordHash, CancellationToken ct) =>
-        sp.EjecutarAsync("seg.sp_CambiarPassword", new { IdUsuario = idUsuario, PasswordHash = passwordHash }, ct);
+    public Task CambiarPasswordAsync(int idUsuario, string passwordHash, CancellationToken ct, string? hashEsperado = null) =>
+        hashEsperado is null
+            ? sp.EjecutarAsync("seg.sp_CambiarPassword", new { IdUsuario = idUsuario, PasswordHash = passwordHash }, ct)
+            : sp.EjecutarAsync("seg.sp_CambiarPasswordVerificado", new { IdUsuario = idUsuario, PasswordHash = passwordHash, HashEsperado = hashEsperado }, ct);
 
     //Altas
 

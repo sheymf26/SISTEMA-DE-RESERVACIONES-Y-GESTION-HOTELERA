@@ -11,14 +11,17 @@ namespace Hotel.AccesoDatos;
 
 public static class ServiciosAccesoDatos
 {
-    public static IServiceCollection AddAccesoDatos(this IServiceCollection services, string cadenaConexion)
+    public static IServiceCollection AddAccesoDatos(this IServiceCollection services, string? cadenaConexion)
     {
         services.AddScoped<SesionUsuarioInterceptor>();
+        services.AddScoped<ConexionConfiguradaInterceptor>();
         services.AddDbContext<HotelDbContext>((sp, opciones) => opciones
             .UseSqlServer(cadenaConexion)
-            .AddInterceptors(sp.GetRequiredService<SesionUsuarioInterceptor>()));
+            .AddInterceptors(sp.GetRequiredService<ConexionConfiguradaInterceptor>(),
+                sp.GetRequiredService<SesionUsuarioInterceptor>()));
         services.AddScoped<EjecutorSp>();
         services.AddScoped<IRepositorioSeguridad, RepositorioSeguridad>();
+        services.AddScoped<IRepositorioPerfil, RepositorioPerfil>();
         services.AddScoped<IRepositorioCatalogoHabitaciones, RepositorioCatalogoHabitaciones>();
         services.AddScoped<IRepositorioHabitaciones, RepositorioHabitaciones>();
         services.AddScoped<IRepositorioReservas, RepositorioReservas>();

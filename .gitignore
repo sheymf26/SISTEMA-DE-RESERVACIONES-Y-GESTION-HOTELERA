@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Archivos administrados por la API; se respaldan junto con SQL, no en Git.
+Hotel.Api/App_Data/
+
 # User-specific files
 *.rsuser
 *.suo
@@ -480,3 +483,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Secretos locales de despliegue (solo las plantillas se comparten).
+deploy/*.env
+deploy/*.env.*
+!deploy/*.env.example
+Hotel.Api/appsettings.*.local.json
