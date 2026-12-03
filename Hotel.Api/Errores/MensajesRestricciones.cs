@@ -47,7 +47,28 @@ public static partial class MensajesRestricciones
         // Recepción y facturación
         ["UQ_Tarjeta_Codigo"] = "Ese código de tarjeta ya existe. Intente emitirla de nuevo.",
         ["UX_Factura_ReservaVigente"] = "La reservación ya tiene un comprobante vigente. Anúlelo antes de emitir otro.",
-        ["UX_Factura_NC"] = "Ese comprobante ya fue anulado con una nota de crédito."
+        ["UX_Factura_NC"] = "Ese comprobante ya fue anulado con una nota de crédito.",
+
+        // Cocina
+        ["UQ_CategoriaMenu"] = "Ya existe una categoría con ese nombre.",
+        ["UQ_ProductoMenu"] = "Ya existe un producto con ese nombre.",
+        ["FK_Producto_Categoria"] = "La categoría indicada no existe.",
+        ["CK_Producto_Stock"] = "No hay existencias suficientes de uno o más productos.",
+        ["CK_Producto_Precio"] = "El precio debe ser mayor a cero.",
+        ["CK_Producto_Cabys"] = "El código CABYS solo lleva dígitos.",
+
+        // Planilla
+        ["UQ_Puesto"] = "Ya existe un puesto con ese nombre.",
+        ["FK_Puesto_Rol"] = "El rol indicado no existe.",
+        ["FK_Empleado_Puesto"] = "El puesto indicado no existe.",
+        ["CK_Empleado_Fechas"] = "La fecha de salida no puede ser anterior a la de ingreso.",
+        ["CK_Empleado_Salario"] = "El salario debe ser mayor a cero.",
+        ["FK_Horas_Empleado"] = "El empleado indicado no existe.",
+        ["CK_Horas"] = "Máximo 12 horas ordinarias y 4 extra por día, y 12 en total.",
+        ["UX_Planilla_Periodo"] = "Ya existe una planilla vigente para ese periodo: anúlela antes de generar otra.",
+        ["CK_Planilla_Fechas"] = "La fecha de pago no puede ser anterior al fin del periodo.",
+        ["CK_Planilla_Separacion"] = "Quien genera la planilla no puede aprobarla.",
+        ["CK_PD_Neto"] = "Las deducciones no pueden dejar el salario neto en negativo."
     };
 
     //El nombre de la restricción viene entre comillas en el mensaje de SQL Server (en cualquier idioma)

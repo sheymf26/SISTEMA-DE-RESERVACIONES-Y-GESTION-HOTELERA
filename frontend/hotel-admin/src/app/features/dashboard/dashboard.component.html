@@ -8,14 +8,47 @@
     />
   }
 </div>
-@if (
-  session.user()?.roles?.includes('JEFE') ||
-  session.user()?.roles?.includes('jefe')
-) {
-  <p>Estas son las estadísticas generales de tu hotel.</p>
-  <div class="actions" aria-label="Accesos del jefe general">
-    @for (action of actions; track action) {
-      <button type="button" disabled>{{ action }}</button>
+
+@if (canSeeReports()) {
+  <section aria-labelledby="today-title">
+    <div class="section-head">
+      <h2 id="today-title">Tu hotel hoy</h2>
+      <button type="button" class="refresh" (click)="load()" [disabled]="action.busy()">Actualizar</button>
+    </div>
+    @if (action.error()) {
+      <p class="message" role="alert">{{ action.error() }}</p>
     }
-  </div>
+    <div class="tiles" [attr.aria-busy]="action.busy()">
+      @for (t of tiles(); track t.label) {
+        @if (canOpen(t.path)) {
+          <a class="tile" [class]="t.tone ?? ''" [routerLink]="['/', t.path]">
+            <span class="label">{{ t.label }}</span>
+            <strong>{{ t.value }}</strong>
+            @if (t.hint) {
+              <small>{{ t.hint }}</small>
+            }
+          </a>
+        } @else {
+          <div class="tile" [class]="t.tone ?? ''">
+            <span class="label">{{ t.label }}</span>
+            <strong>{{ t.value }}</strong>
+            @if (t.hint) {
+              <small>{{ t.hint }}</small>
+            }
+          </div>
+        }
+      }
+    </div>
+  </section>
+}
+
+@if (shortcuts().length) {
+  <section aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title">Accesos rápidos</h2>
+    <nav class="shortcuts">
+      @for (m of shortcuts(); track m.path) {
+        <a [routerLink]="['/', m.path]"><app-icon [name]="m.icon" /> {{ m.label }}</a>
+      }
+    </nav>
+  </section>
 }

@@ -1,0 +1,75 @@
+<div class="heading">
+  <h1>Recepción</h1>
+  <div class="day">
+    <button type="button" (click)="move(-1)" aria-label="Día anterior">‹</button>
+    <input type="date" [ngModel]="date()" (ngModelChange)="pick($event)" aria-label="Fecha del panel" />
+    <button type="button" (click)="move(1)" aria-label="Día siguiente">›</button>
+    @if (!isToday()) {
+      <button type="button" (click)="pick(todayValue)">Hoy</button>
+    }
+    <button type="button" (click)="load()" [disabled]="action.busy()">Actualizar</button>
+  </div>
+</div>
+<p class="intro">
+  Llegadas, salidas y huéspedes hospedados del
+  {{ date() | date: "EEEE d 'de' MMMM" }}{{ isToday() ? ' (hoy)' : '' }}.
+</p>
+
+@if (action.error()) {
+  <div class="message error" role="alert">
+    <p>{{ action.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+@if (action.busy() && !panel()) {
+  <p class="message" role="status">Cargando el panel de recepción…</p>
+}
+
+@if (panel(); as p) {
+  <div class="kpis">
+    <div class="kpi"><strong>{{ p.llegadas.length }}</strong><span>Llegadas</span></div>
+    <div class="kpi"><strong>{{ p.salidas.length }}</strong><span>Salidas</span></div>
+    <div class="kpi"><strong>{{ p.hospedados.length }}</strong><span>Estadías en curso</span></div>
+  </div>
+
+  <div class="board" [attr.aria-busy]="action.busy()">
+    @for (column of columns(); track column.key) {
+      <section class="column" [attr.aria-label]="column.title">
+        <h2>{{ column.title }} <span class="muted">{{ column.items.length }}</span></h2>
+        <p class="muted">{{ column.hint }}</p>
+        @for (stay of column.items; track stay.idReserva) {
+          <article class="card">
+            <header>
+              <div>
+                <strong>{{ stay.cliente }}</strong>
+                <div class="muted">{{ stay.codigoReserva }}{{ stay.telefono ? ' · ' + stay.telefono : '' }}</div>
+              </div>
+              <span class="badge" [class]="stay.estado">{{ statusLabel(stay.estado) }}</span>
+            </header>
+            <div>
+              {{ stay.fechaEntrada | date: 'dd/MM' }} → {{ stay.fechaSalida | date: 'dd/MM/yyyy' }}
+              · {{ people(stay) }} personas
+            </div>
+            <div>Habitaciones: {{ rooms(stay) }}</div>
+            <div [class.due]="stay.saldoTotal > 0">
+              Saldo {{ stay.saldoTotal | crc }} de {{ stay.total | crc }}
+            </div>
+            @if (stay.estado === 'PENDIENTE') {
+              <p class="alert-line">Debe el anticipo: no se puede hacer check-in.</p>
+            } @else if (column.key === 'llegadas' && notReady(stay).length) {
+              <p class="alert-line">No listas: {{ notReady(stay).join(', ') }}</p>
+            }
+            @if (column.key === 'salidas' && stay.fechaSalida < date()) {
+              <p class="alert-line">Debió salir el {{ stay.fechaSalida | date: 'dd/MM' }}.</p>
+            }
+            <footer>
+              <app-stay-actions [stay]="stay" (changed)="load()" />
+            </footer>
+          </article>
+        } @empty {
+          <p class="empty">Nada pendiente.</p>
+        }
+      </section>
+    }
+  </div>
+}

@@ -1,0 +1,62 @@
+<div class="heading">
+  <h1>Check-in y Check-out</h1>
+</div>
+<p class="intro">
+  Busca la reservación por código, nombre o identificación del cliente para
+  registrar la llegada, la salida o las tarjetas de acceso.
+</p>
+
+<div class="tabs" role="tablist">
+  <button type="button" role="tab" [class.active]="mode() === 'CONFIRMADA'"
+    [attr.aria-selected]="mode() === 'CONFIRMADA'" (click)="setMode('CONFIRMADA')">
+    Por llegar (check-in)
+  </button>
+  <button type="button" role="tab" [class.active]="mode() === 'CHECKIN'"
+    [attr.aria-selected]="mode() === 'CHECKIN'" (click)="setMode('CHECKIN')">
+    Hospedados (check-out)
+  </button>
+</div>
+
+<form class="toolbar" (ngSubmit)="search()">
+  <label class="grow"
+    >Buscar
+    <input name="text" [(ngModel)]="text" placeholder="RES-…, nombre o identificación" />
+  </label>
+  <button class="primary" type="submit">Buscar</button>
+</form>
+
+@if (action.error()) {
+  <div class="message error" role="alert">
+    <p>{{ action.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+
+<div class="cards" [attr.aria-busy]="action.busy()">
+  @for (item of items(); track item.idReserva) {
+    <article class="card">
+      <header>
+        <div>
+          <strong>{{ item.cliente }}</strong>
+          <div class="muted">{{ item.codigoReserva }} · {{ item.canal }}</div>
+        </div>
+        <span class="badge" [class]="item.estado">{{ labels[item.estado] }}</span>
+      </header>
+      <div>
+        {{ item.fechaEntrada | date: 'dd/MM/yyyy' }} → {{ item.fechaSalida | date: 'dd/MM/yyyy' }}
+      </div>
+      <div>Habitaciones: {{ item.habitaciones.join(', ') }}</div>
+      <div>Saldo {{ item.saldoTotal | crc }} de {{ item.total | crc }}</div>
+      <footer>
+        <app-stay-actions [stay]="item" (changed)="load()" />
+      </footer>
+    </article>
+  }
+</div>
+@if (!action.busy() && !action.error() && !items().length) {
+  <p class="message">
+    {{ mode() === 'CONFIRMADA' ? 'No hay reservaciones confirmadas que coincidan.' : 'No hay huéspedes hospedados que coincidan.' }}
+  </p>
+}
+<app-pager [page]="page()" [total]="total()" [size]="size" noun="reservaciones"
+  [busy]="action.busy()" (pageChange)="paginate($event)" />

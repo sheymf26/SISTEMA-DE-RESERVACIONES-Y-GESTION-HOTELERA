@@ -17,6 +17,7 @@ import { LoginComponent } from './features/login/login.component';
 import { ShellComponent } from './layout/shell/shell.component';
 import { RoomsApiService } from './features/rooms/rooms-api.service';
 import { ProfileApiService } from './features/profile/profile-api.service';
+import { ReservationsApiService } from './features/reservations/reservations-api.service';
 
 function sessionResponse(pending = false) {
   return {
@@ -88,6 +89,12 @@ describe('Sesión API y navegación hotelera', () => {
           },
         },
         {
+          provide: ReservationsApiService,
+          useValue: {
+            list: () => of({ items: [], total: 0, pagina: 1, tamano: 15 }),
+          },
+        },
+        {
           provide: ProfileApiService,
           useValue: {
             get: () =>
@@ -104,6 +111,8 @@ describe('Sesión API y navegación hotelera', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => {
+    // Las pantallas de módulo consultan su API al abrirse; aquí solo se verifican las peticiones de sesión
+    http.match((request) => !request.url.startsWith('/api/auth/'));
     http.verify();
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -143,9 +152,10 @@ describe('Sesión API y navegación hotelera', () => {
     expect(
       harness.routeNativeElement?.querySelector('main h1')?.textContent,
     ).toContain('Nombre Prueba');
+    // Accesos rápidos a los módulos operativos que la sesión puede abrir
     expect(
-      harness.routeNativeElement?.querySelectorAll('main .actions button'),
-    ).toHaveLength(4);
+      harness.routeNativeElement?.querySelectorAll('main .shortcuts a'),
+    ).toHaveLength(12);
     expect(login.password).toBe('');
   });
 

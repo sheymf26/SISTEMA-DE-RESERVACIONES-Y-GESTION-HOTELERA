@@ -1,0 +1,433 @@
+@if (loading()) {
+  <p class="message" role="status">Cargando reservación…</p>
+} @else if (reservation(); as r) {
+  <div class="top">
+    <div>
+      <h3>{{ r.codigoReserva }}</h3>
+      <p class="muted">
+        Canal {{ r.canal }} · creada {{ r.fechaCreacion | date: 'dd/MM/yyyy HH:mm' }}
+      </p>
+    </div>
+    <span class="badge" [class]="r.estado">{{ labels[r.estado] }}</span>
+  </div>
+
+  @if (r.estado === 'PENDIENTE' && r.fechaExpiracion) {
+    <p class="message warn">
+      Falta {{ r.saldoAnticipo | currency: 'CRC' : 'symbol-narrow' }} de
+      anticipo. La reservación expira el
+      {{ r.fechaExpiracion | date: 'dd/MM/yyyy HH:mm' }} si no se paga.
+    </p>
+  }
+  @if (notice()) {
+    <p class="message" role="status">{{ notice() }}</p>
+  }
+
+  <div class="cards">
+    <article>
+      <h4>Cliente</h4>
+      <p>
+        <strong>{{ r.cliente.nombreCompleto }}</strong>
+        @if (r.cliente.esFrecuente) {
+          <span class="badge CONFIRMADA">Frecuente</span>
+        }
+      </p>
+      <p class="muted">
+        {{ r.cliente.tipoIdentificacion }} {{ r.cliente.identificacion }}<br />
+        {{ r.cliente.correo }} {{ r.cliente.telefono ? '· ' + r.cliente.telefono : '' }}
+      </p>
+    </article>
+    <article>
+      <h4>Estadía</h4>
+      <p>
+        {{ r.fechaEntrada | date: 'dd/MM/yyyy' }} →
+        {{ r.fechaSalida | date: 'dd/MM/yyyy' }}
+      </p>
+      <p class="muted">
+        {{ r.noches }} {{ r.noches === 1 ? 'noche' : 'noches' }} ·
+        {{ r.habitaciones.length }}
+        {{ r.habitaciones.length === 1 ? 'habitación' : 'habitaciones' }}
+      </p>
+      @if (r.observaciones) {
+        <p class="muted">{{ r.observaciones }}</p>
+      }
+    </article>
+    <article class="totals">
+      <h4>Montos</h4>
+      <dl>
+        <dt>Subtotal</dt>
+        <dd>{{ r.subtotal | currency: 'CRC' : 'symbol-narrow' }}</dd>
+        <dt>Descuento {{ r.descuento ? '(' + r.descuento + ')' : '' }}</dt>
+        <dd>−{{ r.montoDescuento | currency: 'CRC' : 'symbol-narrow' }}</dd>
+        <dt>Impuesto</dt>
+        <dd>{{ r.montoImpuesto | currency: 'CRC' : 'symbol-narrow' }}</dd>
+        <dt><strong>Total</strong></dt>
+        <dd><strong>{{ r.total | currency: 'CRC' : 'symbol-narrow' }}</strong></dd>
+        <dt>Anticipo ({{ r.porcentajeAnticipo }} %)</dt>
+        <dd>{{ r.anticipoRequerido | currency: 'CRC' : 'symbol-narrow' }}</dd>
+        <dt>Pagado</dt>
+        <dd>{{ r.montoPagado | currency: 'CRC' : 'symbol-narrow' }}</dd>
+        <dt><strong>Saldo</strong></dt>
+        <dd><strong>{{ r.saldoTotal | currency: 'CRC' : 'symbol-narrow' }}</strong></dd>
+      </dl>
+    </article>
+  </div>
+
+  <div class="toolbar">
+    @if (canPay() && editable()) {
+      <button class="primary" type="button" (click)="openPay()" [disabled]="busy()">
+        Registrar pago
+      </button>
+    }
+    @if (canEdit() && cancellable()) {
+      <button type="button" (click)="openDiscount()" [disabled]="busy()">
+        Aplicar descuento
+      </button>
+    }
+    @if (canCancel() && cancellable()) {
+      <button class="danger" type="button" (click)="openCancel()" [disabled]="busy()">
+        Cancelar reservación
+      </button>
+    }
+  </div>
+
+  @if (action(); as a) {
+    <form class="panel" (ngSubmit)="submit()">
+      <fieldset [disabled]="busy()">
+        @switch (a.kind) {
+          @case ('pay') {
+            <h4>Registrar pago</h4>
+            <div class="grid">
+              <label
+                >Tipo
+                <select name="payType" [(ngModel)]="payType">
+                  @for (t of payTypes; track t) {
+                    <option [value]="t">{{ paymentLabels[t] }}</option>
+                  }
+                </select>
+              </label>
+              <label
+                >Método
+                <select name="payMethod" [(ngModel)]="payMethod">
+                  @for (m of methods; track m) {
+                    <option [value]="m">{{ m }}</option>
+                  }
+                </select>
+              </label>
+              <label
+                >Monto
+                <input type="number" name="payAmount" [(ngModel)]="payAmount" min="1" step="0.01" required />
+              </label>
+              <label
+                >Referencia
+                <input name="payReference" [(ngModel)]="payReference" maxlength="50"
+                  placeholder="Voucher, comprobante…" />
+              </label>
+            </div>
+          }
+          @case ('discount') {
+            <h4>Aplicar descuento</h4>
+            <p class="muted">
+              Los descuentos no son acumulables: solo se aplica si rebaja más que
+              el actual.
+            </p>
+            <div class="grid">
+              <label
+                >Descuento vigente
+                <select name="discountId" [(ngModel)]="discountId">
+                  <option [ngValue]="null">— Usar código —</option>
+                  @for (d of discounts(); track d.idDescuento) {
+                    <option [ngValue]="d.idDescuento">
+                      {{ d.nombre }} ·
+                      {{ d.tipo === 'PORCENTAJE' ? d.valor + ' %' : (d.valor | currency: 'CRC' : 'symbol-narrow') }}
+                    </option>
+                  }
+                </select>
+              </label>
+              @if (!discountId) {
+                <label
+                  >Código
+                  <input name="discountCode" [(ngModel)]="discountCode" maxlength="30" />
+                </label>
+              }
+            </div>
+          }
+          @case ('void') {
+            <h4>
+              Anular pago de
+              {{ a.payment.monto | currency: 'CRC' : 'symbol-narrow' }}
+            </h4>
+            <p class="muted">
+              El pago no se borra: queda anulado en el historial. Luego registra
+              el pago correcto si corresponde.
+            </p>
+            <label
+              >Motivo
+              <textarea name="reason" [(ngModel)]="reason" maxlength="200" required></textarea>
+            </label>
+          }
+          @case ('cancel') {
+            <h4>Cancelar reservación</h4>
+            <dl class="quote">
+              <dt>Antelación</dt>
+              <dd>{{ a.quote.horasAntelacion }} horas</dd>
+              <dt>Política</dt>
+              <dd>{{ a.quote.politica ?? 'Sin penalización' }}</dd>
+              <dt>Penalización aplicada</dt>
+              <dd>
+                {{ a.quote.porcentajeAplicado }} %
+                {{ a.quote.esFrecuente ? '(beneficio de cliente frecuente)' : '' }}
+              </dd>
+              <dt>Pagado</dt>
+              <dd>{{ a.quote.montoPagado | currency: 'CRC' : 'symbol-narrow' }}</dd>
+              <dt>Se retiene</dt>
+              <dd>{{ a.quote.montoRetenido | currency: 'CRC' : 'symbol-narrow' }}</dd>
+              <dt><strong>Se reembolsa</strong></dt>
+              <dd><strong>{{ a.quote.montoReembolso | currency: 'CRC' : 'symbol-narrow' }}</strong></dd>
+            </dl>
+            <div class="grid">
+              <label class="span"
+                >Motivo
+                <textarea name="reason" [(ngModel)]="reason" maxlength="300" required></textarea>
+              </label>
+              @if (a.quote.montoReembolso > 0) {
+                <label
+                  >Método de reembolso
+                  <select name="refundMethod" [(ngModel)]="refundMethod">
+                    @for (m of methods; track m) {
+                      <option [value]="m">{{ m }}</option>
+                    }
+                  </select>
+                </label>
+              }
+            </div>
+          }
+          @case ('occupancy') {
+            <h4>Ocupación de {{ a.line.habitacion }}</h4>
+            <p class="muted">
+              Se recalcula el cargo por persona extra según la tarifa del tipo.
+            </p>
+            <div class="grid">
+              <label
+                >Adultos
+                <input type="number" name="adults" [(ngModel)]="adults" min="1" max="8" required />
+              </label>
+              <label
+                >Niños
+                <input type="number" name="children" [(ngModel)]="children" min="0" max="7" required />
+              </label>
+            </div>
+          }
+          @case ('change') {
+            <h4>Cambiar {{ a.line.habitacion }}</h4>
+            <div class="grid">
+              <label
+                >Nueva habitación
+                <select name="newRoom" [(ngModel)]="newRoom">
+                  <option [ngValue]="null">La más parecida disponible</option>
+                  @for (h of a.rooms; track h.idHabitacion) {
+                    @if (h.idHabitacion !== a.line.idHabitacion) {
+                      <option [ngValue]="h.idHabitacion">
+                        {{ h.codigo }} · {{ h.edificio }}, piso {{ h.piso }}
+                      </option>
+                    }
+                  }
+                </select>
+              </label>
+              <label class="span"
+                >Motivo
+                <textarea name="reason" [(ngModel)]="reason" maxlength="200" required></textarea>
+              </label>
+            </div>
+          }
+          @case ('guest') {
+            <h4>
+              {{ a.guest ? 'Editar huésped' : 'Agregar huésped' }} ·
+              {{ a.line.habitacion }}
+            </h4>
+            <div class="grid">
+              <label class="span"
+                >Nombre completo
+                <input name="guestName" [(ngModel)]="guest.nombreCompleto" maxlength="120" required />
+              </label>
+              <label
+                >Tipo de identificación
+                <select name="guestType" [(ngModel)]="guest.tipoIdentificacion">
+                  @for (t of idTypes; track t) {
+                    <option [value]="t">{{ t }}</option>
+                  }
+                </select>
+              </label>
+              <label
+                >Identificación
+                <input name="guestId" [(ngModel)]="guest.identificacion" maxlength="30" />
+              </label>
+              <label class="check"
+                ><input type="checkbox" name="guestMinor" [(ngModel)]="guest.esMenor" />
+                Es menor de edad</label
+              >
+            </div>
+          }
+        }
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
+        <div class="actions">
+          <button type="button" (click)="close()">Volver</button>
+          <button class="primary" [class.danger-fill]="a.kind === 'cancel' || a.kind === 'void'" type="submit">
+            {{ busy() ? 'Guardando…' : a.kind === 'cancel' ? 'Confirmar cancelación' : a.kind === 'void' ? 'Anular pago' : 'Guardar' }}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  } @else if (error()) {
+    <p role="alert" class="message">{{ error() }}</p>
+  }
+
+  <section>
+    <h4>Habitaciones y huéspedes</h4>
+    @for (line of r.habitaciones; track line.idReservaHabitacion) {
+      <article class="line">
+        <div class="line-head">
+          <div>
+            <strong>{{ line.habitacion }}</strong> · {{ line.tipoHabitacion }}
+            <span class="muted">({{ line.estado }})</span>
+            <div class="muted">
+              {{ line.fechaDesde | date: 'dd/MM' }} → {{ line.fechaHasta | date: 'dd/MM/yyyy' }} ·
+              {{ line.adultos }} adultos, {{ line.ninos }} niños
+              {{ line.personasExtra ? '· ' + line.personasExtra + ' extra' : '' }} ·
+              {{ line.precioNoche | currency: 'CRC' : 'symbol-narrow' }}/noche ·
+              total {{ line.montoTotal | currency: 'CRC' : 'symbol-narrow' }}
+            </div>
+            @if (line.motivoCambio) {
+              <div class="muted">Cambio: {{ line.motivoCambio }}</div>
+            }
+          </div>
+          @if (canEdit() && editable() && line.estado !== 'CANCELADA') {
+            <div class="line-actions">
+              <button type="button" class="link" (click)="openOccupancy(line)" [disabled]="busy()">Ocupación</button>
+              <button type="button" class="link" (click)="openChange(line)" [disabled]="busy()">Cambiar habitación</button>
+              <button type="button" class="link" (click)="openGuest(line, null)" [disabled]="busy()">Agregar huésped</button>
+            </div>
+          }
+        </div>
+        @if (line.huespedes.length) {
+          <ul class="guests">
+            @for (g of line.huespedes; track g.idHuesped) {
+              <li>
+                <span>
+                  {{ g.nombreCompleto }}
+                  <span class="muted">
+                    {{ g.identificacion ? g.tipoIdentificacion + ' ' + g.identificacion : 'Sin identificación' }}
+                    {{ g.esMenor ? '· menor' : '' }}
+                  </span>
+                </span>
+                @if (canEdit() && editable()) {
+                  <button type="button" class="link" (click)="openGuest(line, g)" [disabled]="busy()">Editar</button>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">Sin huéspedes registrados.</p>
+        }
+      </article>
+    }
+  </section>
+
+  @if (r.planAbonos.length) {
+    <section>
+      <h4>Plan de abonos</h4>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Concepto</th>
+              <th>Fecha límite</th>
+              <th class="num">Programado</th>
+              <th class="num">Pagado</th>
+              <th class="num">Pendiente</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of r.planAbonos; track a.numero) {
+              <tr>
+                <td>{{ a.numero }}</td>
+                <td>{{ a.concepto }}</td>
+                <td>{{ a.fechaLimite | date: 'dd/MM/yyyy' }}</td>
+                <td class="num">{{ a.montoProgramado | currency: 'CRC' : 'symbol-narrow' }}</td>
+                <td class="num">{{ a.montoPagado | currency: 'CRC' : 'symbol-narrow' }}</td>
+                <td class="num">{{ a.saldoPendiente | currency: 'CRC' : 'symbol-narrow' }}</td>
+                <td>{{ a.estado }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  <section>
+    <h4>Pagos</h4>
+    @if (r.pagos.length) {
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Tipo</th>
+              <th>Método</th>
+              <th>Referencia</th>
+              <th class="num">Monto</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of r.pagos; track p.idPago) {
+              <tr [class.voided]="p.anulado">
+                <td>{{ p.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ paymentLabels[p.tipoMovimiento] }}</td>
+                <td>{{ p.metodo }}</td>
+                <td>
+                  {{ p.referencia ?? '—' }}
+                  @if (p.anulado) {
+                    <div class="muted">Anulado: {{ p.motivoAnulacion }}</div>
+                  }
+                </td>
+                <td class="num">{{ p.monto | currency: 'CRC' : 'symbol-narrow' }}</td>
+                <td>
+                  @if (canVoid() && !p.anulado && p.tipoMovimiento !== 'REEMBOLSO') {
+                    <button type="button" class="link danger" (click)="openVoid(p)" [disabled]="busy()">Anular</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="muted">Todavía no hay pagos registrados.</p>
+    }
+  </section>
+
+  @if (r.cancelacion; as c) {
+    <section>
+      <h4>Cancelación</h4>
+      <p>
+        {{ c.fechaCancelacion | date: 'dd/MM/yyyy HH:mm' }} · {{ c.motivo }}
+      </p>
+      <p class="muted">
+        {{ c.horasAntelacion }} h de antelación · penalización
+        {{ c.porcentajeAplicado }} % · retenido
+        {{ c.montoRetenido | currency: 'CRC' : 'symbol-narrow' }} · reembolso
+        {{ c.montoReembolso | currency: 'CRC' : 'symbol-narrow' }}
+      </p>
+    </section>
+  }
+} @else {
+  <div class="message error" role="alert">
+    <p>{{ error() }}</p>
+    <button type="button" (click)="reload()">Intentar nuevamente</button>
+  </div>
+}

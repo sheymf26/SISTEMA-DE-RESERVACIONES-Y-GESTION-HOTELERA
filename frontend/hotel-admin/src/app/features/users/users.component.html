@@ -1,0 +1,189 @@
+<div class="heading">
+  <h1>Usuarios y permisos</h1>
+  @if (canCreate() && tab() === 'users') {
+    <button class="primary" type="button" (click)="startCreate()">+ Crear usuario</button>
+  }
+</div>
+<p class="intro">
+  Cuentas del personal con acceso al sistema. Los permisos vienen de los roles:
+  cada rol define qué puede ver, crear, editar y anular en cada módulo.
+</p>
+
+<div class="tabs" role="tablist">
+  <button type="button" role="tab" [class.active]="tab() === 'users'" (click)="tab.set('users')">Usuarios</button>
+  <button type="button" role="tab" [class.active]="tab() === 'roles'" (click)="tab.set('roles')">Roles y permisos</button>
+</div>
+
+@if (list.error()) {
+  <div class="message error" role="alert">
+    <p>{{ list.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+@if (list.notice()) {
+  <p class="message" role="status">{{ list.notice() }}</p>
+}
+
+@if (tab() === 'users') {
+  <div class="toolbar">
+    <label class="grow">Buscar
+      <input [ngModel]="text()" (ngModelChange)="text.set($event)" placeholder="Usuario, nombre o correo" />
+    </label>
+  </div>
+  <div class="table-wrap">
+    <table [attr.aria-busy]="list.busy()">
+      <thead>
+        <tr><th>Usuario</th><th>Roles</th><th>Último acceso</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+        @for (u of visible(); track u.idUsuario) {
+          <tr class="clickable" tabindex="0" (click)="open(u)" (keydown.enter)="open(u)">
+            <td><strong>{{ u.nombreUsuario }}</strong><div class="muted">{{ u.nombreCompleto }} · {{ u.correo }}</div></td>
+            <td>
+              @for (r of u.roles; track r) {
+                <span class="badge">{{ roleName(r) }}</span>
+              } @empty {
+                <span class="muted">Sin roles</span>
+              }
+            </td>
+            <td>{{ u.ultimoAcceso ? (u.ultimoAcceso | date: 'dd/MM/yyyy HH:mm') : 'Nunca' }}</td>
+            <td>
+              <span class="badge" [class.ok]="u.activo" [class.bad]="!u.activo">{{ u.activo ? 'Activo' : 'Inactivo' }}</span>
+              @if (u.debeCambiarPassword) {
+                <div class="muted">Debe cambiar contraseña</div>
+              }
+              @if (u.bloqueadoHasta) {
+                <div class="muted">Bloqueado hasta {{ u.bloqueadoHasta | date: 'dd/MM HH:mm' }}</div>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4" class="muted">{{ list.busy() ? 'Cargando…' : 'No hay usuarios que coincidan.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <p class="muted legend">V = ver · C = crear · E = editar · A = anular</p>
+  <div class="table-wrap">
+    <table class="matrix">
+      <thead>
+        <tr>
+          <th>Módulo</th>
+          @for (r of roles(); track r.codigo) {
+            <th>{{ r.nombre }}<div class="muted">{{ r.ambito === 'APP' ? 'App' : 'Sistema' }}</div></th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of modules(); track m.code) {
+          <tr>
+            <td>{{ m.name }}</td>
+            @for (r of roles(); track r.codigo) {
+              <td><div class="perm">
+                <span [class.on]="can(r, m.code, 'puedeVer')" [attr.aria-label]="can(r, m.code, 'puedeVer') ? 'Ver' : null">V</span>
+                <span [class.on]="can(r, m.code, 'puedeCrear')" [attr.aria-label]="can(r, m.code, 'puedeCrear') ? 'Crear' : null">C</span>
+                <span [class.on]="can(r, m.code, 'puedeEditar')" [attr.aria-label]="can(r, m.code, 'puedeEditar') ? 'Editar' : null">E</span>
+                <span [class.on]="can(r, m.code, 'puedeAnular')" [attr.aria-label]="can(r, m.code, 'puedeAnular') ? 'Anular' : null">A</span>
+              </div></td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Los permisos de cada rol se configuran en la base de datos.</p>
+}
+
+@if (creating()) {
+  <app-dialog title="Crear usuario" width="580px" [busy]="form.busy()" (closed)="creating.set(false)">
+    <form (ngSubmit)="create()">
+      <fieldset class="stack" [disabled]="form.busy()">
+        <label>Empleado
+          <select name="person" [(ngModel)]="draft.idPersona" required>
+            <option [ngValue]="null" disabled>Selecciona un empleado activo</option>
+            @for (e of employees(); track e.idEmpleado) {
+              <option [ngValue]="e.idEmpleado">{{ e.nombreCompleto }} · {{ e.puesto }}</option>
+            }
+          </select>
+        </label>
+        <label>Nombre de usuario
+          <input name="username" [(ngModel)]="draft.nombreUsuario" maxlength="50" autocomplete="off" autocapitalize="none" spellcheck="false" required />
+        </label>
+        <div class="password">
+          <label>Contraseña temporal
+            <input name="password" [(ngModel)]="draft.passwordTemporal" maxlength="128" autocomplete="new-password" spellcheck="false" required />
+          </label>
+          <button type="button" (click)="generatePassword()">Generar</button>
+        </div>
+        <p class="muted">Mínimo 8 caracteres con letras y números. La persona deberá cambiarla al primer inicio de sesión.</p>
+        <label>Rol
+          <select name="role" [(ngModel)]="draft.codigoRol" required>
+            @for (r of staffRoles(); track r.codigo) {
+              <option [value]="r.codigo">{{ r.nombre }}</option>
+            }
+          </select>
+        </label>
+      </fieldset>
+      @if (form.error()) {
+        <p role="alert">{{ form.error() }}</p>
+      }
+      <div class="actions">
+        <button type="button" (click)="creating.set(false)" [disabled]="form.busy()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="form.busy()">Crear usuario</button>
+      </div>
+    </form>
+  </app-dialog>
+}
+
+@if (selected(); as u) {
+  <app-dialog [title]="u.nombreUsuario" width="560px" [busy]="form.busy()" (closed)="selected.set(null)">
+    <p>{{ u.nombreCompleto }} · {{ u.correo }}</p>
+    <p class="muted">
+      Último acceso: {{ u.ultimoAcceso ? (u.ultimoAcceso | date: 'dd/MM/yyyy HH:mm') : 'nunca' }}
+      @if (u.debeCambiarPassword) { · debe cambiar la contraseña }
+    </p>
+    @if (form.notice()) {
+      <p class="message" role="status">{{ form.notice() }}</p>
+    }
+    @if (form.error()) {
+      <p role="alert">{{ form.error() }}</p>
+    }
+    @if (u.nombreUsuario === me()) {
+      <p class="message">Es tu propia cuenta: tus roles y tu estado los cambia otro administrador.</p>
+    }
+    <h3>Roles</h3>
+    <ul class="roles">
+      @for (r of u.roles; track r) {
+        <li>
+          <span>{{ roleName(r) }}</span>
+          @if (canEdit() && u.nombreUsuario !== me()) {
+            <button type="button" class="link danger" (click)="removeRole(r)" [disabled]="form.busy()">Quitar</button>
+          }
+        </li>
+      } @empty {
+        <li class="muted">Sin roles: no tiene acceso a ningún módulo.</li>
+      }
+    </ul>
+    @if (canEdit() && u.nombreUsuario !== me()) {
+      @if (available(u).length) {
+        <div class="add-role">
+          <label>Agregar rol
+            <select [(ngModel)]="newRole">
+              <option value="" disabled>Selecciona un rol</option>
+              @for (r of available(u); track r.codigo) {
+                <option [value]="r.codigo">{{ r.nombre }}</option>
+              }
+            </select>
+          </label>
+          <button type="button" (click)="addRole()" [disabled]="!newRole || form.busy()">Asignar</button>
+        </div>
+      }
+      <div class="actions">
+        <button type="button" [class.danger]="u.activo" (click)="toggleActive()" [disabled]="form.busy()">
+          {{ u.activo ? 'Desactivar usuario' : 'Reactivar usuario' }}
+        </button>
+      </div>
+    }
+  </app-dialog>
+}

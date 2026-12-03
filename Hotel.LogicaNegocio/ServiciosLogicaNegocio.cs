@@ -1,6 +1,10 @@
+using Hotel.LogicaNegocio.Cocina;
+using Hotel.LogicaNegocio.Correo;
 using Hotel.LogicaNegocio.Facturacion;
 using Hotel.LogicaNegocio.Habitaciones;
+using Hotel.LogicaNegocio.Planilla;
 using Hotel.LogicaNegocio.Recepcion;
+using Hotel.LogicaNegocio.Reportes;
 using Hotel.LogicaNegocio.Reservas;
 using Hotel.LogicaNegocio.Seguridad;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +26,10 @@ public static class ServiciosLogicaNegocio
         services.AddScoped<ServicioRecepcion>();
         services.AddScoped<ServicioFacturacion>();
         services.AddScoped<ServicioHacienda>();
+        services.AddScoped<ServicioCocina>();
+        services.AddScoped<ServicioPlanilla>();
+        services.AddScoped<ServicioReportes>();
+        services.AddScoped<ServicioCorreos>();
         return services;
     }
 }

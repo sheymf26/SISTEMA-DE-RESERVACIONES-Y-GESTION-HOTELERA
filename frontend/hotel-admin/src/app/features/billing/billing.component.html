@@ -1,0 +1,192 @@
+<div class="heading">
+  <h1>Facturación</h1>
+</div>
+<p class="intro">
+  Comprobantes electrónicos emitidos al hacer check-out (factura, tiquete y
+  notas de crédito) y su estado ante Hacienda.
+</p>
+
+<form class="toolbar" (ngSubmit)="search()">
+  <label class="grow">Buscar
+    <input name="texto" [(ngModel)]="filters.texto" placeholder="Consecutivo, clave, FAC-, RES- o receptor" />
+  </label>
+  <label>Documento
+    <select name="tipo" [(ngModel)]="filters.tipoDocumento">
+      <option value="">Todos</option>
+      <option value="FE">Factura</option>
+      <option value="TE">Tiquete</option>
+      <option value="NC">Nota de crédito</option>
+    </select>
+  </label>
+  <label>Estado
+    <select name="estado" [(ngModel)]="filters.estado">
+      <option value="">Todos</option>
+      <option value="EMITIDA">Emitida</option>
+      <option value="PAGADA">Pagada</option>
+      <option value="ANULADA">Anulada</option>
+    </select>
+  </label>
+  <label>Hacienda
+    <select name="hacienda" [(ngModel)]="filters.estadoHacienda">
+      <option value="">Todos</option>
+      <option value="PENDIENTE">Pendiente</option>
+      <option value="ENVIADA">Enviada</option>
+      <option value="ACEPTADA">Aceptada</option>
+      <option value="RECHAZADA">Rechazada</option>
+    </select>
+  </label>
+  <label>Desde <input type="date" name="desde" [(ngModel)]="filters.desde" /></label>
+  <label>Hasta <input type="date" name="hasta" [(ngModel)]="filters.hasta" /></label>
+  <button type="button" (click)="clear()">Limpiar</button>
+  <button class="primary" type="submit">Buscar</button>
+</form>
+
+@if (list.error()) {
+  <div class="message error" role="alert">
+    <p>{{ list.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+
+@if (items().length) {
+  <div class="table-wrap">
+    <table [attr.aria-busy]="list.busy()">
+      <thead>
+        <tr>
+          <th>Comprobante</th><th>Receptor</th><th>Reservación</th><th>Emisión</th>
+          <th>Estado</th><th>Hacienda</th><th class="num">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of items(); track f.idFactura) {
+          <tr class="clickable" tabindex="0" (click)="open(f.idFactura)" (keydown.enter)="open(f.idFactura)">
+            <td>
+              <strong>{{ f.numeroFactura }}</strong>
+              <div class="muted">{{ documents[f.tipoDocumento] }} · {{ f.consecutivo }}</div>
+            </td>
+            <td>{{ f.receptorNombre }}<div class="muted">{{ f.receptorIdentificacion }}</div></td>
+            <td>{{ f.codigoReserva }}</td>
+            <td>{{ f.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td><span class="badge" [class]="tone(f.estado)">{{ humanize(f.estado) }}</span></td>
+            <td><span class="badge" [class]="tone(f.estadoHacienda)">{{ humanize(f.estadoHacienda) }}</span></td>
+            <td class="num" [class.negative]="f.tipoDocumento === 'NC'">
+              {{ f.tipoDocumento === 'NC' ? '−' : '' }}{{ f.total | crc }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else if (!list.busy() && !list.error()) {
+  <p class="message">No hay comprobantes que coincidan con los filtros.</p>
+}
+<app-pager [page]="page()" [total]="total()" [size]="size" noun="comprobantes"
+  [busy]="list.busy()" (pageChange)="paginate($event)" />
+
+@if (invoice(); as f) {
+  <app-dialog [title]="documents[f.tipoDocumento] + ' ' + f.numeroFactura" width="940px"
+    [busy]="detail.busy()" (closed)="close()">
+    <div class="summary">
+      <div>
+        <p><strong>{{ f.receptorNombre }}</strong></p>
+        <p class="muted">
+          {{ f.receptorTipoId }} {{ f.receptorIdentificacion }} · {{ f.receptorCorreo }}<br />
+          Reservación {{ f.codigoReserva }} · {{ humanize(f.tipoFactura) }}<br />
+          Emitida {{ f.fechaEmision | date: 'dd/MM/yyyy HH:mm' }} · consecutivo {{ f.consecutivo }}
+        </p>
+        <p class="muted key">Clave {{ f.clave }}</p>
+      </div>
+      <div class="states">
+        <span class="badge" [class]="tone(f.estado)">{{ humanize(f.estado) }}</span>
+        <span class="badge" [class]="tone(f.estadoHacienda)">Hacienda: {{ humanize(f.estadoHacienda) }}</span>
+      </div>
+    </div>
+
+    @if (f.mensajeHacienda) {
+      <p class="message">{{ f.mensajeHacienda }}</p>
+    }
+    @if (f.referencia; as ref) {
+      <p class="message">Anula el comprobante {{ ref.numeroFactura }} ({{ ref.consecutivo }}). {{ f.razonReferencia }}</p>
+    }
+    @if (f.notaCredito; as nc) {
+      <p class="message warn-box">
+        Anulada con la nota de crédito {{ nc.numeroFactura }} ({{ nc.consecutivo }})
+        {{ f.fechaAnulacion ? 'el ' + (f.fechaAnulacion | date: 'dd/MM/yyyy') : '' }}. {{ f.motivoAnulacion }}
+      </p>
+    }
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Descripción</th><th class="num">Cant.</th><th class="num">Precio</th>
+            <th class="num">Descuento</th><th class="num">IVA</th><th class="num">Total</th></tr>
+        </thead>
+        <tbody>
+          @for (l of f.lineas; track l.numeroLinea) {
+            <tr>
+              <td>{{ l.numeroLinea }}</td>
+              <td>{{ l.descripcion }}<div class="muted">CABYS {{ l.codigoCabys ?? '—' }} · {{ l.unidadMedida }}</div></td>
+              <td class="num">{{ l.cantidad }}</td>
+              <td class="num">{{ l.precioUnitario | crc }}</td>
+              <td class="num">{{ l.montoDescuento | crc }}</td>
+              <td class="num">{{ l.montoImpuesto | crc }}<div class="muted">{{ l.porcentajeImpuesto }} %</div></td>
+              <td class="num">{{ l.totalLinea | crc }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <dl class="totals">
+      <dt>Subtotal</dt><dd>{{ f.subtotal | crc }}</dd>
+      <dt>Descuento</dt><dd>−{{ f.descuento | crc }}</dd>
+      <dt>Impuesto</dt><dd>{{ f.impuesto | crc }}</dd>
+      <dt><strong>Total</strong></dt><dd><strong>{{ f.total | crc }}</strong></dd>
+    </dl>
+
+    @if (detail.notice()) {
+      <p class="message" role="status">{{ detail.notice() }}</p>
+    }
+    @if (detail.error()) {
+      <p role="alert">{{ detail.error() }}</p>
+    }
+
+    @if (voiding()) {
+      <form class="void" (ngSubmit)="confirmVoid()">
+        <p>
+          Hacienda no permite borrar ni editar un comprobante: se emitirá una
+          <strong>nota de crédito</strong> por el total. Después podrás volver a
+          facturar la estadía.
+        </p>
+        <label>Motivo
+          <textarea name="reason" [(ngModel)]="reason" maxlength="180" required></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" (click)="voiding.set(false)" [disabled]="detail.busy()">Volver</button>
+          <button class="primary danger-fill" type="submit" [disabled]="detail.busy()">Emitir nota de crédito</button>
+        </div>
+      </form>
+    } @else {
+      <div class="actions">
+        @if (f.tieneXml) {
+          <button type="button" (click)="download(false)" [disabled]="detail.busy()">Descargar XML</button>
+        }
+        @if (f.estadoHacienda === 'ACEPTADA' || f.estadoHacienda === 'RECHAZADA') {
+          <button type="button" (click)="download(true)" [disabled]="detail.busy()">Respuesta de Hacienda</button>
+        }
+        @if (canSend() && (f.estadoHacienda === 'PENDIENTE' || f.estadoHacienda === 'RECHAZADA')) {
+          <button type="button" (click)="send()" [disabled]="detail.busy()">Enviar a Hacienda</button>
+        }
+        @if (canCreate() && f.estado === 'ANULADA' && f.tipoDocumento !== 'NC') {
+          <button type="button" (click)="rebill()" [disabled]="detail.busy()">Volver a facturar la estadía</button>
+        }
+        @if (canVoid() && f.tipoDocumento !== 'NC' && f.estado !== 'ANULADA') {
+          <button type="button" class="danger" (click)="startVoid()" [disabled]="detail.busy()">Anular</button>
+        }
+      </div>
+    }
+  </app-dialog>
+} @else if (detail.busy()) {
+  <p class="message" role="status">Cargando comprobante…</p>
+} @else if (detail.error()) {
+  <p class="message error" role="alert">{{ detail.error() }}</p>
+}

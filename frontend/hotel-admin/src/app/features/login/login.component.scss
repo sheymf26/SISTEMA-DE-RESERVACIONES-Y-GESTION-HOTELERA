@@ -240,3 +240,11 @@ input::placeholder {
     padding: 42px 26px 78px;
   }
 }
+
+.forgot {
+  display: block;
+  width: fit-content;
+  margin: 12px 0 20px auto;
+  color: var(--green-secondary);
+  font-size: 0.8rem;
+}

@@ -1,0 +1,36 @@
+@use '../../shared/styles/forms';
+@use '../../shared/styles/page';
+
+h3 {
+  margin: 20px 0 10px;
+  color: var(--green);
+  font-size: 0.92rem;
+}
+.span {
+  grid-column: 1 / -1;
+}
+.stack {
+  display: grid;
+  gap: 14px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.check input {
+  width: auto;
+  min-height: 0;
+}
+.danger-zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.danger-zone label {
+  max-width: 200px;
+}

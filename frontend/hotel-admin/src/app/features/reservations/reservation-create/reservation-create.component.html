@@ -1,0 +1,241 @@
+<fieldset [disabled]="busy()">
+  <section>
+    <h3><span>1</span> Cliente</h3>
+    @if (client(); as c) {
+      <div class="chosen">
+        <div>
+          <strong>{{ c.nombre }} {{ c.apellidos }}</strong>
+          @if (c.esFrecuente) {
+            <span class="badge CONFIRMADA">Frecuente</span>
+          }
+          <div class="muted">
+            {{ c.tipoIdentificacion }} {{ c.identificacion }} · {{ c.correo }}
+            {{ c.telefono ? '· ' + c.telefono : '' }}
+          </div>
+        </div>
+        <button type="button" (click)="client.set(null)">Cambiar</button>
+      </div>
+    } @else if (registering()) {
+      <form class="grid" (ngSubmit)="register()">
+        <label
+          >Tipo de identificación
+          <select name="tipo" [(ngModel)]="newClient.tipoIdentificacion">
+            @for (t of idTypes; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select>
+        </label>
+        <label
+          >Identificación
+          <input name="id" [(ngModel)]="newClient.identificacion" required maxlength="30" />
+        </label>
+        <label
+          >Nombre
+          <input name="nombre" [(ngModel)]="newClient.nombre" required maxlength="60" />
+        </label>
+        <label
+          >Apellidos
+          <input name="apellidos" [(ngModel)]="newClient.apellidos" required maxlength="100" />
+        </label>
+        <label
+          >Correo
+          <input type="email" name="correo" [(ngModel)]="newClient.correo" required maxlength="150" />
+        </label>
+        <label
+          >Teléfono
+          <input name="telefono" [(ngModel)]="newClient.telefono" maxlength="20" />
+        </label>
+        <div class="actions span">
+          <button type="button" (click)="registering.set(false)">Volver a la búsqueda</button>
+          <button class="primary" type="submit">Registrar cliente</button>
+        </div>
+      </form>
+    } @else {
+      <form class="search" (ngSubmit)="searchClients()">
+        <input
+          name="clientText"
+          [(ngModel)]="clientText"
+          placeholder="Identificación, nombre o correo"
+          aria-label="Buscar cliente"
+        />
+        <button class="primary" type="submit" [disabled]="clientText.trim().length < 2">
+          Buscar
+        </button>
+        <button type="button" (click)="startRegister()">Cliente nuevo</button>
+      </form>
+      @if (clientSearched()) {
+        @if (clients().length) {
+          <ul class="results">
+            @for (c of clients(); track c.idCliente) {
+              <li>
+                <button type="button" class="result" (click)="pick(c)" [disabled]="!c.activo">
+                  <strong>{{ c.nombre }} {{ c.apellidos }}</strong>
+                  <span class="muted"
+                    >{{ c.identificacion }} · {{ c.correo }}
+                    {{ c.reservasVigentes ? '· ' + c.reservasVigentes + ' reservas vigentes' : '' }}
+                    {{ c.activo ? '' : '· inactivo' }}</span
+                  >
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">
+            No se encontraron clientes. Puedes registrarlo con “Cliente nuevo”.
+          </p>
+        }
+      }
+    }
+  </section>
+
+  <section>
+    <h3><span>2</span> Estadía y habitaciones</h3>
+    <form class="grid stay" (ngSubmit)="searchAvailability()">
+      <label
+        >Entrada
+        <input type="date" name="entry" [(ngModel)]="entry" [min]="today" required />
+      </label>
+      <label
+        >Salida
+        <input type="date" name="exit" [(ngModel)]="exit" [min]="entry" required />
+      </label>
+      <label
+        >Personas por habitación
+        <input type="number" name="people" [(ngModel)]="people" min="1" max="8" required />
+      </label>
+      <button class="primary" type="submit">Ver disponibilidad</button>
+    </form>
+
+    @if (availability(); as list) {
+      @if (!list.length) {
+        <p class="message">No hay habitaciones disponibles para esas fechas y personas.</p>
+      }
+      <div class="types">
+        @for (type of list; track type.idTipoHabitacion) {
+          <article>
+            <div>
+              <strong>{{ type.tipo }}</strong>
+              <div class="muted">
+                {{ type.capacidadBase }}–{{ type.capacidadMaxima }} personas ·
+                {{ type.cantidadCamas }} {{ type.tipoCama }}
+                {{ type.metrosCuadrados ? '· ' + type.metrosCuadrados + ' m²' : '' }}
+              </div>
+              <div class="muted">
+                {{ type.precioBaseNoche | currency: 'CRC' : 'symbol-narrow' }}/noche ·
+                estadía estimada
+                {{ type.subtotalEstimado | currency: 'CRC' : 'symbol-narrow' }}
+              </div>
+            </div>
+            <div class="type-side">
+              <span class="muted">{{ remaining(type) }} disponibles</span>
+              <button type="button" (click)="add(type)" [disabled]="remaining(type) <= 0 || rooms().length >= 10">
+                Agregar
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+
+    @if (rooms().length) {
+      <h4>Habitaciones de la reservación</h4>
+      <table>
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Habitación</th>
+            <th>Adultos</th>
+            <th>Niños</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (room of rooms(); track room.key) {
+            <tr>
+              <td>
+                {{ room.type.tipo }}
+                @if (overCapacity(room)) {
+                  <div role="alert" class="muted">
+                    Máximo {{ room.type.capacidadMaxima }} personas y al menos un adulto.
+                  </div>
+                }
+              </td>
+              <td>
+                <select
+                  [ngModel]="room.idHabitacion"
+                  (ngModelChange)="update(room, { idHabitacion: $event })"
+                  aria-label="Habitación"
+                >
+                  <option [ngValue]="null">Asignar automáticamente</option>
+                  @for (h of room.type.habitaciones; track h.idHabitacion) {
+                    @if (!taken(h.idHabitacion, room)) {
+                      <option [ngValue]="h.idHabitacion">
+                        {{ h.codigo }} · {{ h.edificio }}, piso {{ h.piso }}
+                      </option>
+                    }
+                  }
+                </select>
+              </td>
+              <td>
+                <input
+                  type="number"
+                  min="1"
+                  max="8"
+                  [ngModel]="room.adultos"
+                  (ngModelChange)="update(room, { adultos: +$event })"
+                  aria-label="Adultos"
+                />
+              </td>
+              <td>
+                <input
+                  type="number"
+                  min="0"
+                  max="7"
+                  [ngModel]="room.ninos"
+                  (ngModelChange)="update(room, { ninos: +$event })"
+                  aria-label="Niños"
+                />
+              </td>
+              <td>
+                <button type="button" class="link danger" (click)="remove(room.key)">Quitar</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="muted">
+        Estimado del hospedaje (antes de descuentos, cargos por persona extra e
+        impuestos): {{ estimate() | currency: 'CRC' : 'symbol-narrow' }}. La
+        base de datos calcula el total definitivo.
+      </p>
+    }
+  </section>
+
+  <section>
+    <h3><span>3</span> Detalles</h3>
+    <div class="grid">
+      <label
+        >Código de descuento (opcional)
+        <input name="code" [(ngModel)]="discountCode" maxlength="30" />
+      </label>
+      <label class="span"
+        >Observaciones
+        <textarea name="notes" [(ngModel)]="notes" maxlength="500"></textarea>
+      </label>
+    </div>
+  </section>
+</fieldset>
+
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
+<div class="actions">
+  <button type="button" (click)="cancel.emit()" [disabled]="busy()">Cancelar</button>
+  <button class="primary" type="button" (click)="save()" [disabled]="busy() || !valid()">
+    {{ busy() ? 'Guardando…' : 'Crear reservación' }}
+  </button>
+</div>
+<p class="muted note">
+  La reservación queda pendiente hasta registrar el anticipo; si no se paga a
+  tiempo, expira automáticamente.
+</p>

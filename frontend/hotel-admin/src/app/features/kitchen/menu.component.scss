@@ -1,0 +1,69 @@
+@use '../../shared/styles/forms';
+@use '../../shared/styles/page';
+
+.head-actions {
+  display: flex;
+  gap: 8px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 24px;
+}
+.categories {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.categories button:not(.link) {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  border-color: transparent;
+  border-radius: 10px;
+  color: var(--text);
+}
+.categories button.active {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--green);
+  font-weight: 600;
+}
+.category-row {
+  display: flex;
+  align-items: center;
+}
+.search {
+  max-width: 360px;
+  margin-bottom: 8px;
+}
+.out {
+  color: #8b302b;
+  font-weight: 600;
+}
+.switch,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.switch input,
+.check input {
+  width: auto;
+  min-height: 0;
+}
+.span {
+  grid-column: 1 / -1;
+}
+fieldset:not(.grid) {
+  display: grid;
+  gap: 14px;
+}
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

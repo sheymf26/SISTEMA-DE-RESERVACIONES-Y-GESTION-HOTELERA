@@ -1,0 +1,52 @@
+@use '../../shared/styles/forms';
+@use '../../shared/styles/page';
+
+.toolbar {
+  align-items: center;
+}
+.cards {
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+.room {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.room-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.room-head button {
+  margin-left: auto;
+}
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+}
+li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+.warn-line {
+  margin: 4px 0 0;
+  color: #7a5600;
+  font-size: 0.78rem;
+}
+.span {
+  grid-column: 1 / -1;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.check input {
+  width: auto;
+  min-height: 0;
+}

@@ -1,0 +1,118 @@
+@use '../../shared/styles/forms';
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+h1 {
+  margin: 0;
+  color: var(--green);
+  font-size: clamp(1.8rem, 3.2vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1.2;
+}
+.add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.intro {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+.filters {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 14px;
+  margin: 28px 0;
+  padding: 22px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.filter-actions {
+  display: flex;
+  gap: 8px;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+tbody tr {
+  cursor: pointer;
+}
+tbody tr:hover,
+tbody tr:focus-visible {
+  background: var(--surface);
+}
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 28px 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+ion-modal {
+  position: fixed;
+  inset: 0;
+  --width: min(960px, 96vw);
+  --max-width: 96vw;
+  --height: 92dvh;
+  --max-height: 92dvh;
+  --min-height: 0;
+  --border-radius: 18px;
+  --backdrop-opacity: 0.32;
+}
+.modal-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: white;
+}
+.modal-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 26px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-panel h2 {
+  font-size: 1.2rem;
+  color: var(--green);
+  margin: 0;
+}
+.modal-panel header button {
+  padding: 8px;
+  display: flex;
+}
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 26px;
+}
+@media (max-width: 900px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters label:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 540px) {
+  .modal-body {
+    padding: 18px 14px;
+  }
+}

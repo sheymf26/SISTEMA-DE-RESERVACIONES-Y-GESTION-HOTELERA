@@ -1,0 +1,75 @@
+<div class="heading">
+  <h1>Pagos</h1>
+</div>
+<p class="intro">
+  Reservaciones con dinero por cobrar. Abre una para registrar anticipos,
+  abonos o el pago final, o para anular un pago registrado por error.
+</p>
+
+<div class="tabs" role="tablist">
+  @for (tab of tabs; track tab.status) {
+    <button type="button" role="tab" [class.active]="status() === tab.status"
+      [attr.aria-selected]="status() === tab.status" (click)="setStatus(tab.status)">
+      {{ tab.label }}
+    </button>
+  }
+</div>
+
+<form class="toolbar" (ngSubmit)="search()">
+  <label class="grow">Buscar
+    <input name="text" [(ngModel)]="text" placeholder="Código, cliente o identificación" />
+  </label>
+  <button class="primary" type="submit">Buscar</button>
+</form>
+
+@if (action.error()) {
+  <div class="message error" role="alert">
+    <p>{{ action.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+
+<div class="kpis">
+  <div class="kpi"><strong>{{ withBalance().length }}</strong><span>Con saldo en esta página</span></div>
+  <div class="kpi"><strong>{{ pending() | crc }}</strong><span>Por cobrar en esta página</span></div>
+</div>
+
+@if (withBalance().length) {
+  <div class="table-wrap">
+    <table [attr.aria-busy]="action.busy()">
+      <thead>
+        <tr>
+          <th>Código</th><th>Cliente</th><th>Estadía</th>
+          <th class="num">Total</th><th class="num">Pagado</th><th class="num">Saldo</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of withBalance(); track r.idReserva) {
+          <tr class="clickable" tabindex="0" (click)="selected.set(r.idReserva)" (keydown.enter)="selected.set(r.idReserva)">
+            <td><strong>{{ r.codigoReserva }}</strong></td>
+            <td>{{ r.cliente }}</td>
+            <td>{{ r.fechaEntrada | date: 'dd/MM/yyyy' }} → {{ r.fechaSalida | date: 'dd/MM/yyyy' }}</td>
+            <td class="num">{{ r.total | crc }}</td>
+            <td class="num">{{ r.montoPagado | crc }}</td>
+            <td class="num"><strong>{{ r.saldoTotal | crc }}</strong></td>
+            <td>
+              @if (r.estado === 'PENDIENTE' && r.fechaExpiracion) {
+                <span class="badge warn">Expira {{ r.fechaExpiracion | date: 'dd/MM HH:mm' }}</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else if (!action.busy() && !action.error()) {
+  <p class="message">No hay saldos pendientes en este grupo.</p>
+}
+<app-pager [page]="page()" [total]="total()" [size]="size" noun="reservaciones"
+  [busy]="action.busy()" (pageChange)="paginate($event)" />
+
+@if (selected(); as id) {
+  <app-dialog title="Detalle de reservación" width="960px" [busy]="detailBusy()" (closed)="close()">
+    <app-reservation-detail [reservationId]="id" (changed)="changed()" (busyChange)="detailBusy.set($event)" />
+  </app-dialog>
+}

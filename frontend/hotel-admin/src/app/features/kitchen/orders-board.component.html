@@ -1,0 +1,184 @@
+<div class="heading">
+  <h1>{{ title }}</h1>
+  <div class="head-actions">
+    @if (canCreate()) {
+      <button class="primary" type="button" (click)="startOrder()">+ Pedido por teléfono</button>
+    }
+    <button type="button" (click)="load()" [disabled]="list.busy()">Actualizar</button>
+  </div>
+</div>
+<p class="intro">
+  {{ board === 'cocina'
+    ? 'Pedidos de servicio a la habitación: confírmalos, prepáralos y empaquétalos para el mesero.'
+    : 'Pedidos empaquetados por cocina: llévalos a la habitación y marca la entrega.' }}
+  @if (updated(); as time) {
+    <span class="muted">Actualizado {{ time | date: 'HH:mm:ss' }} · se refresca cada 30 s.</span>
+  }
+</p>
+
+@if (list.error()) {
+  <div class="message error" role="alert">
+    <p>{{ list.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+
+<div class="board" [attr.aria-busy]="list.busy()">
+  @for (column of columns; track column.status) {
+    <section class="column" [attr.aria-label]="column.title">
+      <h2>{{ column.title }} <span class="muted">{{ byStatus(column.status).length }}</span></h2>
+      @for (order of byStatus(column.status); track order.idPedido) {
+        <article class="card">
+          <header>
+            <div>
+              <strong>Hab. {{ order.habitacion }}</strong>
+              <div class="muted">#{{ order.idPedido }} · {{ order.fechaPedido | date: 'HH:mm' }}</div>
+            </div>
+            <span>{{ order.total | crc }}</span>
+          </header>
+          @if (order.progreso !== null && order.estado !== 'ENTREGADO') {
+            <div class="progress" role="progressbar" [attr.aria-valuenow]="order.progreso" aria-valuemin="0" aria-valuemax="100">
+              <span [style.width.%]="order.progreso"></span>
+            </div>
+          }
+          @if (order.minutosRestantes !== null && order.estado !== 'ENTREGADO') {
+            <div class="muted" [class.late]="order.minutosRestantes < 0">
+              {{ order.minutosRestantes < 0
+                ? 'Atrasado ' + -order.minutosRestantes + ' min'
+                : 'Entrega estimada ' + (order.horaEstimadaEntrega | date: 'HH:mm') }}
+            </div>
+          }
+          <footer>
+            @if (canMove() && next(order); as step) {
+              <button class="primary" type="button" (click)="advance(order, step.status)" [disabled]="form.busy()">
+                {{ step.label }}
+              </button>
+            }
+            <button type="button" (click)="open(order)" [disabled]="form.busy()">Detalle</button>
+          </footer>
+        </article>
+      } @empty {
+        <p class="empty">Sin pedidos.</p>
+      }
+    </section>
+  }
+</div>
+
+@if (selected(); as o) {
+  <app-dialog [title]="'Pedido #' + o.seguimiento.idPedido + ' · Hab. ' + o.seguimiento.habitacion"
+    width="620px" [busy]="form.busy()" (closed)="selected.set(null)">
+    <p>
+      <span class="badge" [class]="tone(o.seguimiento.estado)">{{ humanize(o.seguimiento.estado) }}</span>
+      {{ o.cliente }} · {{ o.codigoReserva }}
+    </p>
+    @if (o.notas) {
+      <p class="message">Notas: {{ o.notas }}</p>
+    }
+    <table>
+      <thead><tr><th>Producto</th><th class="num">Cant.</th><th class="num">Subtotal</th></tr></thead>
+      <tbody>
+        @for (l of o.lineas; track l.idProducto) {
+          <tr><td>{{ l.producto }}</td><td class="num">{{ l.cantidad }}</td><td class="num">{{ l.subtotal | crc }}</td></tr>
+        }
+      </tbody>
+    </table>
+    <dl>
+      <dt>Subtotal</dt><dd>{{ o.seguimiento.subtotal | crc }}</dd>
+      <dt>Cargo por servicio</dt><dd>{{ o.seguimiento.cargoServicio | crc }}</dd>
+      <dt>Impuesto</dt><dd>{{ o.seguimiento.impuesto | crc }}</dd>
+      <dt><strong>Total</strong></dt><dd><strong>{{ o.seguimiento.total | crc }}</strong></dd>
+    </dl>
+    <h3>Historial</h3>
+    <ul class="history">
+      @for (h of o.historial; track $index) {
+        <li>{{ h.fecha | date: 'HH:mm' }} · {{ humanize(h.estadoNuevo) }}</li>
+      }
+    </ul>
+    @if (o.motivoCancelacion) {
+      <p class="muted">Cancelado: {{ o.motivoCancelacion }}</p>
+    }
+    @if (form.notice()) {
+      <p class="message" role="status">{{ form.notice() }}</p>
+    }
+    @if (form.error()) {
+      <p role="alert">{{ form.error() }}</p>
+    }
+    @if (cancelling()) {
+      <form (ngSubmit)="cancel()">
+        <label>Motivo de la cancelación
+          <textarea name="reason" [(ngModel)]="reason" maxlength="200" required></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" (click)="cancelling.set(false)" [disabled]="form.busy()">Volver</button>
+          <button class="primary danger-fill" type="submit" [disabled]="form.busy()">Cancelar pedido</button>
+        </div>
+      </form>
+    } @else {
+      <div class="actions">
+        @if (canCancel() && (o.seguimiento.estado === 'PENDIENTE' || o.seguimiento.estado === 'CONFIRMADO')) {
+          <button type="button" class="danger" (click)="reason = ''; cancelling.set(true)">Cancelar pedido</button>
+        }
+        @if (canMove() && next(o.seguimiento); as step) {
+          <button class="primary" type="button" (click)="advance(o.seguimiento, step.status)" [disabled]="form.busy()">
+            {{ step.label }}
+          </button>
+        }
+      </div>
+    }
+  </app-dialog>
+}
+
+@if (creating()) {
+  <app-dialog title="Pedido por teléfono" width="680px" [busy]="form.busy()" (closed)="creating.set(false)">
+    <form (ngSubmit)="submitOrder()">
+      <fieldset [disabled]="form.busy()">
+        <label>Habitación
+          <select name="room" [(ngModel)]="room" required>
+            <option [ngValue]="null" disabled>Selecciona la habitación hospedada</option>
+            @for (r of rooms(); track r.idReservaHabitacion) {
+              <option [ngValue]="r.idReservaHabitacion">{{ r.label }}</option>
+            }
+          </select>
+        </label>
+        <div class="add-item">
+          <label>Producto
+            <select name="product" [(ngModel)]="product">
+              <option [ngValue]="null" disabled>Selecciona un producto</option>
+              @for (p of products(); track p.idProducto) {
+                <option [ngValue]="p.idProducto">{{ p.categoria }} · {{ p.nombre }} ({{ p.precio | crc }})</option>
+              }
+            </select>
+          </label>
+          <label class="qty">Cantidad
+            <input type="number" name="qty" [(ngModel)]="quantity" min="1" max="50" />
+          </label>
+          <button type="button" (click)="addItem()" [disabled]="!product">Agregar</button>
+        </div>
+        @if (cart().length) {
+          <table>
+            <tbody>
+              @for (i of cart(); track i.product.idProducto) {
+                <tr>
+                  <td>{{ i.cantidad }} × {{ i.product.nombre }}</td>
+                  <td class="num">{{ i.product.precio * i.cantidad | crc }}</td>
+                  <td><button type="button" class="link danger" (click)="removeItem(i.product.idProducto)">Quitar</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="muted">Subtotal {{ cartTotal() | crc }} · el cargo por servicio e impuestos los calcula el sistema.</p>
+        }
+        <label>Notas para cocina
+          <textarea name="notes" [(ngModel)]="notes" maxlength="300"></textarea>
+        </label>
+      </fieldset>
+      @if (form.error()) {
+        <p role="alert">{{ form.error() }}</p>
+      }
+      <div class="actions">
+        <button type="button" (click)="creating.set(false)" [disabled]="form.busy()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="form.busy() || !room || !cart().length">Enviar a cocina</button>
+      </div>
+    </form>
+  </app-dialog>
+}

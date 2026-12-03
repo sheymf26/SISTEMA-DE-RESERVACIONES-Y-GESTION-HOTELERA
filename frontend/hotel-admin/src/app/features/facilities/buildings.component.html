@@ -1,0 +1,82 @@
+<div class="heading">
+  <h1>Edificios y pisos</h1>
+  <button type="button" (click)="load()" [disabled]="list.busy()">Actualizar</button>
+</div>
+<p class="intro">
+  Estado de cada habitación por edificio y piso. Toca una habitación para
+  cambiar su estado operativo (la ocupación la pone el check-in).
+</p>
+
+@if (list.error()) {
+  <div class="message error" role="alert">
+    <p>{{ list.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+
+<ul class="legend" aria-label="Leyenda de estados">
+  @for (t of totals(); track t.state) {
+    <li><span class="dot" [class]="t.state"></span>{{ labels[t.state] }} · {{ t.count }}</li>
+  }
+</ul>
+
+@for (b of buildings(); track b.idEdificio) {
+  <section class="building">
+    <header>
+      <h2>{{ b.nombre }} <span class="muted">Edificio {{ b.codigo }}</span></h2>
+      @if (stats(b); as s) {
+        <div class="stats">
+          <span><strong>{{ s.porcentajeOcupacion }} %</strong> ocupación</span>
+          <span>{{ s.ocupadas }}/{{ s.totalHabitaciones }} ocupadas</span>
+          <span>{{ s.reservadasHoy }} reservadas hoy</span>
+          <span>{{ s.enLimpieza }} en limpieza</span>
+          <span>{{ s.fueraDeServicio }} fuera de servicio</span>
+        </div>
+      }
+    </header>
+    @for (f of floors(b); track f.idPiso) {
+      <div class="floor">
+        <span class="floor-label">Piso {{ f.numero }}</span>
+        <div class="tiles">
+          @for (r of roomsOn(b, f.numero); track r.idHabitacion) {
+            <button type="button" class="tile" [class]="r.estado" (click)="open(r)"
+              [attr.aria-label]="r.codigo + ', ' + labels[r.estado] + ', ' + r.tipoHabitacion"
+              [title]="r.tipoHabitacion + ' · ' + labels[r.estado]">
+              <strong>{{ r.codigo }}</strong>
+              <small>{{ r.tipoHabitacion }}</small>
+            </button>
+          } @empty {
+            <span class="muted">Sin habitaciones activas</span>
+          }
+        </div>
+      </div>
+    }
+  </section>
+}
+
+@if (selected(); as r) {
+  <app-dialog [title]="'Habitación ' + r.codigo" width="460px" [busy]="form.busy()" (closed)="selected.set(null)">
+    <p>{{ r.tipoHabitacion }} · {{ r.edificio }}, piso {{ r.piso }}</p>
+    <p>Estado actual: <strong>{{ labels[r.estado] }}</strong></p>
+    @if (r.estado === 'OCUPADA') {
+      <p class="muted">La habitación está ocupada: cambiará a limpieza con el check-out.</p>
+    } @else if (canEdit()) {
+      <form (ngSubmit)="save()">
+        <label>Nuevo estado
+          <select name="state" [(ngModel)]="newState">
+            @for (s of settable; track s) {
+              <option [value]="s">{{ labels[s] }}</option>
+            }
+          </select>
+        </label>
+        @if (form.error()) {
+          <p role="alert">{{ form.error() }}</p>
+        }
+        <div class="actions">
+          <button type="button" (click)="selected.set(null)" [disabled]="form.busy()">Cancelar</button>
+          <button class="primary" type="submit" [disabled]="form.busy() || newState === r.estado">Guardar</button>
+        </div>
+      </form>
+    }
+  </app-dialog>
+}

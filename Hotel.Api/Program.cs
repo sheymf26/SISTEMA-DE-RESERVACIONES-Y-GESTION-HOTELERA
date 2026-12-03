@@ -7,6 +7,8 @@ using Hotel.Api.Estado;
 using Hotel.LogicaNegocio;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Hotel.LogicaNegocio.Correo;
+using Scalar.AspNetCore;
 
 var aprovisionarJefe = args.Contains("--aprovisionar-jefe", StringComparer.Ordinal);
 var interactivo = args.Contains("--interactivo", StringComparer.Ordinal);
@@ -41,6 +43,13 @@ builder.Services.AddExceptionHandler<ManejadorErroresSql>();
 builder.Services.AddHostedService<MantenimientoReservasService>();
 //Envío de comprobantes a Hacienda (simulado)
 builder.Services.AddHostedService<EnvioHaciendaService>();
+//Envío de la cola de correos (dbo.ColaCorreo): SMTP en producción, archivos .eml en desarrollo
+builder.Services.Configure<OpcionesCorreo>(builder.Configuration.GetSection(OpcionesCorreo.Seccion));
+builder.Services.AddScoped<IEnviadorCorreo, EnviadorCorreoSmtp>();
+builder.Services.AddHostedService<EnvioCorreosService>();
+
+//Límite de peticiones por IP en login, registro y recuperación de contraseña (además del bloqueo por intentos fallidos)
+builder.Services.AgregarLimiteAutenticacion(builder.Configuration);
 
 //CORS: el front se sirve aparte (VS Code: Live Server / Vite) y AllowCredentials para la cookie del refresh token
 const string PoliticaFront = "Front";
@@ -51,7 +60,7 @@ builder.Services.AddCors(o => o.AddPolicy(PoliticaFront, p => p
     .AllowCredentials()));
 
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer<DocumentacionJwt>());
 
 var app = builder.Build();
 if (aprovisionarJefe)
@@ -78,12 +87,15 @@ if (!app.Environment.IsDevelopment()) app.UseHsts();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
+    //Documentación navegable para el front: /scalar
+    app.MapScalarApiReference(o => o.WithTitle("API del Hotel")).AllowAnonymous();
 }
 
 // Las sondas internas no necesitan TLS ni SQL; la API mantiene la redirección HTTPS.
 app.UseWhen(context => !context.Request.Path.StartsWithSegments("/health"),
     branch => branch.UseHttpsRedirection());
 app.UseCors(PoliticaFront);
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<ControlOrigenSesion>();

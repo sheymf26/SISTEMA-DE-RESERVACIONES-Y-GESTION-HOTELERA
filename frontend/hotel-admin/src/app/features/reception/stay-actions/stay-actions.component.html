@@ -1,0 +1,154 @@
+<div class="buttons">
+  @if (canOperate() && stay().estado === 'CONFIRMADA') {
+    <button class="primary" type="button" (click)="open('checkin')">Check-in</button>
+  }
+  @if (canOperate() && stay().estado === 'CHECKIN') {
+    <button class="primary" type="button" (click)="open('checkout')">Check-out</button>
+  }
+  @if (stay().estado === 'CHECKIN') {
+    <button type="button" (click)="open('cards')">Tarjetas</button>
+  }
+  @if (canSeeReservation()) {
+    <button type="button" (click)="open('detail')">Ver reservación</button>
+  }
+</div>
+
+@switch (dialog()) {
+  @case ('checkin') {
+    <app-dialog [title]="'Check-in · ' + stay().codigoReserva" width="520px"
+      [busy]="action.busy()" (closed)="close()">
+      @if (action.notice()) {
+        <p class="message ok-text" role="status">{{ action.notice() }}</p>
+        <div class="actions">
+          <button class="primary" type="button" (click)="open('cards')">Emitir tarjetas</button>
+          <button type="button" (click)="close()">Listo</button>
+        </div>
+      } @else {
+        <p>
+          Se registrará la llegada del huésped y las habitaciones pasarán a
+          <strong>ocupadas</strong>. Deben estar disponibles (limpias) y la
+          reservación debe estar confirmada y dentro de sus fechas.
+        </p>
+        @if (action.error()) {
+          <p role="alert">{{ action.error() }}</p>
+        }
+        <div class="actions">
+          <button type="button" (click)="close()" [disabled]="action.busy()">Cancelar</button>
+          <button class="primary" type="button" (click)="checkIn()" [disabled]="action.busy()">
+            {{ action.busy() ? 'Registrando…' : 'Confirmar check-in' }}
+          </button>
+        </div>
+      }
+    </app-dialog>
+  }
+  @case ('checkout') {
+    <app-dialog [title]="'Check-out · ' + stay().codigoReserva" width="560px"
+      [busy]="action.busy()" (closed)="close()">
+      @if (result(); as r) {
+        <p class="message ok-text" role="status">
+          Salida registrada. Se emitió el comprobante {{ r.tipoDocumento }}
+          {{ r.consecutivo }}.
+        </p>
+        <dl>
+          <dt>Subtotal</dt><dd>{{ r.subtotal | crc }}</dd>
+          <dt>Descuento</dt><dd>−{{ r.descuento | crc }}</dd>
+          <dt>Impuesto</dt><dd>{{ r.impuesto | crc }}</dd>
+          <dt><strong>Total</strong></dt><dd><strong>{{ r.total | crc }}</strong></dd>
+          <dt>Pagado</dt><dd>{{ r.montoPagado | crc }}</dd>
+        </dl>
+        @if (r.saldoPorCobrar > 0) {
+          <p class="message warn-text">
+            Falta cobrar <strong>{{ r.saldoPorCobrar | crc }}</strong>. Regístralo
+            desde la reservación (Registrar pago → Pago final).
+          </p>
+        }
+        @if (r.saldoAFavorCliente > 0) {
+          <p class="message warn-text">
+            El cliente tiene <strong>{{ r.saldoAFavorCliente | crc }}</strong> a
+            favor: corresponde un reembolso.
+          </p>
+        }
+        <div class="actions">
+          @if (canSeeReservation()) {
+            <button type="button" (click)="open('detail')">Ver reservación</button>
+          }
+          <button class="primary" type="button" (click)="close()">Listo</button>
+        </div>
+      } @else {
+        <p>
+          Se registrará la salida, las habitaciones pasarán a limpieza y se
+          emitirá la factura electrónica de la estadía (hospedaje y servicio a la
+          habitación). Los pedidos de cocina deben estar entregados o cancelados.
+        </p>
+        @if (action.error()) {
+          <p role="alert">{{ action.error() }}</p>
+        }
+        <div class="actions">
+          <button type="button" (click)="close()" [disabled]="action.busy()">Cancelar</button>
+          <button class="primary" type="button" (click)="checkOut()" [disabled]="action.busy()">
+            {{ action.busy() ? 'Procesando…' : 'Confirmar check-out' }}
+          </button>
+        </div>
+      }
+    </app-dialog>
+  }
+  @case ('cards') {
+    <app-dialog [title]="'Tarjetas de acceso · ' + stay().codigoReserva"
+      [busy]="action.busy()" (closed)="close()">
+      @if (issued(); as card) {
+        <div class="issued" role="status">
+          <p><strong>Tarjeta {{ card.codigoTarjeta }}</strong> · válida hasta
+            {{ card.validaHasta | date: 'dd/MM/yyyy HH:mm' }}</p>
+          <p class="muted">
+            Código QR de acceso. Solo se muestra esta vez: entrégalo al huésped o
+            grábalo en la tarjeta ahora.
+          </p>
+          <code>{{ card.tokenQR }}</code>
+          <button type="button" (click)="copy(card.tokenQR)">Copiar código</button>
+        </div>
+      }
+      @if (action.notice() && !issued()) {
+        <p class="message" role="status">{{ action.notice() }}</p>
+      }
+      @if (action.error()) {
+        <p role="alert">{{ action.error() }}</p>
+      }
+      @for (line of lines(); track line.idReservaHabitacion) {
+        <section class="room">
+          <header>
+            <div>
+              <strong>{{ line.habitacion }}</strong> · {{ line.tipoHabitacion }}
+              <div class="muted">{{ line.adultos + line.ninos }} huéspedes · una tarjeta activa por huésped</div>
+            </div>
+            @if (canIssue()) {
+              <button type="button" (click)="issue(line)" [disabled]="action.busy()">Emitir tarjeta</button>
+            }
+          </header>
+          @for (card of cardsOf(line); track card.idTarjeta) {
+            <div class="card-row">
+              <span>
+                {{ card.codigoTarjeta }}
+                <span class="badge" [class]="tone(card.estado)">{{ humanize(card.estado) }}</span>
+              </span>
+              <span class="muted">hasta {{ card.validaHasta | date: 'dd/MM HH:mm' }}</span>
+              @if (canOperate() && card.estado === 'ACTIVA') {
+                <button type="button" class="link danger" (click)="revoke(card)" [disabled]="action.busy()">Revocar</button>
+              }
+            </div>
+          } @empty {
+            <p class="muted">Sin tarjetas emitidas.</p>
+          }
+        </section>
+      }
+    </app-dialog>
+  }
+  @case ('detail') {
+    <app-dialog title="Detalle de reservación" width="960px" [busy]="detailBusy()" (closed)="close()">
+      <app-reservation-detail
+        [reservationId]="stay().idReserva"
+        (changed)="reservationChanged()"
+        (busyChange)="detailBusy.set($event)"
+      />
+    </app-dialog>
+  }
+}

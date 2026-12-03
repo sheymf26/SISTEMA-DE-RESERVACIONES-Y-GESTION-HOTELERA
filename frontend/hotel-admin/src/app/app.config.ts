@@ -1,5 +1,8 @@
+import { registerLocaleData } from '@angular/common';
+import localeEsCr from '@angular/common/locales/es-CR';
 import {
   ApplicationConfig,
+  LOCALE_ID,
   inject,
   isDevMode,
   provideAppInitializer,
@@ -16,9 +19,13 @@ import { sessionProvider } from './core/session/session-provider';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { apiInterceptor } from './core/session/api.interceptor';
 
+// Fechas y montos con formato de Costa Rica en todos los pipes
+registerLocaleData(localeEsCr);
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    { provide: LOCALE_ID, useValue: 'es-CR' },
     provideIonicAngular({ mode: 'md' }),
     provideRouter(
       routes,

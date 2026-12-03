@@ -8,11 +8,12 @@ Antes de cambiar una base existente: detener la API, confirmar instancia y base,
 
 | Instalación | Orden |
 | --- | --- |
-| Base local con versiones 1–7 aplicadas | 008, después 009 |
-| Base creada previamente con el script aprobado actual | 001, 008, 009 |
+| Base local con versiones 1–7 aplicadas | 008, 009, después 010 |
+| Instalación nueva o base creada con el script aprobado actual | `HotelDB_Proyecto.sql`, 001, 008, 009, 010 |
+| Base que ya tiene 009 | 010 |
 | Base antigua sin historial o parcialmente modificada | Revisar esquema y respaldo primero; aplicar 001 si faltan historial/fotografías y revisar 008 antes de ejecutarla |
 
-001 crea fotografías e historial. 008 incorpora las extensiones vigentes de perfil, JEFE y habitaciones, reutiliza los procedimientos canónicos del compañero y adapta únicamente las firmas antiguas reconocidas. 009 permite bloquear una habitación para editarla desde rol_api sin conceder acceso directo al bloqueo interno de Reservas.
+001 crea fotografías e historial. 008 incorpora las extensiones vigentes de perfil, JEFE y habitaciones, reutiliza los procedimientos canónicos del compañero y adapta únicamente las firmas antiguas reconocidas. 009 permite bloquear una habitación para editarla desde rol_api sin conceder acceso directo al bloqueo interno de Reservas. 010 completa el backend: recepción, facturación, anulación de pagos y recuperación de contraseña (para bases creadas antes de que estuvieran en el script), apoyo a planilla (anular planilla, control de horas ya pagadas) y reportes (esquema `rep`). Además corrige `seg.sp_CrearUsuario` (con el Jefe General no se podía crear ningún usuario del personal) y `rh.sp_RegistrarEmpleado` (registraba empleados sin exigir permiso). Es idempotente y requiere el esquema con `dbo.Persona`.
 
 002–007 se conservan como historial de instalaciones anteriores: no volver a aplicarlas ni utilizarlas en una instalación nueva del backend actual. En especial 004 y 005 no se deben ejecutar para reemplazar objetos ya integrados por 008. Los números de versión pueden tener saltos en instalaciones nuevas; no agregar registros falsos para rellenarlos. No modificar el significado de scripts ya aplicados.
 
@@ -21,6 +22,7 @@ Ejemplo local; sustituir la instancia según cada equipo:
 ```powershell
 sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -i BaseDatos/Migraciones/008_Integracion_Backend_Actualizado.sql
 sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -i BaseDatos/Migraciones/009_Bloqueo_Gestion_Habitaciones.sql
+sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -i BaseDatos/Migraciones/010_Recepcion_Cocina_Planilla_Reportes.sql
 sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -i BaseDatos/Comprobar_Habitaciones.sql
 ```
 

@@ -191,7 +191,7 @@ export function canAccessModule(
       facturacion: 'FACTURACION',
       nomina: 'PLANILLA',
       reportes: 'REPORTES',
-      empleados: 'SEGURIDAD',
+      empleados: 'PLANILLA',
       'usuarios-y-permisos': 'SEGURIDAD',
     };
     return permissions.some(

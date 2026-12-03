@@ -1118,7 +1118,7 @@ public partial class HotelDbContext : DbContext
         {
             entity.HasKey(e => e.IdRegistro);
 
-            entity.ToTable("RegistroHoras", "rh");
+            entity.ToTable("RegistroHoras", "rh", tb => tb.HasTrigger("trg_RegistroHoras_Control"));   // migración 010
 
             entity.HasIndex(e => new { e.IdEmpleado, e.Fecha }, "UQ_RegistroHoras").IsUnique();
 

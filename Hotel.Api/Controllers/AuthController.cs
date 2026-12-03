@@ -6,6 +6,7 @@ using Hotel.LogicaNegocio.Seguridad;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Hotel.Api.Seguridad;
 
@@ -20,7 +21,8 @@ public sealed record RespuestaSesion(
 public sealed class AuthController(
     ServicioAutenticacion autenticacion,
     IUsuarioActual usuarioActual,
-    IOptions<OpcionesSesionWeb> opcionesSesion) : ControllerBase
+    IOptions<OpcionesSesionWeb> opcionesSesion,
+    IConfiguration configuracion) : ControllerBase
 {
     private const string CookieRefresh = OpcionesSesionWeb.NombreCookie;
 
@@ -30,6 +32,7 @@ public sealed class AuthController(
 
     [AllowAnonymous]
     [HttpPost("login")]
+    [EnableRateLimiting(LimiteAutenticacion.Politica)]
     public async Task<ActionResult<RespuestaSesion>> Login(SolicitudLogin solicitud, CancellationToken ct)
     {
         var sesion = await autenticacion.IniciarSesionAsync(solicitud, Ip, ct);
@@ -39,6 +42,7 @@ public sealed class AuthController(
     //La web no manda cuerpo (usa la cookie); la app manda { "refreshToken": "..." }
     [AllowAnonymous]
     [HttpPost("refrescar")]
+    [EnableRateLimiting(LimiteAutenticacion.Politica)]
     public async Task<ActionResult<RespuestaSesion>> Refrescar(
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] SolicitudRefresco? solicitud, CancellationToken ct)
     {
@@ -76,6 +80,7 @@ public sealed class AuthController(
     //Recuperacion:UrlRestablecer?token=...; la pantalla del front toma el token y llama a /restablecer-password
     [AllowAnonymous]
     [HttpPost("recuperar-password")]
+    [EnableRateLimiting(LimiteAutenticacion.Politica)]
     public async Task<IActionResult> RecuperarPassword(SolicitudRecuperacion solicitud, CancellationToken ct)
     {
         var url = configuracion["Recuperacion:UrlRestablecer"];
@@ -86,6 +91,7 @@ public sealed class AuthController(
 
     [AllowAnonymous]
     [HttpPost("restablecer-password")]
+    [EnableRateLimiting(LimiteAutenticacion.Politica)]
     public async Task<IActionResult> RestablecerPassword(SolicitudRestablecerPassword solicitud, CancellationToken ct)
     {
         await autenticacion.RestablecerPasswordAsync(solicitud, ct);
@@ -96,6 +102,7 @@ public sealed class AuthController(
     //Autorregistro de clientes desde la app; después se hace login con origen APP
     [AllowAnonymous]
     [HttpPost("registro")]
+    [EnableRateLimiting(LimiteAutenticacion.Politica)]
     public async Task<IActionResult> Registro(SolicitudRegistroCliente solicitud, CancellationToken ct)
     {
         var idCliente = await autenticacion.RegistrarClienteAsync(solicitud, ct);

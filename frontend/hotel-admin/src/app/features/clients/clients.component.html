@@ -1,0 +1,163 @@
+<div class="heading">
+  <h1>Clientes</h1>
+  @if (canCreate()) {
+    <button class="primary" type="button" (click)="create()">+ Registrar cliente</button>
+  }
+</div>
+<p class="intro">
+  Busca clientes por identificación, nombre o correo. Desde su ficha puedes
+  actualizar el contacto y ver su historial de reservaciones.
+</p>
+
+<form class="toolbar" (ngSubmit)="search()">
+  <label class="grow"
+    >Buscar
+    <input name="text" [(ngModel)]="text" placeholder="Identificación, nombre o correo" />
+  </label>
+  <button class="primary" type="submit" [disabled]="list.busy()">Buscar</button>
+</form>
+
+@if (list.error()) {
+  <div class="message error" role="alert">
+    <p>{{ list.error() }}</p>
+    <button type="button" (click)="search()">Intentar nuevamente</button>
+  </div>
+}
+
+@if (clients().length) {
+  <div class="table-wrap">
+    <table [attr.aria-busy]="list.busy()">
+      <thead>
+        <tr>
+          <th>Cliente</th>
+          <th>Identificación</th>
+          <th>Contacto</th>
+          <th class="num">Estadías</th>
+          <th class="num">Reservas vigentes</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of clients(); track c.idCliente) {
+          <tr class="clickable" tabindex="0" (click)="open(c)" (keydown.enter)="open(c)">
+            <td>
+              <strong>{{ c.nombre }} {{ c.apellidos }}</strong>
+              @if (c.esFrecuente) {
+                <span class="badge ok">Frecuente</span>
+              }
+            </td>
+            <td>{{ c.tipoIdentificacion }} {{ c.identificacion }}</td>
+            <td>
+              {{ c.correo }}
+              <div class="muted">{{ c.telefono ?? 'Sin teléfono' }}</div>
+            </td>
+            <td class="num">{{ c.estadiasCompletadas }}</td>
+            <td class="num">{{ c.reservasVigentes }}</td>
+            <td>
+              <span class="badge" [class.bad]="!c.activo">{{ c.activo ? 'Activo' : 'Inactivo' }}</span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (clients().length === 30) {
+    <p class="muted">Se muestran los primeros 30 resultados: afina la búsqueda para ver otros.</p>
+  }
+} @else if (!list.busy() && !list.error()) {
+  <p class="message">No se encontraron clientes.</p>
+}
+
+@switch (mode()) {
+  @case ('new') {
+    <app-dialog title="Registrar cliente" width="640px" [busy]="form.busy()" (closed)="mode.set(null)">
+      <form (ngSubmit)="register()">
+        <fieldset class="grid" [disabled]="form.busy()">
+          <label
+            >Tipo de identificación
+            <select name="tipo" [(ngModel)]="draft.tipoIdentificacion">
+              @for (t of idTypes; track t) {
+                <option [value]="t">{{ t }}</option>
+              }
+            </select>
+          </label>
+          <label>Identificación <input name="id" [(ngModel)]="draft.identificacion" maxlength="30" required /></label>
+          <label>Nombre <input name="nombre" [(ngModel)]="draft.nombre" maxlength="60" required /></label>
+          <label>Apellidos <input name="apellidos" [(ngModel)]="draft.apellidos" maxlength="100" required /></label>
+          <label>Correo <input type="email" name="correo" [(ngModel)]="draft.correo" maxlength="150" required /></label>
+          <label>Teléfono <input name="telefono" [(ngModel)]="draft.telefono" maxlength="20" /></label>
+        </fieldset>
+        @if (form.error()) {
+          <p role="alert">{{ form.error() }}</p>
+        }
+        <div class="actions">
+          <button type="button" (click)="mode.set(null)" [disabled]="form.busy()">Cancelar</button>
+          <button class="primary" type="submit" [disabled]="form.busy()">
+            {{ form.busy() ? 'Guardando…' : 'Registrar cliente' }}
+          </button>
+        </div>
+      </form>
+    </app-dialog>
+  }
+  @case ('client') {
+    @if (selected(); as c) {
+      <app-dialog [title]="c.nombre + ' ' + c.apellidos" width="860px" [busy]="form.busy()" (closed)="mode.set(null)">
+        <p class="muted">
+          {{ c.tipoIdentificacion }} {{ c.identificacion }} · cliente desde
+          {{ c.fechaRegistro | date: 'dd/MM/yyyy' }} · {{ c.estadiasCompletadas }} estadías completadas
+          {{ c.esFrecuente ? '· cliente frecuente' : '' }}
+        </p>
+        <form (ngSubmit)="saveContact()">
+          <h3>Contacto</h3>
+          <fieldset class="grid" [disabled]="form.busy() || !canEdit()">
+            <label>Nombre <input name="nombre" [(ngModel)]="draft.nombre" maxlength="60" required /></label>
+            <label>Apellidos <input name="apellidos" [(ngModel)]="draft.apellidos" maxlength="100" required /></label>
+            <label>Correo <input type="email" name="correo" [(ngModel)]="draft.correo" maxlength="150" required /></label>
+            <label>Teléfono <input name="telefono" [(ngModel)]="draft.telefono" maxlength="20" /></label>
+          </fieldset>
+          @if (form.error()) {
+            <p role="alert">{{ form.error() }}</p>
+          }
+          @if (form.notice()) {
+            <p class="message" role="status">{{ form.notice() }}</p>
+          }
+          @if (canEdit()) {
+            <div class="actions">
+              <button class="primary" type="submit" [disabled]="form.busy()">Guardar contacto</button>
+            </div>
+          }
+        </form>
+        <h3>Reservaciones</h3>
+        @if (history().length) {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Código</th><th>Estadía</th><th>Estado</th><th class="num">Total</th><th class="num">Saldo</th></tr>
+              </thead>
+              <tbody>
+                @for (r of history(); track r.idReserva) {
+                  <tr class="clickable" tabindex="0" (click)="openReservation(r)" (keydown.enter)="openReservation(r)">
+                    <td>{{ r.codigoReserva }}</td>
+                    <td>{{ r.fechaEntrada | date: 'dd/MM/yyyy' }} → {{ r.fechaSalida | date: 'dd/MM/yyyy' }}</td>
+                    <td><span class="badge" [class]="r.estado">{{ labels[r.estado] }}</span></td>
+                    <td class="num">{{ r.total | crc }}</td>
+                    <td class="num">{{ r.saldoTotal | crc }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if (!form.busy()) {
+          <p class="muted">El cliente todavía no tiene reservaciones.</p>
+        }
+      </app-dialog>
+    }
+  }
+  @case ('reservation') {
+    @if (reservationId(); as id) {
+      <app-dialog title="Detalle de reservación" width="960px" [busy]="detailBusy()" (closed)="close()">
+        <app-reservation-detail [reservationId]="id" (busyChange)="detailBusy.set($event)" />
+      </app-dialog>
+    }
+  }
+}

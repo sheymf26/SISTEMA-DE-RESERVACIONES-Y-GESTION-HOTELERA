@@ -88,10 +88,14 @@ export class ApiSessionService implements SessionGateway {
     return this.renewal;
   }
 
-  can(action: 'puedeVer' | 'puedeCrear' | 'puedeEditar' | 'puedeAnular'): boolean {
+  // Sin módulo se consulta HABITACIONES (pantalla original)
+  can(
+    action: 'puedeVer' | 'puedeCrear' | 'puedeEditar' | 'puedeAnular',
+    module = 'HABITACIONES',
+  ): boolean {
     return (
       !this.mustChangePassword() &&
-      this.permissions().some((p) => p.modulo === 'HABITACIONES' && p[action])
+      this.permissions().some((p) => p.modulo === module && p[action])
     );
   }
 

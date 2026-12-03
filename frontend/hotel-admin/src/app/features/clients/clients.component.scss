@@ -1,0 +1,11 @@
+@use '../../shared/styles/forms';
+@use '../../shared/styles/page';
+
+h3 {
+  margin: 22px 0 12px;
+  color: var(--green);
+  font-size: 0.95rem;
+}
+.badge {
+  margin-left: 6px;
+}

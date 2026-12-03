@@ -1,0 +1,26 @@
+// Colores por estado de habitación (mosaicos y leyenda)
+.DISPONIBLE {
+  background: #e7f3ec;
+  color: #1d5b3c;
+  border-color: #c4e0cf;
+}
+.OCUPADA {
+  background: #e4eefb;
+  color: #24497a;
+  border-color: #c3d6f0;
+}
+.LIMPIEZA {
+  background: #fff6e0;
+  color: #7a5600;
+  border-color: #f1dfae;
+}
+.MANTENIMIENTO {
+  background: #fbeceb;
+  color: #8b302b;
+  border-color: #efcfcc;
+}
+.FUERA_SERVICIO {
+  background: #eceeed;
+  color: #4b5650;
+  border-color: #d3d8d5;
+}

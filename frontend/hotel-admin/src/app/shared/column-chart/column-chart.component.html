@@ -1,0 +1,45 @@
+<figure [attr.aria-label]="label()">
+  <div class="plot">
+    <div class="axis" aria-hidden="true">
+      @for (t of scale().ticks; track t) {
+        <span class="tick" [style.bottom.%]="height(t)">{{ tick(t) }}</span>
+      }
+    </div>
+    <div class="area">
+      @for (t of scale().ticks; track t) {
+        <span class="grid" [style.bottom.%]="height(t)" aria-hidden="true"></span>
+      }
+      <div class="columns" role="list">
+        @for (p of points(); track $index; let i = $index) {
+          <div
+            class="slot"
+            role="listitem"
+            tabindex="0"
+            [attr.aria-label]="p.label + ': ' + format()(p.value)"
+            [class.active]="active() === i"
+            (pointerenter)="active.set(i)"
+            (pointerleave)="active.set(null)"
+            (focus)="active.set(i)"
+            (blur)="active.set(null)"
+          >
+            <span class="bar" [style.height.%]="height(p.value)"></span>
+            @if (i === peak() && active() === null && p.value > 0) {
+              <span class="peak" [style.bottom.%]="height(p.value)">{{ format()(p.value) }}</span>
+            }
+            @if (active() === i) {
+              <span class="tooltip" [style.bottom.%]="height(p.value)">
+                <strong>{{ format()(p.value) }}</strong>
+                <span>{{ p.label }}</span>
+              </span>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+  <div class="labels" aria-hidden="true">
+    @for (p of points(); track $index; let i = $index) {
+      <span>{{ i % labelEvery() === 0 ? p.label : '' }}</span>
+    }
+  </div>
+</figure>

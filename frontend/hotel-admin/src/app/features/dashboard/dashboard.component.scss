@@ -24,29 +24,96 @@
   min-width: 0;
 }
 
-p {
-  margin: 20px 0 32px;
-  color: var(--muted);
-  font-size: 1rem;
-  line-height: 1.65;
+section {
+  margin-top: 28px;
 }
-
-.actions {
+.section-head {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
 }
-
-button {
-  padding: 13px 20px;
+h2 {
+  margin: 0 0 14px;
+  color: var(--green);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.refresh {
+  padding: 8px 14px;
   border: 1px solid var(--border);
   border-radius: 100px;
-  background: var(--surface);
-  color: var(--green-secondary);
+  background: white;
+  color: var(--green);
   font: inherit;
-  font-size: 0.875rem;
-  opacity: 0.75;
-  cursor: default;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.message {
+  color: #8b302b;
+  font-size: 0.85rem;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+.tile {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+a.tile:hover,
+a.tile:focus-visible {
+  border-color: var(--green-secondary);
+}
+.tile .label {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.tile strong {
+  color: var(--green);
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.tile small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.tile.warn {
+  background: #fff6e0;
+  border-color: #f1dfae;
+}
+.tile.bad {
+  background: #fbeceb;
+  border-color: #efcfcc;
+}
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.shortcuts a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  background: white;
+  color: var(--green-secondary);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.shortcuts a:hover,
+.shortcuts a:focus-visible {
+  background: var(--surface);
 }
 
 @container dashboard (max-width: 850px) {

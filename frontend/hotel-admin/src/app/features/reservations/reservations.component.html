@@ -1,0 +1,171 @@
+<section class="reservations" aria-labelledby="reservations-title">
+  <div class="heading">
+    <h1 id="reservations-title">Reservaciones</h1>
+    @if (canCreate()) {
+      <button class="primary add" type="button" (click)="create()">
+        <span aria-hidden="true">+</span> Nueva reservación
+      </button>
+    }
+  </div>
+  <p class="intro">
+    Consulta, crea y da seguimiento a las reservaciones: anticipos, pagos,
+    huéspedes y cancelaciones.
+  </p>
+
+  <form class="filters" (ngSubmit)="search()">
+    <label
+      >Buscar
+      <input
+        name="texto"
+        [(ngModel)]="filters.texto"
+        placeholder="Código, cliente o identificación"
+      />
+    </label>
+    <label
+      >Estado
+      <select name="estado" [(ngModel)]="filters.estado">
+        <option value="">Todos</option>
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ labels[status] }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Desde <input type="date" name="desde" [(ngModel)]="filters.desde"
+    /></label>
+    <label
+      >Hasta <input type="date" name="hasta" [(ngModel)]="filters.hasta"
+    /></label>
+    <div class="filter-actions">
+      <button type="button" (click)="clear()">Limpiar</button>
+      <button class="primary" type="submit">Buscar</button>
+    </div>
+  </form>
+
+  @if (notice()) {
+    <p class="message" role="status">{{ notice() }}</p>
+  }
+  @if (error()) {
+    <div class="message error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="load()">Intentar nuevamente</button>
+    </div>
+  }
+  @if (loading()) {
+    <p class="message" role="status">Consultando reservaciones…</p>
+  }
+
+  @if (items().length) {
+    <div class="table-wrap">
+      <table [attr.aria-busy]="loading()">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Cliente</th>
+            <th>Estadía</th>
+            <th>Habitaciones</th>
+            <th>Estado</th>
+            <th class="num">Total</th>
+            <th class="num">Saldo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.idReserva) {
+            <tr (click)="open(item)" tabindex="0" (keydown.enter)="open(item)">
+              <td>
+                <strong>{{ item.codigoReserva }}</strong>
+                <div class="muted">{{ item.canal }}</div>
+              </td>
+              <td>{{ item.cliente }}</td>
+              <td>
+                {{ item.fechaEntrada | date: 'dd/MM/yyyy' }} →
+                {{ item.fechaSalida | date: 'dd/MM/yyyy' }}
+              </td>
+              <td>{{ item.habitaciones.join(', ') }}</td>
+              <td>
+                <span class="badge" [class]="item.estado">{{
+                  labels[item.estado]
+                }}</span>
+                @if (item.estado === 'PENDIENTE' && item.fechaExpiracion) {
+                  <div class="muted">
+                    Expira {{ item.fechaExpiracion | date: 'dd/MM HH:mm' }}
+                  </div>
+                }
+              </td>
+              <td class="num">
+                {{ item.total | currency: 'CRC' : 'symbol-narrow' }}
+              </td>
+              <td class="num">
+                {{ item.saldoTotal | currency: 'CRC' : 'symbol-narrow' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!loading() && !error()) {
+    <p class="message">No hay reservaciones que coincidan con la búsqueda.</p>
+  }
+
+  @if (total() > 0) {
+    <nav class="pagination" aria-label="Paginación de reservaciones">
+      <button
+        type="button"
+        [disabled]="page() <= 1 || loading()"
+        (click)="paginate(-1)"
+      >
+        Anterior
+      </button>
+      <span
+        >Página {{ page() }} de {{ pages() }} · {{ total() }} reservaciones</span
+      >
+      <button
+        type="button"
+        [disabled]="page() >= pages() || loading()"
+        (click)="paginate(1)"
+      >
+        Siguiente
+      </button>
+    </nav>
+  }
+</section>
+
+<ion-modal
+  [isOpen]="!!mode()"
+  [canDismiss]="!busy()"
+  (didDismiss)="close()"
+  aria-labelledby="reservation-dialog-title"
+>
+  <ng-template>
+    <div class="modal-panel">
+      <header>
+        <h2 id="reservation-dialog-title">
+          {{ mode() === 'create' ? 'Nueva reservación' : 'Detalle de reservación' }}
+        </h2>
+        <button
+          type="button"
+          (click)="close()"
+          [disabled]="busy()"
+          aria-label="Cerrar ventana"
+        >
+          <app-icon name="close" />
+        </button>
+      </header>
+      <div class="modal-body">
+        @if (mode() === 'create') {
+          <app-reservation-create
+            (created)="created($event)"
+            (busyChange)="busy.set($event)"
+            (cancel)="close()"
+          />
+        } @else if (selectedId(); as id) {
+          <app-reservation-detail
+            [reservationId]="id"
+            (changed)="changed()"
+            (busyChange)="busy.set($event)"
+          />
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>

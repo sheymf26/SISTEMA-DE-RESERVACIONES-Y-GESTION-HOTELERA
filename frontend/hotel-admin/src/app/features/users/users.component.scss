@@ -1,0 +1,69 @@
+@use '../../shared/styles/forms';
+@use '../../shared/styles/page';
+
+td .badge {
+  margin: 0 4px 4px 0;
+}
+.legend {
+  margin-top: 18px;
+}
+.matrix th,
+.matrix td {
+  text-align: center;
+  white-space: nowrap;
+}
+.matrix th:first-child,
+.matrix td:first-child {
+  text-align: left;
+}
+.perm {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+.perm span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  color: #c3cac5;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+.perm span.on {
+  background: #e7f3ec;
+  color: #1d5b3c;
+}
+.stack {
+  display: grid;
+  gap: 14px;
+}
+.password,
+.add-role {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+.password label,
+.add-role label {
+  flex: 1;
+}
+h3 {
+  margin: 18px 0 8px;
+  color: var(--green);
+  font-size: 0.92rem;
+}
+.roles {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+}
+.roles li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+}

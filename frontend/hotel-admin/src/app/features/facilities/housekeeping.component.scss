@@ -1,0 +1,38 @@
+@use '../../shared/styles/forms';
+@use '../../shared/styles/page';
+@use './room-states';
+
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.toolbar {
+  align-items: center;
+}
+.cards {
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+.code {
+  font-size: 1.3rem;
+}
+.card .badge {
+  background: white;
+}
+.card footer button {
+  padding: 7px 12px;
+}
+.inactive td {
+  color: var(--muted);
+}
+.new-block {
+  margin-top: 18px;
+}
+h3 {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  color: var(--green);
+}
+.span {
+  grid-column: 1 / -1;
+}

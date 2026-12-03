@@ -1,0 +1,137 @@
+<div class="heading">
+  <h1>Restaurante</h1>
+  <div class="head-actions">
+    @if (canCreate()) {
+      <button type="button" (click)="editCategory('new')">+ Categoría</button>
+      <button class="primary" type="button" (click)="editProduct('new')" [disabled]="!categories().length">+ Producto</button>
+    }
+  </div>
+</div>
+<p class="intro">
+  Menú de servicio a la habitación que ven los huéspedes en la app. Un producto
+  no disponible o sin existencias no aparece en el menú.
+</p>
+
+@if (list.error()) {
+  <div class="message error" role="alert">
+    <p>{{ list.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+
+<div class="layout">
+  <nav class="categories" aria-label="Categorías del menú">
+    <button type="button" [class.active]="category() === null" (click)="category.set(null)">
+      Todas <span class="muted">{{ products().length }}</span>
+    </button>
+    @for (c of categories(); track c.idCategoria) {
+      <div class="category-row">
+        <button type="button" [class.active]="category() === c.idCategoria" (click)="category.set(c.idCategoria)">
+          {{ c.nombre }} <span class="muted">{{ c.productos }}</span>
+          @if (!c.activa) {
+            <span class="badge bad">Oculta</span>
+          }
+        </button>
+        @if (canEdit()) {
+          <button type="button" class="link" (click)="editCategory(c)" [attr.aria-label]="'Editar ' + c.nombre">Editar</button>
+        }
+      </div>
+    }
+  </nav>
+
+  <section>
+    <label class="search">Buscar producto
+      <input [ngModel]="text()" (ngModelChange)="text.set($event)" placeholder="Nombre o descripción" />
+    </label>
+    <div class="table-wrap">
+      <table [attr.aria-busy]="list.busy()">
+        <thead>
+          <tr><th>Producto</th><th>Categoría</th><th class="num">Precio</th><th class="num">Prep.</th>
+            <th class="num">Existencias</th><th>Disponible</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (p of visible(); track p.idProducto) {
+            <tr>
+              <td><strong>{{ p.nombre }}</strong><div class="muted">{{ p.descripcion }}</div></td>
+              <td>{{ p.categoria }}</td>
+              <td class="num">{{ p.precio | crc }}</td>
+              <td class="num">{{ p.minutosPreparacion }} min</td>
+              <td class="num" [class.out]="p.stock === 0">{{ p.stock ?? 'Sin control' }}</td>
+              <td>
+                <label class="switch">
+                  <input type="checkbox" [checked]="p.disponible" (change)="toggle(p)"
+                    [disabled]="!canEdit() || list.busy()" [attr.aria-label]="'Disponible: ' + p.nombre" />
+                  {{ p.disponible ? 'Sí' : 'No' }}
+                </label>
+              </td>
+              <td>
+                @if (canEdit()) {
+                  <button type="button" class="link" (click)="editProduct(p)">Editar</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="muted">No hay productos en esta vista.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+@if (editingCategory(); as c) {
+  <app-dialog [title]="c === 'new' ? 'Nueva categoría' : 'Editar categoría'" width="460px"
+    [busy]="form.busy()" (closed)="editingCategory.set(null)">
+    <form (ngSubmit)="saveCategory()">
+      <fieldset [disabled]="form.busy()">
+        <label>Nombre <input name="name" [(ngModel)]="categoryName" maxlength="50" required /></label>
+        <label class="check"><input type="checkbox" name="active" [(ngModel)]="categoryActive" /> Visible en el menú</label>
+      </fieldset>
+      @if (form.error()) {
+        <p role="alert">{{ form.error() }}</p>
+      }
+      <div class="actions">
+        <button type="button" (click)="editingCategory.set(null)" [disabled]="form.busy()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="form.busy()">Guardar</button>
+      </div>
+    </form>
+  </app-dialog>
+}
+
+@if (editingProduct(); as p) {
+  <app-dialog [title]="p === 'new' ? 'Nuevo producto' : 'Editar producto'" width="640px"
+    [busy]="form.busy()" (closed)="editingProduct.set(null)">
+    <form (ngSubmit)="saveProduct()">
+      <fieldset class="grid" [disabled]="form.busy()">
+        <label>Categoría
+          <select name="category" [(ngModel)]="product.idCategoria" required>
+            @for (c of categories(); track c.idCategoria) {
+              <option [ngValue]="c.idCategoria">{{ c.nombre }}</option>
+            }
+          </select>
+        </label>
+        <label>Nombre <input name="name" [(ngModel)]="product.nombre" maxlength="80" required /></label>
+        <label class="span">Descripción
+          <textarea name="description" [(ngModel)]="product.descripcion" maxlength="300"></textarea>
+        </label>
+        <label>Precio (₡) <input type="number" name="price" [(ngModel)]="product.precio" min="0.01" step="0.01" required /></label>
+        <label>Minutos de preparación
+          <input type="number" name="minutes" [(ngModel)]="product.minutosPreparacion" min="1" max="180" required />
+        </label>
+        <label>Código CABYS <input name="cabys" [(ngModel)]="product.codigoCabys" maxlength="13" placeholder="13 dígitos" /></label>
+        <label class="check"><input type="checkbox" name="stockControl" [(ngModel)]="stockControl" /> Controlar existencias</label>
+        @if (stockControl) {
+          <label>Existencias <input type="number" name="stock" [(ngModel)]="product.stock" min="0" /></label>
+        }
+        <label class="check"><input type="checkbox" name="available" [(ngModel)]="product.disponible" /> Disponible</label>
+      </fieldset>
+      @if (form.error()) {
+        <p role="alert">{{ form.error() }}</p>
+      }
+      <div class="actions">
+        <button type="button" (click)="editingProduct.set(null)" [disabled]="form.busy()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="form.busy()">Guardar</button>
+      </div>
+    </form>
+  </app-dialog>
+}

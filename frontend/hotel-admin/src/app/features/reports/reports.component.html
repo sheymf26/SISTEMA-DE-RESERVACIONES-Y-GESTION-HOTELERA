@@ -1,0 +1,179 @@
+<div class="heading">
+  <h1>Reportes</h1>
+</div>
+<p class="intro">Ingresos, ocupación, clientes y ventas del restaurante en el rango que elijas.</p>
+
+<div class="tabs" role="tablist">
+  <button type="button" role="tab" [class.active]="tab() === 'income'" (click)="setTab('income')">Ingresos</button>
+  <button type="button" role="tab" [class.active]="tab() === 'occupancy'" (click)="setTab('occupancy')">Ocupación</button>
+  <button type="button" role="tab" [class.active]="tab() === 'clients'" (click)="setTab('clients')">Clientes frecuentes</button>
+  <button type="button" role="tab" [class.active]="tab() === 'products'" (click)="setTab('products')">Productos más vendidos</button>
+</div>
+
+<form class="toolbar" (ngSubmit)="load()">
+  <label>Desde <input type="date" name="from" [(ngModel)]="range.desde" required /></label>
+  <label>Hasta <input type="date" name="to" [(ngModel)]="range.hasta" required /></label>
+  @if (tab() === 'income') {
+    <label>Agrupar por
+      <select name="group" [(ngModel)]="range.agrupacion">
+        <option value="DIA">Día</option>
+        <option value="MES">Mes</option>
+      </select>
+    </label>
+  }
+  @if (tab() === 'clients' || tab() === 'products') {
+    <label>Mostrar <input type="number" name="top" [(ngModel)]="range.top" min="1" max="100" /></label>
+  }
+  <div class="presets">
+    <button type="button" (click)="preset(7)">7 días</button>
+    <button type="button" (click)="preset(30)">30 días</button>
+    <button type="button" (click)="preset(90)">90 días</button>
+  </div>
+  <button class="primary" type="submit" [disabled]="action.busy()">Consultar</button>
+</form>
+
+@if (action.error()) {
+  <div class="message error" role="alert"><p>{{ action.error() }}</p></div>
+}
+@if (action.busy()) {
+  <p class="message" role="status">Calculando el reporte…</p>
+}
+
+@switch (tab()) {
+  @case ('income') {
+    @if (income().length) {
+      <div class="kpis">
+        <div class="kpi"><strong>{{ incomeTotal() | crc }}</strong><span>Facturado neto en el rango</span></div>
+      </div>
+      <section class="chart">
+        <h2>Ingreso total por {{ range.agrupacion === 'MES' ? 'mes' : 'día' }}</h2>
+        <p class="muted">Facturas y tiquetes menos notas de crédito, con impuestos.</p>
+        <app-column-chart [points]="incomePoints()" label="Ingreso total por periodo" [format]="money" />
+      </section>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Periodo</th><th class="num">Comprob.</th><th class="num">NC</th><th class="num">Hospedaje</th>
+              <th class="num">Servicio hab.</th><th class="num">Penalizaciones</th><th class="num">Descuentos</th>
+              <th class="num">Impuestos</th><th class="num">Total</th></tr>
+          </thead>
+          <tbody>
+            @for (r of income(); track r.periodo) {
+              <tr>
+                <td>{{ period(r.periodo) }}</td>
+                <td class="num">{{ r.comprobantes }}</td>
+                <td class="num">{{ r.notasCredito }}</td>
+                <td class="num">{{ r.hospedaje | crc }}</td>
+                <td class="num">{{ r.servicioHabitacion | crc }}</td>
+                <td class="num">{{ r.penalizaciones | crc }}</td>
+                <td class="num">{{ r.descuentos | crc }}</td>
+                <td class="num">{{ r.impuestos | crc }}</td>
+                <td class="num"><strong>{{ r.total | crc }}</strong></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (!action.busy() && !action.error()) {
+      <p class="message">No hay comprobantes en ese rango.</p>
+    }
+  }
+  @case ('occupancy') {
+    @if (occupancy().length) {
+      <div class="kpis">
+        <div class="kpi"><strong>{{ percent(occupancyAverage()) }}</strong><span>Ocupación promedio</span></div>
+      </div>
+      <section class="chart">
+        <h2>Ocupación por noche</h2>
+        <p class="muted">Porcentaje de habitaciones activas ocupadas cada noche.</p>
+        <app-column-chart [points]="occupancyPoints()" label="Porcentaje de ocupación por noche" [format]="percent" [max]="100" />
+      </section>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Noche</th><th class="num">Habitaciones</th><th class="num">Ocupadas</th><th class="num">Ocupación</th>
+              <th class="num">Ingreso hospedaje</th><th class="num" title="Tarifa promedio diaria">ADR</th>
+              <th class="num" title="Ingreso por habitación disponible">RevPAR</th></tr>
+          </thead>
+          <tbody>
+            @for (r of occupancy(); track r.fecha) {
+              <tr>
+                <td>{{ r.fecha | date: 'EEE dd/MM/yyyy' }}</td>
+                <td class="num">{{ r.habitaciones }}</td>
+                <td class="num">{{ r.ocupadas }}</td>
+                <td class="num">{{ percent(r.porcentajeOcupacion) }}</td>
+                <td class="num">{{ r.ingresoHospedaje | crc }}</td>
+                <td class="num">{{ r.tarifaPromedio | crc }}</td>
+                <td class="num">{{ r.ingresoPorHabitacion | crc }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">ADR: tarifa promedio por habitación ocupada. RevPAR: ingreso por habitación disponible.</p>
+    } @else if (!action.busy() && !action.error()) {
+      <p class="message">Sin datos de ocupación en ese rango.</p>
+    }
+  }
+  @case ('clients') {
+    @if (clients().length) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Cliente</th><th class="num">Estadías</th><th class="num">Noches</th>
+              <th class="num">Total reservado</th><th>Última salida</th></tr>
+          </thead>
+          <tbody>
+            @for (r of clients(); track r.idCliente; let i = $index) {
+              <tr>
+                <td>{{ i + 1 }}</td>
+                <td>
+                  <strong>{{ r.cliente }}</strong>
+                  @if (r.esFrecuente) {
+                    <span class="badge ok">Frecuente</span>
+                  }
+                  <div class="muted">{{ r.correo }} · {{ r.estadiasCompletadas }} estadías completadas en total</div>
+                </td>
+                <td class="num">{{ r.estadias }}</td>
+                <td class="num">{{ r.noches }}</td>
+                <td class="num">{{ r.totalReservado | crc }}</td>
+                <td>{{ r.ultimaSalida | date: 'dd/MM/yyyy' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (!action.busy() && !action.error()) {
+      <p class="message">No hay estadías en ese rango.</p>
+    }
+  }
+  @case ('products') {
+    @if (products().length) {
+      <section class="chart">
+        <h2>Unidades vendidas · 10 principales</h2>
+        <app-column-chart [points]="productPoints()" label="Unidades vendidas por producto" />
+      </section>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Producto</th><th>Categoría</th><th class="num">Unidades</th><th class="num">Pedidos</th><th class="num">Ingreso</th></tr>
+          </thead>
+          <tbody>
+            @for (r of products(); track r.idProducto; let i = $index) {
+              <tr>
+                <td>{{ i + 1 }}</td>
+                <td>{{ r.producto }}</td>
+                <td>{{ r.categoria }}</td>
+                <td class="num">{{ r.cantidad }}</td>
+                <td class="num">{{ r.pedidos }}</td>
+                <td class="num">{{ r.ingreso | crc }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (!action.busy() && !action.error()) {
+      <p class="message">No hay pedidos entregados en ese rango.</p>
+    }
+  }
+}

@@ -1,0 +1,132 @@
+@use '../../../shared/styles/forms';
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+h3 {
+  margin: 0;
+  color: var(--green);
+  font-size: 1.3rem;
+}
+h4 {
+  margin: 0 0 10px;
+  color: var(--green);
+  font-size: 0.9rem;
+}
+p {
+  margin: 4px 0;
+  line-height: 1.6;
+}
+.warn {
+  background: #fff6e0;
+  border-color: #f1dfae;
+  color: #7a5600;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+.cards article,
+.line,
+.panel {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 0.8rem;
+}
+dd {
+  margin: 0;
+  text-align: right;
+}
+.quote {
+  max-width: 420px;
+  margin-bottom: 14px;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.panel {
+  background: var(--surface);
+  margin-bottom: 18px;
+}
+.span {
+  grid-column: 1 / -1;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.check input {
+  width: auto;
+  min-height: 0;
+}
+.danger-fill {
+  background: #8b302b;
+  border-color: #8b302b;
+}
+section {
+  margin-top: 22px;
+}
+.line {
+  margin-bottom: 10px;
+}
+.line-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.6;
+  font-size: 0.85rem;
+}
+.line-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-content: flex-start;
+}
+.guests {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  border-top: 1px solid var(--border);
+}
+.guests li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 0.82rem;
+}
+.scroll {
+  overflow-x: auto;
+}
+.voided td {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.voided td div {
+  text-decoration: none;
+}
+@media (max-width: 760px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .line-head {
+    flex-direction: column;
+  }
+}

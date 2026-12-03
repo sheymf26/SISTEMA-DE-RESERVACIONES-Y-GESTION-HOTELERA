@@ -1,0 +1,33 @@
+@use '../../shared/styles/forms';
+@use '../../shared/styles/page';
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.bulk {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+th input,
+td input[type='checkbox'] {
+  width: auto;
+  min-height: 0;
+}
+.stack {
+  display: grid;
+  gap: 14px;
+}
+.span {
+  grid-column: 1 / -1;
+}
+.kpi strong {
+  font-size: 1.25rem;
+}

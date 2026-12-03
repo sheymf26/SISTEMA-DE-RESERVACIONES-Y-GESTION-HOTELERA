@@ -1,0 +1,278 @@
+<div class="heading">
+  <h1>Nómina</h1>
+  @if (canCreate()) {
+    @if (tab() === 'payrolls') {
+      <button class="primary" type="button" (click)="startGenerate()">+ Generar planilla</button>
+    } @else {
+      <button class="primary" type="button" (click)="startHours(null)">+ Registrar horas</button>
+    }
+  }
+</div>
+<p class="intro">
+  Planillas quincenales o mensuales con CCSS, horas extra aprobadas y
+  deducciones. La aprueba una persona distinta de quien la generó.
+</p>
+
+<div class="tabs" role="tablist">
+  <button type="button" role="tab" [class.active]="tab() === 'payrolls'" (click)="setTab('payrolls')">Planillas</button>
+  <button type="button" role="tab" [class.active]="tab() === 'hours'" (click)="setTab('hours')">Registro de horas</button>
+</div>
+
+@if (list.error()) {
+  <div class="message error" role="alert"><p>{{ list.error() }}</p></div>
+}
+@if (list.notice()) {
+  <p class="message" role="status">{{ list.notice() }}</p>
+}
+
+@if (tab() === 'payrolls') {
+  <form class="toolbar" (ngSubmit)="loadPayrolls()">
+    <label>Año <input type="number" name="year" [(ngModel)]="year" min="2020" max="2100" /></label>
+    <label>Estado
+      <select name="status" [(ngModel)]="status">
+        <option value="">Todos</option>
+        <option value="BORRADOR">Borrador</option>
+        <option value="APROBADA">Aprobada</option>
+        <option value="PAGADA">Pagada</option>
+        <option value="ANULADA">Anulada</option>
+      </select>
+    </label>
+    <button class="primary" type="submit">Buscar</button>
+  </form>
+  @if (payrolls().length) {
+    <div class="table-wrap">
+      <table [attr.aria-busy]="list.busy()">
+        <thead>
+          <tr><th>Periodo</th><th>Pago</th><th>Estado</th><th class="num">Empleados</th>
+            <th class="num">Bruto</th><th class="num">Deducciones</th><th class="num">Neto</th></tr>
+        </thead>
+        <tbody>
+          @for (p of payrolls(); track p.idPlanilla) {
+            <tr class="clickable" tabindex="0" (click)="open(p)" (keydown.enter)="open(p)">
+              <td>
+                <strong>{{ p.fechaInicio | date: 'dd/MM' }} – {{ p.fechaFin | date: 'dd/MM/yyyy' }}</strong>
+                <div class="muted">{{ humanize(p.tipoPeriodo) }} · creada por {{ p.creadaPor }}</div>
+              </td>
+              <td>{{ p.fechaPago | date: 'dd/MM/yyyy' }}</td>
+              <td><span class="badge" [class]="tone(p.estado)">{{ humanize(p.estado) }}</span></td>
+              <td class="num">{{ p.empleados }}</td>
+              <td class="num">{{ p.totalBruto | crc }}</td>
+              <td class="num">{{ p.totalDeducciones | crc }}</td>
+              <td class="num"><strong>{{ p.totalNeto | crc }}</strong></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!list.busy() && !list.error()) {
+    <p class="message">No hay planillas para ese filtro.</p>
+  }
+} @else {
+  <form class="toolbar" (ngSubmit)="loadHours()">
+    <label>Empleado
+      <select name="employee" [(ngModel)]="hoursFilter.idEmpleado">
+        <option [ngValue]="null">Todos</option>
+        @for (e of employees(); track e.idEmpleado) {
+          <option [ngValue]="e.idEmpleado">{{ e.nombreCompleto }}</option>
+        }
+      </select>
+    </label>
+    <label>Desde <input type="date" name="from" [(ngModel)]="hoursFilter.desde" /></label>
+    <label>Hasta <input type="date" name="to" [(ngModel)]="hoursFilter.hasta" /></label>
+    <label>Estado
+      <select name="approved" [(ngModel)]="hoursFilter.aprobado">
+        <option [ngValue]="null">Todos</option>
+        <option [ngValue]="false">Sin aprobar</option>
+        <option [ngValue]="true">Aprobados</option>
+      </select>
+    </label>
+    <button class="primary" type="submit">Buscar</button>
+  </form>
+  @if (canEdit() && pendingHours().length) {
+    <div class="bulk">
+      <span class="muted">{{ chosen().size }} seleccionados</span>
+      <button class="primary" type="button" (click)="approveHours()" [disabled]="!chosen().size || list.busy()">Aprobar seleccionados</button>
+    </div>
+  }
+  @if (hours().length) {
+    <div class="table-wrap">
+      <table [attr.aria-busy]="list.busy()">
+        <thead>
+          <tr>
+            <th>
+              @if (canEdit()) {
+                <input type="checkbox" aria-label="Seleccionar todos los pendientes"
+                  [checked]="chosen().size > 0 && chosen().size === pendingHours().length"
+                  (change)="toggleAll($any($event.target).checked)" />
+              }
+            </th>
+            <th>Empleado</th><th>Fecha</th><th class="num">Ordinarias</th><th class="num">Extra</th><th>Estado</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (h of hours(); track h.idRegistro) {
+            <tr>
+              <td>
+                @if (canEdit() && !h.aprobado) {
+                  <input type="checkbox" [attr.aria-label]="'Seleccionar ' + h.empleado + ' ' + h.fecha"
+                    [checked]="chosen().has(h.idRegistro)" (change)="toggle(h.idRegistro, $any($event.target).checked)" />
+                }
+              </td>
+              <td>{{ h.empleado }}</td>
+              <td>{{ h.fecha | date: 'EEE dd/MM/yyyy' }}</td>
+              <td class="num">{{ h.horasOrdinarias }}</td>
+              <td class="num">{{ h.horasExtra }}</td>
+              <td><span class="badge" [class.ok]="h.aprobado" [class.warn]="!h.aprobado">{{ h.aprobado ? 'Aprobado' : 'Pendiente' }}</span></td>
+              <td>
+                @if (canCreate()) {
+                  <button type="button" class="link" (click)="startHours(h)">Corregir</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!list.busy() && !list.error()) {
+    <p class="message">No hay horas registradas en ese rango.</p>
+  }
+}
+
+@if (payroll(); as p) {
+  <app-dialog [title]="'Planilla ' + humanize(p.resumen.tipoPeriodo).toLowerCase() + ' · ' + (p.resumen.fechaInicio | date: 'dd/MM') + ' – ' + (p.resumen.fechaFin | date: 'dd/MM/yyyy')"
+    width="1100px" [busy]="form.busy()" (closed)="payroll.set(null)">
+    <div class="summary">
+      <span class="badge" [class]="tone(p.resumen.estado)">{{ humanize(p.resumen.estado) }}</span>
+      <span>Pago {{ p.resumen.fechaPago | date: 'dd/MM/yyyy' }}</span>
+      <span>Creada por {{ p.resumen.creadaPor }}</span>
+      @if (p.resumen.aprobadaPor) {
+        <span>Aprobada por {{ p.resumen.aprobadaPor }}</span>
+      }
+    </div>
+    <div class="kpis">
+      <div class="kpi"><strong>{{ p.resumen.totalBruto | crc }}</strong><span>Total bruto</span></div>
+      <div class="kpi"><strong>{{ p.resumen.totalDeducciones | crc }}</strong><span>Deducciones</span></div>
+      <div class="kpi"><strong>{{ p.resumen.totalNeto | crc }}</strong><span>Total neto</span></div>
+    </div>
+    @if (form.notice()) {
+      <p class="message" role="status">{{ form.notice() }}</p>
+    }
+    @if (form.error()) {
+      <p role="alert">{{ form.error() }}</p>
+    }
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Empleado</th><th class="num">Base</th><th class="num">Horas</th><th class="num">Extra</th>
+            <th class="num">Bonif.</th><th class="num">Bruto</th><th class="num">CCSS</th><th class="num">Renta</th>
+            <th class="num">Otras</th><th class="num">Neto</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (l of p.lineas; track l.idPlanillaDetalle) {
+            <tr>
+              <td>{{ l.empleado }}<div class="muted">{{ l.puesto }}</div></td>
+              <td class="num">{{ l.salarioBase | crc }}</td>
+              <td class="num">{{ l.horasOrdinarias }} / {{ l.horasExtra }}</td>
+              <td class="num">{{ l.montoHorasExtra | crc }}</td>
+              <td class="num">{{ l.bonificaciones | crc }}</td>
+              <td class="num">{{ l.salarioBruto | crc }}</td>
+              <td class="num">{{ l.deduccionCCSS | crc }}<div class="muted">{{ l.porcentajeCCSS }} %</div></td>
+              <td class="num">{{ l.impuestoRenta | crc }}</td>
+              <td class="num">{{ l.otrasDeducciones | crc }}</td>
+              <td class="num"><strong>{{ l.salarioNeto | crc }}</strong></td>
+              <td>
+                @if (canEdit() && p.resumen.estado === 'BORRADOR') {
+                  <button type="button" class="link" (click)="startAdjust(l)">Ajustar</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="actions">
+      @if (canApprove() && p.resumen.estado !== 'ANULADA' && p.resumen.estado !== 'PAGADA') {
+        <button type="button" class="danger" (click)="transition('cancel')" [disabled]="form.busy()">Anular</button>
+      }
+      @if (canApprove() && p.resumen.estado === 'BORRADOR') {
+        <button class="primary" type="button" (click)="transition('approve')" [disabled]="form.busy()">Aprobar</button>
+      }
+      @if (canEdit() && p.resumen.estado === 'APROBADA') {
+        <button class="primary" type="button" (click)="transition('pay')" [disabled]="form.busy()">Marcar pagada</button>
+      }
+    </div>
+  </app-dialog>
+}
+
+@if (adjusting(); as l) {
+  <app-dialog [title]="'Ajustar · ' + l.empleado" width="480px" [busy]="form.busy()" (closed)="adjusting.set(null)">
+    <form (ngSubmit)="saveAdjust()">
+      <fieldset class="stack" [disabled]="form.busy()">
+        <label>Bonificaciones (₡) <input type="number" name="bonus" [(ngModel)]="adjust.bonificaciones" min="0" step="0.01" /></label>
+        <label>Impuesto sobre la renta (₡) <input type="number" name="tax" [(ngModel)]="adjust.impuestoRenta" min="0" step="0.01" /></label>
+        <label>Otras deducciones (₡) <input type="number" name="other" [(ngModel)]="adjust.otrasDeducciones" min="0" step="0.01" /></label>
+      </fieldset>
+      @if (form.error()) {
+        <p role="alert">{{ form.error() }}</p>
+      }
+      <div class="actions">
+        <button type="button" (click)="adjusting.set(null)" [disabled]="form.busy()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="form.busy()">Guardar</button>
+      </div>
+    </form>
+  </app-dialog>
+}
+
+@if (generating()) {
+  <app-dialog title="Generar planilla" width="520px" [busy]="form.busy()" (closed)="generating.set(false)">
+    <form (ngSubmit)="generate()">
+      <fieldset class="grid" [disabled]="form.busy()">
+        <label>Periodo
+          <select name="type" [(ngModel)]="period.tipoPeriodo">
+            <option value="QUINCENAL">Quincenal</option>
+            <option value="MENSUAL">Mensual</option>
+          </select>
+        </label>
+        <label>Fecha de pago <input type="date" name="pay" [(ngModel)]="period.fechaPago" required /></label>
+        <label>Inicio <input type="date" name="start" [(ngModel)]="period.fechaInicio" required /></label>
+        <label>Fin <input type="date" name="end" [(ngModel)]="period.fechaFin" required /></label>
+      </fieldset>
+      <p class="muted">Incluye a todos los empleados activos del periodo y solo las horas extra aprobadas.</p>
+      @if (form.error()) {
+        <p role="alert">{{ form.error() }}</p>
+      }
+      <div class="actions">
+        <button type="button" (click)="generating.set(false)" [disabled]="form.busy()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="form.busy()">{{ form.busy() ? 'Calculando…' : 'Generar' }}</button>
+      </div>
+    </form>
+  </app-dialog>
+}
+
+@if (addingHours()) {
+  <app-dialog title="Registrar horas" width="520px" [busy]="form.busy()" (closed)="addingHours.set(false)">
+    <form (ngSubmit)="saveHours()">
+      <fieldset class="grid" [disabled]="form.busy()">
+        <label class="span">Empleado
+          <select name="employee" [(ngModel)]="entry.idEmpleado" required>
+            <option [ngValue]="null" disabled>Selecciona un empleado</option>
+            @for (e of employees(); track e.idEmpleado) {
+              <option [ngValue]="e.idEmpleado">{{ e.nombreCompleto }} · {{ e.puesto }}</option>
+            }
+          </select>
+        </label>
+        <label>Fecha <input type="date" name="date" [(ngModel)]="entry.fecha" required /></label>
+        <label>Ordinarias <input type="number" name="ord" [(ngModel)]="entry.horasOrdinarias" min="0" max="12" step="0.5" /></label>
+        <label>Extra <input type="number" name="extra" [(ngModel)]="entry.horasExtra" min="0" max="4" step="0.5" /></label>
+      </fieldset>
+      <p class="muted">Si ya hay horas de ese empleado en esa fecha se reemplazan y quedan sin aprobar.</p>
+      @if (form.error()) {
+        <p role="alert">{{ form.error() }}</p>
+      }
+      <div class="actions">
+        <button type="button" (click)="addingHours.set(false)" [disabled]="form.busy()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="form.busy()">Guardar</button>
+      </div>
+    </form>
+  </app-dialog>
+}
