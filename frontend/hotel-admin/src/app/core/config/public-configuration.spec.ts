@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 import { ApiSessionService } from '../session/api-session.service';
 import { apiInterceptor } from '../session/api.interceptor';
 import { apiEndpointInterceptor } from './api-endpoint.interceptor';
+import { ApiActivityService } from '../pwa/api-activity.service';
 import { PUBLIC_CONFIG_ENVIRONMENT, PublicConfigurationService, validateApiBaseUrl } from './public-configuration.service';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -44,11 +45,14 @@ describe('Configuración pública de la API', () => {
     const http = TestBed.inject(HttpClient);
     const controller = TestBed.inject(HttpTestingController);
     const response = firstValueFrom(http.post('/api/auth/login', { login: 'prueba' }));
+    const activity = TestBed.inject(ApiActivityService);
+    expect(activity.pendingWrites()).toBe(1);
     const request = controller.expectOne('https://backend.example/api/auth/login');
     expect(request.request.withCredentials).toBe(true);
     expect(request.request.headers.get('ngsw-bypass')).toBe('true');
     request.flush({});
     await response;
+    expect(activity.pendingWrites()).toBe(0);
     expect(config.resolve('/api/perfil/foto?v=referencia')).toBe('https://backend.example/api/perfil/foto?v=referencia');
     controller.verify();
   });

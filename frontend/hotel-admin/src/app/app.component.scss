@@ -1,0 +1,26 @@
+.pwa-update {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 10000;
+  max-width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border-radius: .75rem;
+  background: #17324d;
+  color: #fff;
+  box-shadow: 0 .25rem 1rem #0005;
+}
+
+.pwa-update p { margin: 0 0 .75rem; }
+.pwa-update small { display: block; margin-top: .5rem; }
+.pwa-update button {
+  border: 0;
+  border-radius: .4rem;
+  padding: .6rem .85rem;
+  background: #fff;
+  color: #17324d;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pwa-update button:disabled { opacity: .6; cursor: wait; }

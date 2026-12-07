@@ -1,3 +1,24 @@
 <ion-app>
   <router-outlet />
+  @if (updates.state() !== 'none') {
+    <aside class="pwa-update" role="status" aria-live="polite">
+      @switch (updates.state()) {
+        @case ('ready') {
+          <p>Hay una nueva versión del sistema disponible.</p>
+          <button type="button" [disabled]="updates.pendingWrites() > 0" (click)="updates.applyUpdate()">Actualizar ahora</button>
+        }
+        @case ('failed') {
+          <p>No se pudo preparar la nueva versión. Puedes seguir trabajando con la actual.</p>
+          <button type="button" (click)="updates.checkForUpdate(true)">Reintentar</button>
+        }
+        @case ('unrecoverable') {
+          <p>Esta versión no puede cargar todos sus recursos. Guarda tu trabajo antes de recuperarla.</p>
+          <button type="button" [disabled]="updates.pendingWrites() > 0" (click)="updates.applyUpdate()">Recuperar versión</button>
+        }
+      }
+      @if (updates.pendingWrites() > 0 && updates.state() !== 'failed') {
+        <small>Espera a que termine la operación en curso para actualizar.</small>
+      }
+    </aside>
+  }
 </ion-app>
