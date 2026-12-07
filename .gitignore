@@ -489,3 +489,12 @@ deploy/*.env
 deploy/*.env.*
 !deploy/*.env.example
 Hotel.Api/appsettings.*.local.json
+
+# Credenciales de automatizacion y cache de herramientas.
+**/__pycache__/
+*.pyc
+**/.env
+**/.env.*
+!**/.env.example
+**/*service-account*.json
+**/oracle-actions-ed25519*

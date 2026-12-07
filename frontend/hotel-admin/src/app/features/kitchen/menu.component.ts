@@ -30,6 +30,7 @@ export class MenuComponent implements OnInit {
   readonly form = new ApiAction();
   readonly categories = signal<MenuCategory[]>([]);
   readonly products = signal<MenuProduct[]>([]);
+  readonly loaded = signal(false);
   readonly category = signal<number | null>(null);
   readonly text = signal('');
   readonly editingCategory = signal<MenuCategory | 'new' | null>(null);
@@ -61,6 +62,7 @@ export class MenuComponent implements OnInit {
       ]);
       this.categories.set(categories);
       this.products.set(products);
+      this.loaded.set(true);
     });
   }
 

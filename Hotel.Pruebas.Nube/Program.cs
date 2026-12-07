@@ -65,6 +65,13 @@ await using (var api = new ApiTemporal(clave))
         !(await heredado.Content.ReadAsStringAsync()).Contains("baseDatos"), "El endpoint anterior se conserva sin divulgar nombres de base ni detalles internos");
     using var protegido = await api.EnviarAsync("/api/habitaciones");
     Verificar(protegido.StatusCode == HttpStatusCode.Unauthorized, "Habitaciones continúa rechazando el acceso anónimo");
+    foreach (var ruta in new[] { "/api/reportes/resumen", "/api/recepcion/panel?fecha=2026-12-06",
+                                "/api/categorias-menu?incluirInactivas=true", "/api/productos-menu?incluirNoDisponibles=true" })
+    {
+        using var modulo = await api.EnviarAsync(ruta);
+        Verificar(modulo.StatusCode == HttpStatusCode.Unauthorized,
+            $"GET {ruta}: la ruta existe y exige autenticación (401, no 404)");
+    }
     using var invalido = await api.EnviarAsync("/api/perfil", bearer: "token-no-valido");
     Verificar(invalido.StatusCode == HttpStatusCode.Unauthorized, "Un JWT inválido no permite consultar Mi perfil");
     using var firmado = await api.EnviarAsync("/api/perfil", bearer: token.Token);

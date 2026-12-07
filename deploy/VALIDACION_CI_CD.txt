@@ -1,0 +1,59 @@
+PREPARACION DE CI/CD - 2026-12-07, COSTA RICA
+
+Rama: Pruebas. HEAD local antes de commit: 187ef33e2a99ddae81119443ae438d0f16b5c3f8.
+No se hizo commit, push ni despliegue. Oracle conserva la API antigua fa4d644.
+
+Workflow existente: .github/workflows/publicar-pruebas.yml
+- Disparador push a Pruebas y workflow_dispatch con componente forzado.
+- ORACLE_DEPLOY_KEY y ORACLE_KNOWN_HOSTS se usan en deteccion y despliegue.
+- FIREBASE_SERVICE_ACCOUNT_SISTEMA_DEL_HOTEL se usa solo en Hosting.
+- GitHub API confirmo la presencia de los tres nombres de Secrets; no se leyeron
+  ni imprimieron sus valores.
+- actionlint: YAML y expresiones validos, sin errores.
+- SSH dedicado de solo comandos limitados: status correcto en Oracle:
+  sha=null, running=true, interrumpido=false. Como el contenedor antiguo no tiene
+  marcador SHA, el detector selecciona backend para el primer despliegue.
+  El frontend publicado tampoco tiene deploy-version.json valido, asi que se
+  seleccionan ambos componentes en modo automatico.
+- El primer despliegue puede forzarse de forma explicita con
+  workflow_dispatch/componente=ambos despues del commit autorizado.
+
+Codigo y compatibilidad:
+- Los cuatro controladores/rutas faltantes estan en el repositorio principal.
+- Hotel.Pruebas.Nube comprobo que cada GET requiere sesion y responde 401 sin
+  ella, en lugar de 404. Las pruebas no consultaron HotelDB.
+- El modelo EF incluye UseSqlOutputClause(false) para Persona/trigger legado.
+- Contrato de esquema minimo 11; Azure ya tiene 001-011 segun la evidencia
+  previa. El flujo no ejecuta migraciones ni concede permisos SQL.
+- La sonda previa en Oracle/Azure, con el codigo candidato y la conexion privada
+  actual, materializo una habitacion y confirmo 240. Las consultas previas de
+  Reportes, Recepcion y Restaurante funcionaron con el usuario SQL existente.
+- La credencial Azure permanece exclusivamente en /etc/hotel-api/backend.env;
+  el desplegador reutiliza ese archivo sin imprimirlo ni copiarlo a GitHub.
+- Si fallan sonda EF, health o ready, se conserva/restaura el contenedor anterior.
+
+Pruebas locales actuales:
+- Backend .NET 10 Release: compilacion correcta, 0 errores/advertencias.
+- Hotel.Pruebas.Nube: 32 comprobaciones correctas.
+- Hotel.Pruebas.Habitaciones: 37 comprobaciones correctas.
+- Scripts CI/CD: 9 pruebas correctas, incluida restauracion tras fallo.
+- Frontend: 50 pruebas correctas en 9 archivos.
+- npm run build:hosting y verificar-publicacion --publicar: correctos.
+- Aviso Angular: paquete inicial 520.73 kB supera 500 kB por 20.73 kB;
+  no impide la compilacion.
+- git diff --check: sin errores de formato.
+
+Pendiente antes de declarar CI/CD activo:
+1. Autorizar concretamente commit, push y primer despliegue. Aun no se hizo.
+2. Verificar en Settings -> Actions -> General que Actions y las acciones
+   oficiales usadas esten permitidos. La API de permisos respondio 403 a la
+   credencial de lectura disponible; no se infiere su configuracion.
+3. Verificar desde el primer runner que el firewall OCI acepta SSH desde su IP.
+   La conexion desde esta computadora si funciono; un runner usa otra IP.
+4. Tras el primer run, comprobar jobs backend/frontend, SHA de imagen y marcador
+   Firebase, HTTPS health/ready y GET autenticados de las cuatro rutas.
+5. El calculo de la fecha hotelera de rep.sp_ResumenDia con UTC sigue como
+   problema separado: no causa los 404 y no se modifica SQL en este trabajo.
+
+No se cambiaron Azure SQL, Oracle, Firebase Hosting ni datos del hotel durante
+esta preparacion. La primera ejecucion real de Actions aun no esta comprobada.

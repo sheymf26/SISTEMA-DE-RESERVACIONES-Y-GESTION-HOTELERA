@@ -1,4 +1,12 @@
+# Estado actual y automatización
+
+Oracle ya está conectado a Azure HotelDB; /health y /health/ready fueron verificados HTTP 200. La configuración SQL permanece privada en Oracle. Ver [publicación automática desde Pruebas](../CI_CD.md) para instalación inicial, secretos y restauración. La automatización requiere publicar el workflow y comprobar su primera ejecución real.
+
+El informe siguiente conserva el contexto histórico de instalación; las referencias a SQL pendiente corresponden a esa etapa anterior.
+
 # Oracle: servidor temporal del hotel
+
+**HTTPS habilitado:** <https://hotel-api-cr.duckdns.org>. Caddy, el certificado válido y `/health` HTTP 200 desde Internet están comprobados. Ver [configuración y verificaciones HTTPS](HTTPS_Caddy.md).
 
 ## Estado comprobado
 
@@ -62,20 +70,15 @@ Docker agregó sus propias cadenas de red. El puerto del contenedor no se public
 
 rpcbind no tenía montajes NFS ni servicios de aplicación dependientes. Se detuvo y deshabilitó su servicio y socket, retirando el listener innecesario 111. Al terminar, los listeners TCP eran SSH 22, DNS de loopback y el backend en 127.0.0.1:8080. No había IPv6 global configurada.
 
-No se abrieron 80, 443, 8080, 1433 ni los puertos TCP de administración de Docker.
+TCP 80 y 443 están permitidos para Caddy, conservando SSH y las reglas de Oracle y Docker. 8080 permanece exclusivamente en localhost; no se abrieron 1433 ni los puertos TCP de administración de Docker. Las reglas IPv4/IPv6 son persistentes.
 
-## HTTPS: preparado, todavía no activado
+## HTTPS: publicado con Caddy
 
-No hay dominio comunicado ni certificado instalado. La API **no está publicada por HTTPS** y no debe configurarse aún como URL pública del frontend.
+La API está publicada en <https://hotel-api-cr.duckdns.org>, con certificado de Let's Encrypt y renovación automática. HTTP redirige a HTTPS. El proxy apunta a `127.0.0.1:8080` y no se sustituyó el contenedor.
 
-Se dejó /etc/hotel-api/nginx-https.conf.example, una plantilla NO activada que solo expone /health después de sustituir sus marcadores por host y certificado reales. No se instaló Nginx ni se habilitó una página HTTP por defecto.
+La configuración activa está en `/etc/caddy/Caddyfile`; los detalles y pruebas están en [HTTPS_Caddy.md](HTTPS_Caddy.md). La antigua plantilla Nginx permanece sin activar; no se instaló Nginx.
 
-Opciones para la siguiente etapa:
-
-1. Usar un dominio/subdominio que apunte a la IP de la instancia elegida y obtener su certificado.
-2. Evaluar un certificado para la IP pública. Let's Encrypt permite certificados de IP de corta duración (aproximadamente seis días), con cliente compatible y renovación automatizada. No se solicitó ninguno ni se aceptaron términos en tu nombre. Para esta VM temporal conviene decidirlo después de confirmar la instancia que se conservará.
-
-No utilizar certificados autofirmados como sustituto de HTTPS público confiable ni desactivar validaciones del frontend.
+Se comprobó `/health` HTTP 200 desde Internet con validación TLS habilitada. Esta comprobación demuestra publicación HTTPS del proceso; la conexión a SQL continúa siendo una etapa separada.
 
 ## Reglas exactas futuras de OCI
 
@@ -138,7 +141,7 @@ El script no sustituye contenedores existentes ni realiza migraciones. Su modo d
 
 SQL Server no se instaló en esta VM, no se expuso su puerto y no se conectó HotelDB. Tampoco se ejecutó aprovisionamiento ni se crearon cuentas del hotel. /health/ready no se considera funcional hasta conectar y verificar la base centralizada.
 
-Pendientes: decidir instancia definitiva, revisar actualizaciones de Ubuntu, activar HTTPS con certificado/proxy y reglas OCI, conectar SQL de nube mediante secretos, verificar los flujos JWT reales y planificar las fotos persistentes. El almacenamiento de la VM sobrevive a un reinicio normal, pero no sustituye un respaldo ni se conserva automáticamente si se elimina el volumen.
+Pendientes fuera de la publicación HTTPS: revisar actualizaciones de Ubuntu, conectar SQL de nube mediante secretos, verificar los flujos JWT con la base conectada y planificar las fotos persistentes. El almacenamiento de la VM sobrevive a un reinicio normal, pero no sustituye un respaldo ni se conserva automáticamente si se elimina el volumen.
 
 No se crearon recursos de pago, no se modificó Firebase, no hubo commits ni push.
 

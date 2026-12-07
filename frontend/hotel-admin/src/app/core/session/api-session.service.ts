@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, TimeoutError } from 'rxjs';
 import { SessionUser } from '../models/user';
 import { SessionGateway } from './session-gateway';
 
@@ -224,7 +224,11 @@ export class ApiSessionService implements SessionGateway {
 }
 
 export function apiError(error: unknown): string {
+  const timeout = 'La solicitud tardó demasiado. Intenta nuevamente.';
+  if (error instanceof TimeoutError) return timeout;
   if (error instanceof HttpErrorResponse) {
+    if (error.status === 408 || error.status === 504 ||
+        (error.status === 0 && error.error?.type === 'timeout')) return timeout;
     if (error.status === 0)
       return 'No se pudo conectar con el servidor. Comprueba que la API esté en ejecución e intenta nuevamente.';
     if (error.status === 401)
@@ -233,6 +237,13 @@ export function apiError(error: unknown): string {
       return 'Tu cuenta no tiene permiso para realizar esta operación.';
     if (error.status === 413)
       return 'La fotografía supera el tamaño permitido de 5 MB.';
+    if (error.status === 404 && !error.error?.detail)
+      return 'Esta función no está disponible por el momento. Comunícate con la administración.';
+    if (error.status === 502 || error.status === 503)
+      return (error.status === 503 && typeof error.error?.detail === 'string' && error.error.detail)
+        || 'El servicio no está disponible temporalmente. Intenta nuevamente en unos momentos.';
+    if (error.status >= 500)
+      return 'El servidor no pudo completar la operación. Intenta nuevamente más tarde.';
     return (
       error.error?.detail ??
       (Object.values(error.error?.errors ?? {})

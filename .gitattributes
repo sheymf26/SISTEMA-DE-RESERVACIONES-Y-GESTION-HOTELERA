@@ -1,2 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Los scripts de despliegue se ejecutan en Linux.
+deploy/**/*.sh text eol=lf
+deploy/**/*.py text eol=lf
+.github/workflows/*.yml text eol=lf
+Hotel.Api/Dockerfile text eol=lf

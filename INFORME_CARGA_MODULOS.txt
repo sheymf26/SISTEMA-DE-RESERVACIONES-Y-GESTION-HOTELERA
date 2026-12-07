@@ -1,0 +1,120 @@
+ERRORES DE CARGA: DASHBOARD, RECEPCION Y RESTAURANTE
+Fecha local: 2026-12-06, Costa Rica.
+
+CAUSA COMPROBADA EN PRODUCCION
+Firebase consume rutas que no existen en la version de API publicada en Oracle.
+No es una respuesta vacia de Azure, un rechazo de permisos ni un timeout de esas
+peticiones: los cuatro GET devolvieron HTTP 404 en la sesion real abierta del Jefe.
+
+Endpoints observados en Network del navegador:
+- GET /api/reportes/resumen                         404
+- GET /api/recepcion/panel?fecha=2026-12-06          404
+- GET /api/categorias-menu?incluirInactivas=true     404
+- GET /api/productos-menu?incluirNoDisponibles=true  404
+Los preflight de Restaurante respondieron 204. Se confirmo la presencia de
+Authorization/Bearer en la solicitud de Recepcion, sin imprimir/copiar su valor.
+La sesion existente se mantuvo; no se ingresaron contrasenas ni se crearon usuarios.
+
+VERSIONES IDENTIFICADAS
+Oracle, ensamblado REAL de /app/Hotel.Api.dll:
+  InformationalVersion: 1.0.0+fa4d6443f0df17fd1a2cfe13c5237471fea0d51b
+  Imagen: sha256:7a696ac1d6fa60087af48c1fa3e61d4f7cdfc1c007a24ec63d73c477d9849658
+  SHA256 del DLL: EF8C7B447A40237C81D45C0690E1BB198B724476198B724D0E2B02E293E952F7
+  Reflexion del DLL confirmo ausencia de Route api/reportes, api/recepcion,
+  api/categorias-menu y api/productos-menu. No se reinicio la API.
+
+Firebase publicado:
+  main-FRFHXHYB.js; chunk compartido chunk-BmRaOFVi.js.
+  SHA256 de index.html: F7B80675105DD7C8A41C62EEA3FDCD1ACBFF6E3B0E5672B6E941F1ACE072B94B
+  SHA256 de ngsw.json: 7E361782DB674BE2D9C8BDEA07620C4DED99B0017492ED5DBA051C8E3C2A4FBC
+  El index coincidia con el build local PREVIO a las correcciones de esta tarea.
+  No hay marcador de commit: /deploy-version.json devuelve el index SPA.
+  No es posible atribuirle honestamente un SHA Git exacto. Los hashes anteriores
+  identifican el artefacto observado. No se publico Firebase.
+
+Codigo candidato local: HEAD 187ef33e2a99ddae81119443ae438d0f16b5c3f8
+mas cambios locales sin commit. Contiene los cuatro endpoints. El commit de
+Oracle precede a los cambios de Recepcion, Cocina y Reportes presentes localmente.
+
+COMPROBACIONES EN ORACLE / AZURE
+- /health y /health/ready: HTTP 200.
+- Sin excepciones Warning/Error/Critical nuevas en la ventana de logs consultada.
+  Los 404 de rutas inexistentes no generaron excepciones SQL.
+- Se ejecuto una herramienta temporal, NO una nueva API desplegada, con las
+  consultas del codigo candidato y el entorno SQL privado existente.
+- Permisos reales del usuario IdUsuario 12: PuedeVer=true para COCINA, RECEPCION
+  y REPORTES. No se modificaron roles ni permisos.
+- Reporte real: Habitaciones=240, Ocupadas=0, EnLimpieza=0, LlegadasPendientes=0,
+  SalidasPendientes=0, ReservasSinAnticipo=0, PedidosEnCurso=0, FacturadoMes=0,
+  ComprobantesSinRespuesta=0, ComprobantesRechazados=0.
+- Recepcion con fecha Costa Rica 2026-12-06: llegadas=[], salidas=[], hospedados=[].
+  Son resultados validos del dia; no se sustituyeron fallos por colecciones vacias.
+- Restaurante: 4 categorias, 6 productos, todos disponibles; 4 productos con
+  Stock=null (sin control), ninguno con Stock=0; CodigoCabys=null en los 6.
+  Los DTO candidatos admiten esos valores y coinciden con los modelos Angular.
+- Se confirmo nuevamente COUNT(*)=240 habitaciones. Las pruebas de consulta
+  fueron SELECT/SP de lectura; no se alteraron habitaciones, precios ni reservas.
+- La navegacion normal del navegador puede renovar la sesion existente; no se
+  llamaron operaciones de negocio de escritura como parte del diagnostico.
+
+CORRECCIONES LOCALES
+1. api-session.service.ts: mensajes distintos para ruta no disponible (404),
+   tiempo agotado (408/504/TimeoutError), servicio no disponible y fallo interno.
+   Conserva 401/403, validaciones y mensajes 503 existentes. No muestra detalles
+   internos de errores 500 ni convierte errores en datos.
+2. api.interceptor.ts: aviso de diagnostico con metodo, ruta sin query y estado;
+   no registra token, cabeceras, cuerpo ni parametros. Mantiene autenticacion.
+3. menu.component.ts/html: estado loaded; muestra carga inicial y solo muestra
+   listas/estado vacio despues de obtener categorias y productos correctamente.
+   Un fallo inicial ya no muestra simultaneamente un menu supuestamente vacio.
+4. Hotel.Pruebas.Nube/Program.cs: pruebas de registro y autorizacion de los cuatro
+   endpoints: 401 sin JWT en el backend candidato, en lugar de rutas ausentes 404.
+5. Nuevas pruebas unitarias de errores, diagnostico seguro, Dashboard con ceros,
+   Recepcion sin movimientos/DateOnly, menu vacio, error 404 y stock null/0.
+
+ARCHIVOS MODIFICADOS / CREADOS EN ESTA TAREA
+Hotel.Pruebas.Nube/Program.cs
+frontend/hotel-admin/src/app/core/session/api-session.service.ts
+frontend/hotel-admin/src/app/core/session/api.interceptor.ts
+frontend/hotel-admin/src/app/core/session/api-errors.spec.ts (nuevo)
+frontend/hotel-admin/src/app/features/kitchen/menu.component.ts
+frontend/hotel-admin/src/app/features/kitchen/menu.component.html
+frontend/hotel-admin/src/app/features/modulos-carga.spec.ts (nuevo)
+INFORME_CARGA_MODULOS.txt (este informe)
+Se conservaron los cambios pendientes de tareas anteriores.
+
+PRUEBAS LOCALES
+- dotnet build Hotel.Pruebas.Nube -c Release: correcto, 0 errores/advertencias.
+- dotnet run --project Hotel.Pruebas.Nube -c Release --no-build: 32 correctas,
+  incluyendo JWT, autorizacion, CORS, endpoints y manejo de SQL no disponible.
+- npm test: 50 correctas en 9 archivos; pruebas nuevas usan fixtures solamente
+  en memoria, nunca en HotelDB ni en la publicacion.
+- npm run build:hosting: correcto; PWA/configuracion publica verificados.
+  Aviso de bundle inicial 520.73 kB sobre aviso de 500 kB; debajo del error 1 MB.
+- git diff --check: sin errores de formato.
+
+PENDIENTES / PUBLICACION NECESARIA
+La correccion PRINCIPAL es publicar manualmente en Oracle el backend candidato
+validado que contiene los controladores faltantes, conservando env privado,
+Azure SQL, tareas automaticas desactivadas, /data, localhost:8080 y Caddy.
+No se requiere una migracion para recuperar estas cuatro rutas y consultas.
+La version anterior debe conservarse para restauracion antes del reemplazo.
+No se publico ninguna version durante esta tarea ni se activo GitHub Actions.
+El frontend actual ya conoce estas rutas; una nueva publicacion de frontend
+incorporaria las mejoras locales de mensajes, diagnostico y estados vacios.
+Debe repetirse la verificacion HTTP autenticada de los cuatro GET despues de
+esa publicacion. No se declara reparado el entorno publico mientras siga en 404.
+
+PENDIENTE ADICIONAL DE FECHAS, NO CAUSA DEL 404
+rep.sp_ResumenDia usa SYSDATETIME de Azure (UTC): durante la prueba devolvio
+2026-12-07; Recepcion solicito correctamente 2026-12-06 en Costa Rica. El
+procedimiento original calcula tambien ventanas diarias/mensuales con UTC.
+Antes de certificar que Tu hotel hoy representa siempre la fecha del hotel,
+se debe acordar y corregir ese contrato de zona horaria. No se modifico el
+procedimiento ni se falsifico su Fecha o sus totales desde Angular: esta tarea
+prohibe cambios de esquema/migraciones y no autoriza esa modificacion SQL.
+
+SIN CAMBIOS EN PRODUCCION
+No hubo commits, push, despliegues, CI/CD activo, cambios de recursos, Caddy,
+Firebase Hosting, esquema, usuarios, contrasenas, permisos o modalidad de Azure.
+No se aplico la mitigacion de reintentos pendiente de la tarea anterior.

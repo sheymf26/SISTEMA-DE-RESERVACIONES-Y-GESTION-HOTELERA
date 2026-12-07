@@ -1,0 +1,153 @@
+name: Publicar Pruebas
+
+on:
+  push:
+    branches: [Pruebas]
+  workflow_dispatch:
+    inputs:
+      componente:
+        description: Componentes que se deben forzar
+        type: choice
+        options: [automatico, backend, frontend, ambos]
+        default: automatico
+
+# Un solo flujo coordina ambos componentes. No se interrumpe un despliegue activo.
+concurrency:
+  group: hotel-publico-pruebas
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  cambios:
+    if: github.ref == 'refs/heads/Pruebas'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.detectar.outputs.backend }}
+      frontend: ${{ steps.detectar.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detectar desde las versiones realmente publicadas
+        id: detectar
+        env:
+          ORACLE_DEPLOY_KEY: ${{ secrets.ORACLE_DEPLOY_KEY }}
+          ORACLE_KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
+          GH_TOKEN: ${{ github.token }}
+          COMPONENTE: ${{ inputs.componente || 'automatico' }}
+        run: |
+          set -euo pipefail
+          source deploy/ci/ssh-config.sh
+          python3 deploy/ci/cambios.py
+
+  backend:
+    needs: cambios
+    if: needs.cambios.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: hotel-oracle
+      url: https://hotel-api-cr.duckdns.org
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Compilar y ejecutar pruebas sin bases reales
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s deploy/ci/tests -v
+          python3 deploy/ci/validar-contrato.py
+          dotnet build Hotel.Pruebas.Nube -c Release
+          dotnet run --project Hotel.Pruebas.Nube -c Release --no-build
+          dotnet build Hotel.Pruebas.Habitaciones -c Release
+          dotnet run --project Hotel.Pruebas.Habitaciones -c Release --no-build
+      - name: Construir linux/amd64 en GitHub
+        run: |
+          set -euo pipefail
+          docker build --platform linux/amd64 --file Hotel.Api/Dockerfile \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "hotel.esquema.minimo=$(cat deploy/VerificarDespliegue/esquema-minimo.txt)" \
+            --tag "hotel-api:$GITHUB_SHA" .
+          docker save "hotel-api:$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/hotel-api.tar.gz"
+      - name: Desplegar con comprobaciones y restauración automática
+        env:
+          ORACLE_DEPLOY_KEY: ${{ secrets.ORACLE_DEPLOY_KEY }}
+          ORACLE_KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source deploy/ci/ssh-config.sh
+          python3 deploy/ci/exigir-actual.py
+          deployed=0
+          trap 'if [[ "$deployed" == 1 ]]; then ssh "${HOTEL_SSH[@]}" hotel-deploy@129.213.78.248 rollback; fi' ERR
+          digest=$(sha256sum "$RUNNER_TEMP/hotel-api.tar.gz" | cut -d ' ' -f1)
+          ssh "${HOTEL_SSH[@]}" hotel-deploy@129.213.78.248 \
+            "deploy $GITHUB_SHA $digest" < "$RUNNER_TEMP/hotel-api.tar.gz"
+          deployed=1
+          python3 deploy/ci/verificar-publico.py backend
+          printf '### Backend\nSHA: `%s`\nHTTPS y Azure SQL verificados.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  frontend:
+    needs: [cambios, backend]
+    if: >-
+      always() && needs.cambios.result == 'success' &&
+      needs.cambios.outputs.frontend == 'true' &&
+      (needs.backend.result == 'success' || needs.backend.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: hotel-firebase
+      url: https://sistema-del-hotel.web.app
+    permissions:
+      contents: read
+      deployments: write
+    defaults:
+      run:
+        working-directory: frontend/hotel-admin
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.15.0
+          cache: npm
+          cache-dependency-path: frontend/hotel-admin/package-lock.json
+      - name: Dependencias, pruebas y compilación de Hosting
+        run: |
+          set -euo pipefail
+          npm ci
+          npm test
+          npm run build:hosting
+          node scripts/verificar-publicacion.cjs --publicar
+          node -e "const f=require('node:fs');const c=JSON.parse(f.readFileSync('dist/hotel-admin/browser/assets/configuracion-publica.json'));if(c.apiBaseUrl!=='https://hotel-api-cr.duckdns.org/api')throw Error('API pública incorrecta');f.writeFileSync('dist/hotel-admin/browser/deploy-version.json',JSON.stringify({sha:process.env.GITHUB_SHA}));"
+      - name: Preparar CLI antes de cargar credenciales
+        run: npm install --global firebase-tools@15.34.1
+      - name: Publicar exclusivamente Hosting del hotel
+        env:
+          FIREBASE_CREDENTIAL: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SISTEMA_DEL_HOTEL }}
+          GH_TOKEN: ${{ github.token }}
+          GCLOUD_PROJECT: sistema-del-hotel
+        run: |
+          set -euo pipefail
+          python3 ../../deploy/ci/exigir-actual.py
+          python3 ../../deploy/ci/verificar-publico.py backend
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/hotel-firebase.json"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          python3 ../../deploy/ci/credencial-firebase.py
+          unset FIREBASE_CREDENTIAL
+          firebase deploy --only hosting \
+            --project sistema-del-hotel --config firebase.json --non-interactive \
+            --message "Pruebas $GITHUB_SHA"
+          python3 ../../deploy/ci/verificar-publico.py frontend
+          printf '### Frontend\nSHA: `%s`\nFirebase Hosting verificado.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

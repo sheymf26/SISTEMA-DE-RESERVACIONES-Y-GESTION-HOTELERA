@@ -18,6 +18,14 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
       ),
     ),
     catchError((error: unknown) => {
+      if (error instanceof HttpErrorResponse) {
+        // Conservar el diagnóstico sin cuerpos, cabeceras, tokens ni parámetros.
+        console.warn('No se completó una solicitud a la API.', {
+          metodo: request.method,
+          ruta: request.url.split(/[?#]/)[0],
+          estado: error.status,
+        });
+      }
       if (error instanceof HttpErrorResponse && error.status === 401) {
         session.clear();
         void router.navigate(['/login']);

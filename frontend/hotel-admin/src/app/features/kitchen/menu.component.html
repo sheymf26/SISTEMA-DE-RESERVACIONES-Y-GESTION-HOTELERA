@@ -19,6 +19,10 @@
   </div>
 }
 
+@if (list.busy() && !loaded()) {
+  <p class="message" role="status">Cargando el menú…</p>
+}
+@if (loaded()) {
 <div class="layout">
   <nav class="categories" aria-label="Categorías del menú">
     <button type="button" [class.active]="category() === null" (click)="category.set(null)">
@@ -78,6 +82,7 @@
     </div>
   </section>
 </div>
+}
 
 @if (editingCategory(); as c) {
   <app-dialog [title]="c === 'new' ? 'Nueva categoría' : 'Editar categoría'" width="460px"

@@ -9,6 +9,8 @@ public partial class HotelDbContext
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
+        // Persona puede sincronizar columnas conservadas del esquema anterior mediante un trigger.
+        modelBuilder.Entity<Persona>().ToTable("Persona", "dbo", tabla => tabla.UseSqlOutputClause(false));
         modelBuilder.Entity<HabitacionFoto>(entity =>
         {
             entity.ToTable("HabitacionFoto", "hab");
