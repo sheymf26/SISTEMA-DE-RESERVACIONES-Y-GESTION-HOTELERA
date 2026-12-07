@@ -6,12 +6,52 @@ ROOT=pathlib.Path('/var/lib/hotel-api/cd')
 ENV=pathlib.Path('/etc/hotel-api/backend.env')
 PUBLIC='https://hotel-api-cr.duckdns.org'
 
-class DeployError(Exception):pass
+class DeployError(Exception):
+    def __init__(self,detail,*,stage=None,exit_code=None,error_type=None,sql_number=None,duration_ms=None,probe_ms=None):
+        super().__init__(detail)
+        self.stage=stage;self.exit_code=exit_code;self.error_type=error_type
+        self.sql_number=sql_number;self.duration_ms=duration_ms;self.probe_ms=probe_ms
 
-def docker(*args,timeout=90):
-    p=subprocess.run(['docker',*args],capture_output=True,text=True,timeout=timeout)
-    if p.returncode:raise DeployError('Operación Docker rechazada: '+args[0])
+def probe_result(stderr):
+    # Solo aceptar campos tipados de la sonda; nunca reenviar la salida de Docker.
+    for line in stderr.splitlines():
+        if not line.startswith('HOTEL_PREFLIGHT_RESULT='):continue
+        try:data=json.loads(line.split('=',1)[1])
+        except (ValueError,TypeError):continue
+        if not isinstance(data,dict):continue
+        stage=data.get('etapa')
+        if stage not in ('configuracion','conexion','lectura_habitaciones'):stage='sonda_docker'
+        kind=data.get('tipo')
+        if not isinstance(kind,str) or not re.fullmatch('[A-Za-z][A-Za-z0-9.]{0,79}',kind):kind=None
+        sql=data.get('numero_sql')
+        if type(sql) is not int or not -2147483648<=sql<=2147483647:sql=None
+        duration=data.get('duracion_ms')
+        if type(duration) is not int or not 0<=duration<=600000:duration=None
+        return {'stage':stage,'error_type':kind,'sql_number':sql,'probe_ms':duration}
+    return {'stage':'sonda_docker','error_type':None,'sql_number':None,'probe_ms':None}
+
+def docker(*args,timeout=90,probe=False):
+    start=time.monotonic()
+    try:p=subprocess.run(['docker',*args],capture_output=True,text=True,timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise DeployError('Operación Docker agotó el tiempo',stage='sonda_docker' if probe else 'docker.'+args[0],
+                          error_type='TimeoutExpired',duration_ms=round((time.monotonic()-start)*1000)) from None
+    elapsed=round((time.monotonic()-start)*1000)
+    if p.returncode:
+        fields=probe_result(p.stderr) if probe else {'stage':'docker.'+args[0],'error_type':None,'sql_number':None,'probe_ms':None}
+        raise DeployError('Sonda de lectura previa falló' if probe else 'Operación Docker rechazada: '+args[0],
+                          exit_code=p.returncode,duration_ms=elapsed,**fields)
+    if probe:print(json.dumps({'resultado':'sonda_ok','duracion_ms':elapsed}),flush=True)
     return p.stdout.strip()
+
+def error_record(error):
+    # Solo campos explícitos y tipados; ni stdout/stderr, ni mensajes SQL.
+    payload={'resultado':'error','tipo':type(error).__name__,
+             'detalle':str(error) if isinstance(error,DeployError) else 'Consultar estado privado en servidor'}
+    if isinstance(error,DeployError):
+        payload.update(etapa=error.stage,codigo_salida=error.exit_code,tipo_excepcion=error.error_type,
+                       numero_sql=error.sql_number,duracion_ms=error.duration_ms,duracion_sonda_ms=error.probe_ms)
+    return payload
 
 def inspect(name):return json.loads(docker('inspect',name))[0]
 
@@ -97,7 +137,7 @@ def deploy(commit,digest):
     docker('run','--rm','--memory','192m','--memory-swap','192m','--cpus','0.5','--pids-limit','128',
            '--user','1654:1654','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges:true',
            '--tmpfs','/tmp:rw,noexec,nosuid,size=32m','--env-file',str(ENV),'--entrypoint','dotnet',image,
-           '/app/comprobacion/VerificarDespliegue.dll',timeout=150)
+           '/app/comprobacion/VerificarDespliegue.dll',timeout=150,probe=True)
     if safe_env()!=secret_hash:raise DeployError('Configuración privada cambió durante la comprobación')
     previous=inspect('hotel-api')
     if previous['HostConfig']['PortBindings']!={'8080/tcp':[{'HostIp':'127.0.0.1','HostPort':'8080'}]}:raise DeployError('Puertos del contenedor actual inesperados')
@@ -139,6 +179,6 @@ if __name__=='__main__':
     for sig in [signal.SIGTERM,signal.SIGHUP]:signal.signal(sig,interrupted)
     try:main()
     except Exception as e:
-        # Nunca volcar stdout/stderr de Docker, variables, excepciones SQL o entorno.
-        print(json.dumps({'resultado':'error','tipo':type(e).__name__,'detalle':str(e) if isinstance(e,DeployError) else 'Consultar estado privado en servidor'}),file=sys.stderr)
+        # Nunca volcar stdout/stderr de Docker, mensajes SQL, variables ni entorno.
+        print(json.dumps(error_record(e)),file=sys.stderr)
         sys.exit(1)

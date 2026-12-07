@@ -1,4 +1,4 @@
-import importlib.util,pathlib,tempfile,unittest,sys,os,io,hashlib
+import importlib.util,pathlib,tempfile,unittest,sys,os,io,hashlib,subprocess,json
 from unittest.mock import patch,MagicMock
 
 if os.name=='nt':sys.modules['fcntl']=MagicMock() # el servidor real es Linux
@@ -33,6 +33,32 @@ class DeployTests(unittest.TestCase):
         args=cd.run_args('hotel-api:prueba')
         for expected in ['127.0.0.1:8080:8080','--read-only','1654:1654','--env-file','unless-stopped']:self.assertIn(expected,args)
         self.assertFalse(any('Password=' in x for x in args))
+    def test_sonda_informa_etapa_codigo_sql_y_tiempo_sin_filtrar_salida(self):
+        marker='HOTEL_PREFLIGHT_RESULT={"etapa":"conexion","tipo":"SqlException","numero_sql":-2,"duracion_ms":42000}'
+        process=subprocess.CompletedProcess(['docker','run'],1,'','Password=VALOR_PRIVADO\n'+marker+'\n')
+        with patch.object(cd.subprocess,'run',return_value=process):
+            with self.assertRaises(cd.DeployError) as raised:cd.docker('run','--rm',timeout=150,probe=True)
+        error=raised.exception
+        self.assertEqual((error.stage,error.exit_code,error.error_type,error.sql_number,error.probe_ms),
+                         ('conexion',1,'SqlException',-2,42000))
+        self.assertIsInstance(error.duration_ms,int)
+        recorded=cd.error_record(error)
+        self.assertEqual((recorded['etapa'],recorded['codigo_salida'],recorded['tipo_excepcion'],
+                          recorded['numero_sql'],recorded['duracion_sonda_ms']),
+                         ('conexion',1,'SqlException',-2,42000))
+        self.assertNotIn('VALOR_PRIVADO',json.dumps(recorded))
+    def test_sonda_sin_marcador_no_imprime_stderr_de_docker(self):
+        process=subprocess.CompletedProcess(['docker','run'],137,'','Password=VALOR_PRIVADO')
+        with patch.object(cd.subprocess,'run',return_value=process):
+            with self.assertRaises(cd.DeployError) as raised:cd.docker('run','--rm',probe=True)
+        error=raised.exception
+        self.assertEqual((error.stage,error.exit_code,error.error_type),('sonda_docker',137,None))
+        self.assertNotIn('VALOR_PRIVADO',json.dumps(cd.error_record(error)))
+    def test_sonda_agotada_informa_tiempo_sin_volcar_salida(self):
+        with patch.object(cd.subprocess,'run',side_effect=subprocess.TimeoutExpired(['docker','run'],150,stderr=b'Password=VALOR_PRIVADO')):
+            with self.assertRaises(cd.DeployError) as raised:cd.docker('run','--rm',timeout=150,probe=True)
+        self.assertEqual((raised.exception.stage,raised.exception.error_type),('sonda_docker','TimeoutExpired'))
+        self.assertNotIn('VALOR_PRIVADO',json.dumps(cd.error_record(raised.exception)))
     def test_error_rollback_no_se_oculta(self):
         with patch.object(cd,'docker',return_value='hotel-api\nanterior'),patch.object(cd,'healthy',return_value=False):
             with self.assertRaises(cd.DeployError):cd.restore({'old':'anterior'})
