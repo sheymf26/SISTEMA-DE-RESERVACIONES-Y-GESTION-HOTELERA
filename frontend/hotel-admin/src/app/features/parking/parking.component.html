@@ -1,0 +1,283 @@
+<div class="heading">
+  <h1>Parqueos</h1>
+  <div class="head-actions">
+    @if (canCreate()) {
+      <button class="primary" type="button" (click)="open('entry')">+ Registrar vehículo</button>
+      <button type="button" (click)="open('incident')">Reportar incidente</button>
+    }
+    <button type="button" (click)="open('history')">Historial</button>
+    @if (canAdmin()) {
+      <button type="button" (click)="open('spaces')">Espacios</button>
+    }
+    <button type="button" (click)="load()" [disabled]="list.busy()">Actualizar</button>
+  </div>
+</div>
+<p class="intro">Vehículos de los huéspedes. El parqueo va incluido en la tarifa de la habitación: aquí no se cobra.</p>
+
+@if (panel(); as p) {
+  <div class="kpis">
+    <div class="kpi"><strong>{{ p.disponibles }}</strong><span>Espacios disponibles</span></div>
+    <div class="kpi"><strong>{{ p.ocupados }}</strong><span>Espacios ocupados</span></div>
+    <div class="kpi"><strong>{{ p.totalEspacios }}</strong><span>Espacios en total</span></div>
+    <div class="kpi"><strong>{{ p.vehiculosEstacionados }}</strong><span>Vehículos estacionados</span></div>
+  </div>
+}
+
+<div class="toolbar">
+  <label>Mostrar
+    <select [ngModel]="filter()" (ngModelChange)="filter.set($event)">
+      <option value="">Todos los espacios</option>
+      <option value="DISPONIBLE">Disponibles</option>
+      <option value="OCUPADO">Ocupados</option>
+    </select>
+  </label>
+  <span class="muted">{{ visible().length }} espacios</span>
+</div>
+
+@if (list.error()) {
+  <div class="message error" role="alert">
+    <p>{{ list.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+@if (list.notice()) {
+  <p class="message" role="status">{{ list.notice() }}</p>
+}
+
+<div class="table-wrap" [attr.aria-busy]="list.busy()">
+  <table>
+    <thead>
+      <tr><th>Espacio</th><th>Placa</th><th>Huésped</th><th>Habitación</th><th>Entrada</th><th>Estado</th><th>Acciones</th></tr>
+    </thead>
+    <tbody>
+      @for (s of visible(); track s.idEspacio) {
+        <tr>
+          <td><strong>{{ s.codigo }}</strong><div class="muted">{{ s.zona ? s.zona + ' · ' : '' }}{{ humanize(s.tipo) }}</div></td>
+          <td>{{ s.placa ?? '—' }}@if (s.tipoVehiculo) {<div class="muted">{{ humanize(s.tipoVehiculo) }}</div>}</td>
+          <td>{{ s.huesped ?? '—' }}@if (s.codigoReserva) {<div class="muted">{{ s.codigoReserva }}</div>}</td>
+          <td>{{ s.habitaciones ?? '—' }}</td>
+          <td>{{ s.fechaEntrada ? (s.fechaEntrada | date: 'dd/MM HH:mm') : '—' }}</td>
+          <td><span class="badge" [class]="tone(s.estado)">{{ humanize(s.estado) }}</span></td>
+          <td class="row-actions">
+            @if (s.estado === 'OCUPADO') {
+              @if (canEdit()) {
+                <button type="button" class="link" (click)="open('move', s)">Otro espacio</button>
+                <button type="button" class="link" (click)="open('exit', s)">Salida</button>
+              }
+              <button type="button" class="link" (click)="open('history', s)">Historial</button>
+            } @else if (canCreate()) {
+              <button type="button" class="link" (click)="open('entry', s)">Asignar</button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        @if (!list.busy() && !list.error()) {
+          <tr><td colspan="7" class="muted">No hay espacios {{ filter() ? 'con ese estado' : 'registrados' }}.</td></tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>
+
+@switch (mode()) {
+  @case ('entry') {
+    <app-dialog title="Registrar vehículo" width="560px" [busy]="form.busy()" (closed)="close()">
+      <form (ngSubmit)="register()">
+        <fieldset class="grid" [disabled]="form.busy()">
+          <label>Placa <input name="plate" [(ngModel)]="plate" maxlength="20" required autocomplete="off" /></label>
+          <label>Tipo de vehículo
+            <select name="vehicle" [(ngModel)]="vehicle">
+              @for (t of vehicleTypes; track t) {<option [value]="t">{{ humanize(t) }}</option>}
+            </select>
+          </label>
+          <div class="span search">
+            <label>Reservación o huésped
+              <input name="search" [(ngModel)]="search" placeholder="Código, nombre o habitación"
+                (keydown.enter)="$event.preventDefault(); findReservations()" />
+            </label>
+            <button type="button" (click)="findReservations()">Buscar</button>
+          </div>
+          @if (reservations().length) {
+            <div class="span picks" role="radiogroup" aria-label="Reservaciones encontradas">
+              @for (r of reservations(); track r.idReserva) {
+                <label class="pick">
+                  <input type="radio" name="reservation" [value]="r" [(ngModel)]="reservation" />
+                  <span><strong>{{ r.codigoReserva }}</strong> · {{ r.huesped }}
+                    <span class="muted">{{ r.habitaciones ?? 'Sin habitación asignada' }} · {{ humanize(r.estado) }}
+                      @if (r.vehiculosDentro) { · {{ r.vehiculosDentro }} vehículo(s) dentro }</span>
+                  </span>
+                </label>
+              }
+            </div>
+          }
+          <label>Espacio
+            <select name="space" [(ngModel)]="spaceId" required>
+              <option [ngValue]="null" disabled>Elige un espacio libre</option>
+              @for (s of free(); track s.idEspacio) {<option [ngValue]="s.idEspacio">{{ s.codigo }} · {{ humanize(s.tipo) }}</option>}
+            </select>
+          </label>
+          <label class="span">Observaciones <textarea name="notes" [(ngModel)]="notes" maxlength="300"></textarea></label>
+        </fieldset>
+        <p class="muted">La hora de entrada la registra el sistema.</p>
+        @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+        <div class="actions">
+          <button type="button" (click)="close()" [disabled]="form.busy()">Cancelar</button>
+          <button class="primary" type="submit" [disabled]="form.busy()">Registrar</button>
+        </div>
+      </form>
+    </app-dialog>
+  }
+  @case ('move') {
+    <app-dialog [title]="'Asignar otro espacio a ' + current()?.placa" width="440px" [busy]="form.busy()" (closed)="close()">
+      <form (ngSubmit)="move()">
+        <p class="muted">Ahora está en {{ current()?.codigo }}.</p>
+        <label>Nuevo espacio
+          <select name="space" [(ngModel)]="spaceId" required [disabled]="form.busy()">
+            <option [ngValue]="null" disabled>Elige un espacio libre</option>
+            @for (s of free(); track s.idEspacio) {<option [ngValue]="s.idEspacio">{{ s.codigo }} · {{ humanize(s.tipo) }}</option>}
+          </select>
+        </label>
+        @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+        <div class="actions">
+          <button type="button" (click)="close()" [disabled]="form.busy()">Cancelar</button>
+          <button class="primary" type="submit" [disabled]="form.busy() || !spaceId">Cambiar</button>
+        </div>
+      </form>
+    </app-dialog>
+  }
+  @case ('exit') {
+    <app-dialog [title]="'Salida de ' + current()?.placa" width="440px" [busy]="form.busy()" (closed)="close()">
+      <form (ngSubmit)="exit()">
+        <p class="muted">Espacio {{ current()?.codigo }} · {{ current()?.huesped }}. La hora de salida la registra el sistema.</p>
+        <label>Observaciones <textarea name="notes" [(ngModel)]="notes" maxlength="300" [disabled]="form.busy()"></textarea></label>
+        @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+        <div class="actions">
+          <button type="button" (click)="close()" [disabled]="form.busy()">Cancelar</button>
+          <button class="primary" type="submit" [disabled]="form.busy()">Registrar salida</button>
+        </div>
+      </form>
+    </app-dialog>
+  }
+  @case ('incident') {
+    <app-dialog title="Reportar incidente" width="500px" [busy]="form.busy()" (closed)="close()">
+      <form (ngSubmit)="reportIncident()">
+        <fieldset class="grid" [disabled]="form.busy()">
+          <label>Espacio
+            <select name="space" [(ngModel)]="spaceId" required>
+              <option [ngValue]="null" disabled>Elige el espacio</option>
+              @for (s of spaces(); track s.idEspacio) {
+                <option [ngValue]="s.idEspacio">{{ s.codigo }}{{ s.placa ? ' · ' + s.placa : '' }}</option>
+              }
+            </select>
+          </label>
+          <label>Tipo
+            <select name="type" [(ngModel)]="incidentType">
+              @for (t of incidentTypes; track t) {<option [value]="t">{{ humanize(t) }}</option>}
+            </select>
+          </label>
+          <label class="span">Descripción <textarea name="notes" [(ngModel)]="notes" maxlength="500" required></textarea></label>
+        </fieldset>
+        @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+        <div class="actions">
+          <button type="button" (click)="close()" [disabled]="form.busy()">Cancelar</button>
+          <button class="primary" type="submit" [disabled]="form.busy()">Reportar</button>
+        </div>
+      </form>
+    </app-dialog>
+  }
+  @case ('history') {
+    <app-dialog title="Historial del parqueo" width="820px" [busy]="form.busy()" (closed)="close()">
+      <div class="tabs">
+        <button type="button" [class.active]="historyTab() === 'stays'" (click)="showHistoryTab('stays')">Vehículos</button>
+        <button type="button" [class.active]="historyTab() === 'incidents'" (click)="showHistoryTab('incidents')">Incidentes</button>
+      </div>
+      @if (historyTab() === 'stays') {
+        <form class="toolbar compact" (ngSubmit)="loadHistory(1)">
+          <label>Placa <input name="plate" [(ngModel)]="historyPlate" maxlength="20" /></label>
+          <button type="submit" [disabled]="form.busy()">Buscar</button>
+        </form>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Placa</th><th>Espacio</th><th>Huésped</th><th>Entrada</th><th>Salida</th></tr></thead>
+            <tbody>
+              @for (h of stays(); track h.idEstancia) {
+                <tr>
+                  <td><strong>{{ h.placa }}</strong><div class="muted">{{ humanize(h.tipoVehiculo) }}</div></td>
+                  <td>{{ h.espacio }}</td>
+                  <td>{{ h.huesped }}<div class="muted">{{ h.codigoReserva }}</div></td>
+                  <td>{{ h.fechaEntrada | date: 'dd/MM/yyyy HH:mm' }}<div class="muted">{{ h.registradoPor }}</div></td>
+                  <td>
+                    @if (h.fechaSalida) {
+                      {{ h.fechaSalida | date: 'dd/MM/yyyy HH:mm' }}<div class="muted">{{ h.salidaRegistradaPor }}</div>
+                    } @else {<span class="badge info">Dentro</span>}
+                    @if (h.observaciones) {<div class="muted">{{ h.observaciones }}</div>}
+                  </td>
+                </tr>
+              } @empty {
+                @if (!form.busy()) {<tr><td colspan="5" class="muted">Sin registros.</td></tr>}
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Fecha</th><th>Espacio</th><th>Tipo</th><th>Descripción</th></tr></thead>
+            <tbody>
+              @for (i of incidents(); track i.idIncidente) {
+                <tr>
+                  <td>{{ i.fechaIncidente | date: 'dd/MM/yyyy HH:mm' }}<div class="muted">{{ i.registradoPor }}</div></td>
+                  <td>{{ i.espacio }}{{ i.placa ? ' · ' + i.placa : '' }}</td>
+                  <td>{{ humanize(i.tipo) }}</td>
+                  <td>{{ i.descripcion }}</td>
+                </tr>
+              } @empty {
+                @if (!form.busy()) {<tr><td colspan="4" class="muted">Sin incidentes.</td></tr>}
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <app-pager [page]="historyPage()" [total]="historyTotal()" [size]="historySize" [busy]="form.busy()"
+        (pageChange)="loadHistory($event)" />
+      @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+    </app-dialog>
+  }
+  @case ('spaces') {
+    <app-dialog title="Espacios de parqueo" width="720px" [busy]="form.busy()" (closed)="close()">
+      <form class="new-space" (ngSubmit)="createSpace()">
+        <fieldset class="grid" [disabled]="form.busy()">
+          <label>Código <input name="code" [(ngModel)]="spaceCode" maxlength="10" placeholder="P-01" required /></label>
+          <label>Zona <input name="zone" [(ngModel)]="spaceZone" maxlength="40" placeholder="Sótano" /></label>
+          <label>Tipo
+            <select name="type" [(ngModel)]="spaceType">
+              @for (t of spaceTypes; track t) {<option [value]="t">{{ humanize(t) }}</option>}
+            </select>
+          </label>
+        </fieldset>
+        <div class="actions"><button class="primary" type="submit" [disabled]="form.busy()">+ Crear espacio</button></div>
+      </form>
+      @if (form.notice()) {<p class="message" role="status">{{ form.notice() }}</p>}
+      @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Espacio</th><th>Zona</th><th>Tipo</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            @for (s of spaces(); track s.idEspacio) {
+              <tr>
+                <td><strong>{{ s.codigo }}</strong></td>
+                <td>{{ s.zona ?? '—' }}</td>
+                <td>{{ humanize(s.tipo) }}</td>
+                <td><span class="badge" [class]="tone(s.estado)">{{ humanize(s.estado) }}</span></td>
+                <td>
+                  <button type="button" class="link" [class.danger]="s.activo" (click)="toggleSpace(s)"
+                    [disabled]="form.busy() || s.estado === 'OCUPADO'">{{ s.activo ? 'Desactivar' : 'Activar' }}</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-dialog>
+  }
+}

@@ -42,6 +42,13 @@ function sessionResponse(pending = false) {
         'FACTURACION',
         'PLANILLA',
         'REPORTES',
+        'PARQUEO',
+        'LIMPIEZA',
+        'MANTENIMIENTO',
+        'COCTELERIA',
+        'APROBACIONES',
+        'CONFIGURACION',
+        'COTIZACIONES',
       ].map((modulo) => ({
         modulo,
         puedeVer: true,
@@ -184,10 +191,10 @@ describe('Sesión API y navegación hotelera', () => {
     );
   });
 
-  it('conserva los 25 módulos, el menú y el perfil funcional sin un proveedor local', async () => {
+  it('conserva los 26 módulos, el menú y el perfil funcional sin un proveedor local', async () => {
     await authenticate();
     const harness = await RouterTestingHarness.create();
-    expect(HOTEL_MODULES).toHaveLength(25);
+    expect(HOTEL_MODULES).toHaveLength(26);
     for (const module of HOTEL_MODULES) {
       await harness.navigateByUrl('/' + module.path);
       harness.detectChanges();

@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { IonModal } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 import {
@@ -49,6 +50,7 @@ import {
 })
 export class ReservationsComponent implements OnInit, OnDestroy {
   private readonly api = inject(ReservationsApiService);
+  private readonly route = inject(ActivatedRoute);
   readonly session = inject(ApiSessionService);
   readonly labels = RESERVATION_STATUS_LABELS;
   readonly statuses = RESERVATION_STATUSES;
@@ -73,6 +75,14 @@ export class ReservationsComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.load();
+    // ?id= abre el detalle (p. ej. la reservación creada desde una cotización, para cobrar el anticipo)
+    const id = Number(this.route.snapshot.queryParamMap.get('id'));
+    if (id > 0) {
+      if (this.route.snapshot.queryParamMap.get('origen') === 'cotizacion')
+        this.notice.set('Reservación creada desde la cotización. Registra el anticipo antes de que expire.');
+      this.selectedId.set(id);
+      this.mode.set('detail');
+    }
   }
 
   ngOnDestroy(): void {

@@ -63,6 +63,12 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         icon: 'arrows',
         roles: management,
       },
+      {
+        path: 'cotizaciones',
+        label: 'Cotizaciones',
+        icon: 'file',
+        roles: management,
+      },
       { path: 'clientes', label: 'Clientes', icon: 'users', roles: management },
       {
         path: 'huespedes',
@@ -158,44 +164,51 @@ export const HOTEL_MODULES = NAVIGATION_GROUPS.flatMap(
   (group) => group.modules,
 );
 
+// Permiso (seg.Modulo) que habilita cada pantalla; un empleado con varios roles ve la suma
+export const MODULE_PERMISSION: Readonly<Record<string, string>> = {
+  habitaciones: 'HABITACIONES',
+  'edificios-y-pisos': 'HABITACIONES',
+  limpieza: 'LIMPIEZA',
+  mantenimiento: 'MANTENIMIENTO',
+  reservaciones: 'RESERVAS',
+  cotizaciones: 'COTIZACIONES',
+  clientes: 'RESERVAS',
+  huespedes: 'RESERVAS',
+  recepcion: 'RECEPCION',
+  'check-in-check-out': 'RECEPCION',
+  restaurante: 'COCINA',
+  cocina: 'COCINA',
+  cocteleria: 'COCTELERIA',
+  'servicio-a-la-habitacion': 'SERVICIO_HABITACION',
+  parqueos: 'PARQUEO',
+  pagos: 'FACTURACION',
+  facturacion: 'FACTURACION',
+  nomina: 'PLANILLA',
+  reportes: 'REPORTES',
+  empleados: 'PLANILLA',
+  'usuarios-y-permisos': 'SEGURIDAD',
+  aprobaciones: 'APROBACIONES',
+  'configuracion-general': 'CONFIGURACION',
+};
+
+// Módulos cuyos cambios pueden quedar pendientes del Jefe General: quien los edita ve "Mis solicitudes"
+const APPROVAL_SOURCES = ['HABITACIONES', 'COCINA', 'PLANILLA', 'CONFIGURACION', 'RESERVAS', 'FACTURACION'];
+
+type Permission = { modulo: string; puedeVer: boolean; puedeEditar?: boolean; puedeAnular?: boolean };
+
 export function canAccessModule(
   module: HotelModule,
   roles: readonly Role[],
-  permissions?: readonly { modulo: string; puedeVer: boolean }[],
+  permissions?: readonly Permission[],
 ): boolean {
   if (permissions) {
     if (['dashboard', 'mi-perfil', 'notificaciones'].includes(module.path))
       return true;
-    if (
-      roles.includes('JEFE') &&
-      ['aprobaciones', 'configuracion-general', 'parqueos'].includes(
-        module.path,
-      )
-    )
-      return true;
-    const codes: Record<string, string> = {
-      habitaciones: 'HABITACIONES',
-      'edificios-y-pisos': 'HABITACIONES',
-      limpieza: 'HABITACIONES',
-      mantenimiento: 'HABITACIONES',
-      reservaciones: 'RESERVAS',
-      clientes: 'RESERVAS',
-      huespedes: 'RESERVAS',
-      recepcion: 'RECEPCION',
-      'check-in-check-out': 'RECEPCION',
-      restaurante: 'COCINA',
-      cocina: 'COCINA',
-      cocteleria: 'COCINA',
-      'servicio-a-la-habitacion': 'SERVICIO_HABITACION',
-      pagos: 'FACTURACION',
-      facturacion: 'FACTURACION',
-      nomina: 'PLANILLA',
-      reportes: 'REPORTES',
-      empleados: 'PLANILLA',
-      'usuarios-y-permisos': 'SEGURIDAD',
-    };
-    return permissions.some(
-      (p) => p.modulo === codes[module.path] && p.puedeVer,
+    const code = MODULE_PERMISSION[module.path];
+    if (permissions.some((p) => p.modulo === code && p.puedeVer)) return true;
+    return (
+      module.path === 'aprobaciones' &&
+      permissions.some((p) => APPROVAL_SOURCES.includes(p.modulo) && (p.puedeEditar || p.puedeAnular))
     );
   }
   return roles.some((role) => module.roles.includes(role));

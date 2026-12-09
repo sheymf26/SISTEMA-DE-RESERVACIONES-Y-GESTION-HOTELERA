@@ -1,0 +1,352 @@
+<div class="heading">
+  <h1>Configuración general</h1>
+  <div class="head-actions">
+    <button type="button" (click)="load()" [disabled]="list.busy()">Actualizar</button>
+  </div>
+</div>
+<p class="intro">
+  Datos del hotel y reglas del sistema. Los parámetros con candado son sensibles:
+  @if (isBoss()) { como Jefe General, tus cambios rigen de inmediato. } @else { su cambio queda pendiente del Jefe General. }
+</p>
+
+<div class="tabs">
+  <button type="button" [class.active]="tab() === 'hotel'" (click)="tab.set('hotel'); form.reset()">Información del hotel</button>
+  <button type="button" [class.active]="tab() === 'reservas'" (click)="tab.set('reservas'); form.reset()">Políticas de reservación</button>
+  <button type="button" [class.active]="tab() === 'tarifas'" (click)="tab.set('tarifas'); form.reset()">Tarifas y servicios</button>
+  <button type="button" [class.active]="tab() === 'operacion'" (click)="tab.set('operacion'); form.reset()">Configuración operativa</button>
+</div>
+
+@if (list.error()) {
+  <div class="message error" role="alert">
+    <p>{{ list.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+@if (!pendingParameter() && !editingSeason() && !editingPromotion()) {
+  @if (form.notice()) {<p class="message" role="status">{{ form.notice() }}</p>}
+  @if (form.error()) {<p class="message error" role="alert">{{ form.error() }}</p>}
+}
+
+<ng-template #paramTable let-params>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Parámetro</th><th class="value">Valor</th><th></th></tr></thead>
+      <tbody>
+        @for (p of params; track p.clave) {
+          <tr>
+            <td>
+              {{ p.descripcion }}
+              @if (p.sensible) {<span class="lock" title="Sensible: requiere aprobación del Jefe General">🔒</span>}
+              <div class="muted">{{ p.clave }}@if (p.valorMinimo !== null || p.valorMaximo !== null) { · de {{ p.valorMinimo ?? 0 }} a {{ p.valorMaximo ?? '∞' }}}</div>
+              @if (p.solicitudPendiente) {<span class="badge warn">Pendiente: {{ p.solicitudPendiente }}</span>}
+            </td>
+            <td class="value">
+              <input type="number" [ngModel]="drafts()[p.clave]" (ngModelChange)="setDraft(p, $event)"
+                [min]="p.valorMinimo ?? 0" [max]="p.valorMaximo" step="any" [disabled]="!canEdit() || form.busy()"
+                [attr.aria-label]="p.descripcion" />
+            </td>
+            <td>
+              @if (canEdit()) {
+                <button type="button" class="link" (click)="requestSave(p)" [disabled]="form.busy() || !changed(p)">Guardar</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="3" class="muted">Sin parámetros en esta sección.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</ng-template>
+
+<div [attr.aria-busy]="list.busy()">
+  @switch (tab()) {
+    @case ('hotel') {
+      <section class="section two">
+        <form (ngSubmit)="saveHotel()">
+          <fieldset class="grid" [disabled]="!canEdit() || form.busy()">
+            <label class="span">Nombre del hotel <input name="name" [(ngModel)]="hotelForm.nombreHotel" maxlength="100" required /></label>
+            <label>Teléfono <input name="phone" [(ngModel)]="hotelForm.telefono" maxlength="20" /></label>
+            <label>Correo <input type="email" name="email" [(ngModel)]="hotelForm.correo" maxlength="150" /></label>
+            <label class="span">Dirección <textarea name="address" [(ngModel)]="hotelForm.direccion" maxlength="300"></textarea></label>
+          </fieldset>
+          @if (hotel(); as h) {
+            <p class="muted">Última modificación: {{ h.fechaModificacion | date: 'dd/MM/yyyy HH:mm' }}{{ h.modificadoPor ? ' · ' + h.modificadoPor : '' }}</p>
+          } @else if (!list.busy()) {
+            <p class="muted">La información del hotel todavía no se ha registrado.</p>
+          }
+          @if (canEdit()) {
+            <div class="actions"><button class="primary" type="submit" [disabled]="form.busy()">Guardar</button></div>
+          }
+        </form>
+        <div class="logo">
+          <h2>Logotipo</h2>
+          @if (logoUrl(); as url) {
+            <img [src]="url" alt="Logotipo del hotel" />
+          } @else {
+            <div class="logo-empty muted">Sin logotipo</div>
+          }
+          @if (canEdit() && hotel()) {
+            <label class="upload">
+              <span>{{ logoUrl() ? 'Cambiar logotipo' : 'Subir logotipo' }}</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" (change)="uploadLogo($event)" [disabled]="form.busy()" />
+            </label>
+            <p class="muted">JPG, PNG o WebP de hasta 5 MB. Aparece en el PDF de las cotizaciones.</p>
+          }
+        </div>
+      </section>
+    }
+    @case ('reservas') {
+      <section class="section">
+        <h2>Anticipo, bloqueo, horarios de entrada y salida, y penalizaciones</h2>
+        <ng-container *ngTemplateOutlet="paramTable; context: { $implicit: reservationParams() }" />
+      </section>
+      <section class="section">
+        <h2>Políticas de cancelación</h2>
+        <table>
+          <thead><tr><th>Política</th><th class="num">Aviso mínimo</th><th class="num">Penalización</th></tr></thead>
+          <tbody>
+            @for (p of policies(); track p.nombre) {
+              <tr><td>{{ p.nombre }}</td><td class="num">{{ p.horasMinimas }} h</td><td class="num">{{ p.porcentajePenalizacion | number: '1.0-2' }} %</td></tr>
+            } @empty {
+              <tr><td colspan="3" class="muted">Sin políticas registradas.</td></tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+    @case ('tarifas') {
+      <section class="section">
+        <h2>Parqueo</h2>
+        <p class="message">El parqueo está incluido en la tarifa de la habitación: no tiene cobro aparte. Las tarifas de cada tipo de habitación se editan en <a routerLink="/habitaciones">Habitaciones</a>.</p>
+      </section>
+      <section class="section">
+        <h2>Cargo por servicio e IVA</h2>
+        <ng-container *ngTemplateOutlet="paramTable; context: { $implicit: taxParams() }" />
+      </section>
+      @if (canMenu()) {
+        <section class="section">
+          <h2>Precios del menú</h2>
+          <p class="muted">Se editan en <a routerLink="/restaurante">Restaurante</a>; un cambio de más del 15 % pasa por el Jefe General.</p>
+          <div class="table-wrap prices">
+            <table>
+              <thead><tr><th>Producto</th><th>Categoría</th><th class="num">Precio</th></tr></thead>
+              <tbody>
+                @for (p of products(); track p.idProducto) {
+                  <tr [class.inactive]="!p.disponible"><td>{{ p.nombre }}</td><td>{{ p.categoria }}</td><td class="num">{{ p.precio | crc }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+      @if (canPromotions()) {
+        <section class="section">
+          <div class="section-head">
+            <h2>Promociones</h2>
+            @if (canEditPromotions()) {<button type="button" (click)="editPromotion('new')">+ Promoción</button>}
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Promoción</th><th>Descuento</th><th>Vigencia</th><th class="num">Usos</th><th>Estado</th><th></th></tr></thead>
+              <tbody>
+                @for (p of promotions(); track p.idDescuento) {
+                  <tr>
+                    <td>{{ p.nombre }}@if (p.codigo) {<div class="muted">Código {{ p.codigo }}</div>}</td>
+                    <td>{{ p.tipo === 'PORCENTAJE' ? (p.valor | number: '1.0-2') + ' %' : (p.valor | crc) }}<div class="muted">{{ humanize(p.aplicaA) }}</div></td>
+                    <td>{{ p.fechaInicio ? (p.fechaInicio | date: 'dd/MM/yyyy') : 'Siempre' }}{{ p.fechaFin ? ' → ' + (p.fechaFin | date: 'dd/MM/yyyy') : '' }}</td>
+                    <td class="num">{{ p.usosVigentes }}{{ p.usosMaximos ? ' / ' + p.usosMaximos : '' }}</td>
+                    <td><span class="badge" [class.ok]="p.activo" [class.bad]="!p.activo">{{ p.activo ? 'Activa' : 'Inactiva' }}</span></td>
+                    <td class="row-actions">
+                      @if (canEditPromotions()) {<button type="button" class="link" (click)="editPromotion(p)">Editar</button>}
+                      <button type="button" class="link" (click)="togglePromotion(p)" [disabled]="form.busy()">{{ p.activo ? 'Desactivar' : 'Activar' }}</button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="6" class="muted">Sin promociones.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+      @if (canSeasons()) {
+        <section class="section">
+          <div class="section-head">
+            <h2>Temporadas</h2>
+            @if (canEditSeasons()) {<button type="button" (click)="editSeason('new')">+ Temporada</button>}
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Temporada</th><th>Fechas</th><th class="num">Ajuste</th><th>Estado</th><th></th></tr></thead>
+              <tbody>
+                @for (s of seasons(); track s.idTemporada) {
+                  <tr>
+                    <td>{{ s.nombre }}<div class="muted">Temporada {{ s.tipo === 'ALTA' ? 'alta' : 'baja' }}</div></td>
+                    <td>{{ s.fechaInicio | date: 'dd/MM/yyyy' }} → {{ s.fechaFin | date: 'dd/MM/yyyy' }}</td>
+                    <td class="num">{{ s.porcentajeAjuste > 0 ? '+' : '' }}{{ s.porcentajeAjuste | number: '1.0-2' }} %</td>
+                    <td><span class="badge" [class.ok]="s.activa" [class.bad]="!s.activa">{{ s.activa ? 'Activa' : 'Inactiva' }}</span></td>
+                    <td class="row-actions">
+                      @if (canEditSeasons()) {
+                        <button type="button" class="link" (click)="editSeason(s)">Editar</button>
+                        <button type="button" class="link" (click)="toggleSeason(s)" [disabled]="form.busy()">{{ s.activa ? 'Desactivar' : 'Activar' }}</button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="muted">Sin temporadas.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
+    @case ('operacion') {
+      <section class="section">
+        <h2>Horarios de los servicios</h2>
+        <p class="muted">Hora de Costa Rica. Sin restricción, el servicio atiende a cualquier hora.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Servicio</th><th>Apertura</th><th>Cierre</th><th>Restringir horario</th><th></th></tr></thead>
+            <tbody>
+              @for (h of hours(); track h.servicio) {
+                <tr>
+                  <td>{{ serviceLabels[h.servicio] ?? h.servicio }}<div class="muted">{{ h.abiertoAhora ? 'Abierto ahora' : 'Cerrado ahora' }}</div></td>
+                  <td><input type="time" [(ngModel)]="hoursForm[h.servicio].open" [disabled]="!canEdit() || !hoursForm[h.servicio].active" [attr.aria-label]="'Apertura de ' + h.servicio" /></td>
+                  <td><input type="time" [(ngModel)]="hoursForm[h.servicio].close" [disabled]="!canEdit() || !hoursForm[h.servicio].active" [attr.aria-label]="'Cierre de ' + h.servicio" /></td>
+                  <td><label class="check"><input type="checkbox" [(ngModel)]="hoursForm[h.servicio].active" [disabled]="!canEdit()" /> Sí</label></td>
+                  <td>@if (canEdit()) {<button type="button" class="link" (click)="saveHours(h)" [disabled]="form.busy()">Guardar</button>}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="section">
+        <h2>Tiempos de cocina</h2>
+        <ng-container *ngTemplateOutlet="paramTable; context: { $implicit: kitchenParams() }" />
+      </section>
+      @if (canMenu()) {
+        <section class="section">
+          <h2>Área de preparación de cada categoría</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Categoría</th><th class="num">Productos</th><th>La prepara</th></tr></thead>
+              <tbody>
+                @for (a of areas(); track a.idCategoria) {
+                  <tr [class.inactive]="!a.activa">
+                    <td>{{ a.nombre }}</td>
+                    <td class="num">{{ a.productos }}</td>
+                    <td>
+                      <select [ngModel]="a.area" (ngModelChange)="setArea(a, $event)" [disabled]="!canEditAreas() || form.busy()" [attr.aria-label]="'Área de ' + a.nombre">
+                        <option value="COCINA">Cocina</option>
+                        <option value="BAR">Bar</option>
+                      </select>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+      <section class="section">
+        <h2>Correos automáticos</h2>
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              @for (e of emails(); track e.tipo) {
+                <tr>
+                  <td>{{ e.descripcion }}</td>
+                  <td><label class="check"><input type="checkbox" [checked]="e.activa" (change)="toggleEmail(e)" [disabled]="!canEdit() || form.busy()" /> Se envía</label></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="section">
+        <h2>Seguridad, planilla y otros parámetros</h2>
+        <ng-container *ngTemplateOutlet="paramTable; context: { $implicit: otherParams() }" />
+      </section>
+    }
+  }
+</div>
+
+@if (pendingParameter(); as p) {
+  <app-dialog title="Cambio que requiere aprobación" width="480px" [busy]="form.busy()" (closed)="pendingParameter.set(null)">
+    <form (ngSubmit)="saveParameter(p, reason.trim() || null)">
+      <p><strong>{{ p.descripcion }}</strong>: {{ p.valor }} → {{ drafts()[p.clave] }}</p>
+      <p class="muted">Es un parámetro sensible: el cambio quedará pendiente hasta que el Jefe General lo apruebe.</p>
+      <label>Motivo <textarea name="reason" [(ngModel)]="reason" maxlength="500" [disabled]="form.busy()"></textarea></label>
+      @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+      <div class="actions">
+        <button type="button" (click)="pendingParameter.set(null)" [disabled]="form.busy()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="form.busy()">Enviar al Jefe General</button>
+      </div>
+    </form>
+  </app-dialog>
+}
+
+@if (editingSeason(); as s) {
+  <app-dialog [title]="s === 'new' ? 'Nueva temporada' : 'Editar temporada'" width="520px" [busy]="form.busy()" (closed)="editingSeason.set(null)">
+    <form (ngSubmit)="saveSeason()">
+      <fieldset class="grid" [disabled]="form.busy()">
+        <label class="span">Nombre <input name="name" [(ngModel)]="season.nombre" maxlength="60" required /></label>
+        <label>Tipo
+          <select name="type" [(ngModel)]="season.tipo"><option value="ALTA">Alta</option><option value="BAJA">Baja</option></select>
+        </label>
+        <label>Ajuste (%) <input type="number" name="pct" [(ngModel)]="season.porcentajeAjuste" step="0.01" /></label>
+        <label>Desde <input type="date" name="from" [(ngModel)]="season.fechaInicio" required /></label>
+        <label>Hasta <input type="date" name="to" [(ngModel)]="season.fechaFin" [min]="season.fechaInicio" required /></label>
+      </fieldset>
+      <p class="muted">Un ajuste negativo baja el precio por noche (temporada baja).</p>
+      @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+      <div class="actions">
+        <button type="button" (click)="editingSeason.set(null)" [disabled]="form.busy()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="form.busy()">Guardar</button>
+      </div>
+    </form>
+  </app-dialog>
+}
+
+@if (editingPromotion(); as p) {
+  <app-dialog [title]="p === 'new' ? 'Nueva promoción' : 'Editar promoción'" width="600px" [busy]="form.busy()" (closed)="editingPromotion.set(null)">
+    <form (ngSubmit)="savePromotion()">
+      <fieldset class="grid" [disabled]="form.busy()">
+        <label class="span">Nombre <input name="name" [(ngModel)]="promotion.nombre" maxlength="80" required /></label>
+        <label>Código <input name="code" [(ngModel)]="promotion.codigo" maxlength="30" placeholder="Opcional" /></label>
+        <label>Tipo
+          <select name="type" [(ngModel)]="promotion.tipo"><option value="PORCENTAJE">Porcentaje</option><option value="MONTO">Monto fijo</option></select>
+        </label>
+        <label>Valor <input type="number" name="value" [(ngModel)]="promotion.valor" min="0.01" step="0.01" required /></label>
+        <label>Aplica a
+          <select name="applies" [(ngModel)]="promotion.aplicaA">
+            <option value="HOSPEDAJE">Hospedaje</option>
+            <option value="SERVICIO_HABITACION">Servicio a la habitación</option>
+            <option value="TODO">Todo</option>
+          </select>
+        </label>
+        <label>Desde <input type="date" name="from" [(ngModel)]="promotion.fechaInicio" /></label>
+        <label>Hasta <input type="date" name="to" [(ngModel)]="promotion.fechaFin" /></label>
+        <label>Mínimo de noches <input type="number" name="nights" [(ngModel)]="promotion.minNoches" min="1" max="60" /></label>
+        <label>Usos máximos <input type="number" name="uses" [(ngModel)]="promotion.usosMaximos" min="1" /></label>
+        @if (seasons().length) {
+          <label>Temporada
+            <select name="season" [(ngModel)]="promotion.idTemporada">
+              <option [ngValue]="null">Cualquiera</option>
+              @for (s of seasons(); track s.idTemporada) {<option [ngValue]="s.idTemporada">{{ s.nombre }}</option>}
+            </select>
+          </label>
+        }
+      </fieldset>
+      <p class="muted">Si ya se usó en alguna reservación no se pueden cambiar sus condiciones: desactívala y crea otra.</p>
+      @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+      <div class="actions">
+        <button type="button" (click)="editingPromotion.set(null)" [disabled]="form.busy()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="form.busy()">Guardar</button>
+      </div>
+    </form>
+  </app-dialog>
+}

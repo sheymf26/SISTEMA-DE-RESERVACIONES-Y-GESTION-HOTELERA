@@ -1,0 +1,233 @@
+<div class="heading">
+  <h1>Mantenimiento</h1>
+  <div class="head-actions">
+    @if (canReport()) {
+      <button class="primary" type="button" (click)="startReport()">+ Reportar daño</button>
+    }
+    <button type="button" (click)="load()" [disabled]="list.busy()">Actualizar</button>
+  </div>
+</div>
+<p class="intro">Daños reportados en habitaciones o áreas comunes. Una habitación fuera de servicio no se ofrece para reservar hasta que se autorice de nuevo.</p>
+
+@if (panel(); as p) {
+  <div class="kpis">
+    <div class="kpi"><strong>{{ p.pendientes }}</strong><span>Pendientes{{ p.urgentes ? ' · ' + p.urgentes + ' urgentes' : '' }}</span></div>
+    <div class="kpi"><strong>{{ p.enProceso }}</strong><span>En proceso</span></div>
+    <div class="kpi"><strong>{{ p.finalizadas30Dias }}</strong><span>Finalizadas (30 días)</span></div>
+    <div class="kpi"><strong>{{ p.habitacionesFueraServicio }}</strong><span>Habitaciones fuera de servicio</span></div>
+  </div>
+}
+
+<form class="toolbar" (ngSubmit)="load(1)">
+  <label>Estado
+    <select name="state" [(ngModel)]="state" (ngModelChange)="load(1)">
+      <option value="PENDIENTE,EN_PROCESO">Abiertas</option>
+      <option value="PENDIENTE">Pendientes</option>
+      <option value="EN_PROCESO">En proceso</option>
+      <option value="FINALIZADA">Finalizadas</option>
+      <option value="CANCELADA">Canceladas</option>
+      <option value="">Todas</option>
+    </select>
+  </label>
+  <label>Prioridad
+    <select name="priority" [(ngModel)]="priority" (ngModelChange)="load(1)">
+      <option value="">Todas</option>
+      @for (p of priorities; track p) {<option [value]="p">{{ humanize(p) }}</option>}
+    </select>
+  </label>
+  <label class="check"><input type="checkbox" name="mine" [(ngModel)]="mine" (ngModelChange)="load(1)" /> Solo asignadas a mí</label>
+</form>
+
+@if (list.error()) {
+  <div class="message error" role="alert">
+    <p>{{ list.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+@if (list.notice()) {
+  <p class="message" role="status">{{ list.notice() }}</p>
+}
+
+<div class="table-wrap" [attr.aria-busy]="list.busy()">
+  <table>
+    <thead><tr><th>Solicitud</th><th>Ubicación</th><th>Problema</th><th>Prioridad</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+      @for (r of requests(); track r.idSolicitud) {
+        <tr>
+          <td><strong>{{ r.codigoSolicitud }}</strong><div class="muted">{{ r.fechaReporte | date: 'dd/MM/yyyy HH:mm' }}</div></td>
+          <td>{{ r.habitacion ?? r.ubicacion }}@if (r.fueraDeServicio) {<div class="muted">Fuera de servicio</div>}</td>
+          <td class="problem">{{ r.descripcion }}@if (r.tecnico) {<div class="muted">Técnico: {{ r.tecnico }}</div>}</td>
+          <td><span class="badge" [class]="tone(r.prioridad)">{{ humanize(r.prioridad) }}</span></td>
+          <td><span class="badge" [class]="tone(r.estado)">{{ humanize(r.estado) }}</span></td>
+          <td><button type="button" class="link" (click)="open(r)">Ver detalle</button></td>
+        </tr>
+      } @empty {
+        @if (!list.busy() && !list.error()) {
+          <tr><td colspan="6" class="muted">No hay solicitudes con ese filtro.</td></tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>
+<app-pager [page]="page()" [total]="total()" [size]="pageSize" noun="solicitudes" [busy]="list.busy()" (pageChange)="load($event)" />
+
+@if (detail(); as d) {
+  <app-dialog [title]="'Solicitud ' + d.solicitud.codigoSolicitud" width="720px" [busy]="form.busy()" (closed)="closeDetail()">
+    <dl class="facts">
+      <dt>Ubicación</dt><dd>{{ d.solicitud.habitacion ?? d.solicitud.ubicacion }}
+        @if (d.solicitud.estadoHabitacion) {<span class="badge" [class]="tone(d.solicitud.estadoHabitacion)">{{ humanize(d.solicitud.estadoHabitacion) }}</span>}</dd>
+      <dt>Problema</dt><dd>{{ d.solicitud.descripcion }}</dd>
+      <dt>Prioridad</dt><dd><span class="badge" [class]="tone(d.solicitud.prioridad)">{{ humanize(d.solicitud.prioridad) }}</span></dd>
+      <dt>Estado</dt><dd><span class="badge" [class]="tone(d.solicitud.estado)">{{ humanize(d.solicitud.estado) }}</span></dd>
+      <dt>Reportó</dt><dd>{{ d.solicitud.reportadoPor }} · {{ d.solicitud.fechaReporte | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      <dt>Técnico</dt><dd>{{ d.solicitud.tecnico ?? 'Sin asignar' }}</dd>
+      @if (d.solicitud.fechaInicio) {<dt>Inicio</dt><dd>{{ d.solicitud.fechaInicio | date: 'dd/MM/yyyy HH:mm' }}</dd>}
+      @if (d.solicitud.fechaFin) {<dt>Fin</dt><dd>{{ d.solicitud.fechaFin | date: 'dd/MM/yyyy HH:mm' }}</dd>}
+      @if (d.solicitud.resultadoFinal) {<dt>Resultado</dt><dd>{{ d.solicitud.resultadoFinal }}</dd>}
+      @if (d.solicitud.codigoSolicitudOrigen) {<dt>Surgió de</dt><dd>{{ d.solicitud.codigoSolicitudOrigen }}</dd>}
+    </dl>
+
+    <h3>Bitácora</h3>
+    <ul class="log">
+      @for (n of d.observaciones; track n.idNota) {
+        <li>{{ n.texto }}<span class="muted">{{ n.usuario }} · {{ n.fecha | date: 'dd/MM/yyyy HH:mm' }}</span></li>
+      } @empty {
+        <li class="muted">Sin observaciones.</li>
+      }
+    </ul>
+
+    @if (step() === null) {
+      <div class="actions">
+        @if (d.solicitud.estado === 'PENDIENTE' || d.solicitud.estado === 'EN_PROCESO') {
+          @if (canWork()) {
+            @if (d.solicitud.estado === 'PENDIENTE') {
+              <button class="primary" type="button" (click)="start()" [disabled]="form.busy()">Iniciar</button>
+            }
+            <button type="button" (click)="show('note')">Registrar observación</button>
+            <button type="button" (click)="show('assign')">Asignar técnico</button>
+            @if (d.solicitud.estado === 'EN_PROCESO') {
+              <button class="primary" type="button" (click)="show('finish')">Finalizar</button>
+            }
+          }
+          @if (canReport()) {
+            <button type="button" (click)="show('extra')">Problema adicional</button>
+          }
+          @if (canAdmin()) {
+            <button class="danger" type="button" (click)="show('cancel')">Cancelar solicitud</button>
+          }
+        }
+        @if (canAuthorize()) {
+          <button class="primary" type="button" (click)="authorize()" [disabled]="form.busy()">Autorizar habitación</button>
+        }
+        @if (canBlock() && d.solicitud.idHabitacion) {
+          <button type="button" (click)="show('blocks')">Bloqueos por fechas</button>
+        }
+      </div>
+    } @else {
+      <form class="step" (ngSubmit)="submitStep()">
+        @switch (step()) {
+          @case ('assign') {
+            <label>Técnico
+              <select name="tech" [(ngModel)]="technician" [disabled]="form.busy()">
+                <option [ngValue]="null" disabled>Elige el técnico</option>
+                @for (t of technicians(); track t.idEmpleado) {
+                  <option [ngValue]="t.idEmpleado">{{ t.nombre }} · {{ t.solicitudesAbiertas }} abiertas</option>
+                }
+              </select>
+            </label>
+          }
+          @case ('extra') {
+            <fieldset class="grid" [disabled]="form.busy()">
+              <label class="span">Problema adicional <textarea name="text" [(ngModel)]="text" maxlength="500"></textarea></label>
+              <label>Prioridad
+                <select name="priority" [(ngModel)]="priorityNew">
+                  @for (p of priorities; track p) {<option [value]="p">{{ humanize(p) }}</option>}
+                </select>
+              </label>
+              @if (d.solicitud.idHabitacion) {
+                <label class="check"><input type="checkbox" name="out" [(ngModel)]="outOfService" /> Dejar fuera de servicio</label>
+              }
+            </fieldset>
+          }
+          @case ('blocks') {
+            <table>
+              <thead><tr><th>Fechas</th><th>Motivo</th><th>Estado</th><th></th></tr></thead>
+              <tbody>
+                @for (b of blocks(); track b.idBloqueo) {
+                  <tr>
+                    <td>{{ b.fechaDesde | date: 'dd/MM/yyyy' }} → {{ b.fechaHasta | date: 'dd/MM/yyyy' }}</td>
+                    <td>{{ b.motivo }}<div class="muted">{{ b.creadoPor }}</div></td>
+                    <td><span class="badge" [class.ok]="b.activo" [class.bad]="!b.activo">{{ b.activo ? 'Vigente' : 'Anulado' }}</span></td>
+                    <td>@if (b.activo) {<button type="button" class="link danger" (click)="cancelBlock(b)" [disabled]="form.busy()">Anular</button>}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4" class="muted">Sin bloqueos registrados.</td></tr>
+                }
+              </tbody>
+            </table>
+            <fieldset class="grid" [disabled]="form.busy()">
+              <label>Desde <input type="date" name="from" [(ngModel)]="blockFrom" /></label>
+              <label>Hasta <input type="date" name="to" [(ngModel)]="blockTo" [min]="blockFrom" /></label>
+              <label class="span">Motivo <input name="text" [(ngModel)]="text" maxlength="200" /></label>
+            </fieldset>
+          }
+          @default {
+            <label>{{ step() === 'finish' ? 'Trabajo realizado' : step() === 'cancel' ? 'Motivo de la cancelación' : 'Observación' }}
+              <textarea name="text" [(ngModel)]="text" maxlength="500" [disabled]="form.busy()"></textarea>
+            </label>
+          }
+        }
+        <div class="actions">
+          <button type="button" (click)="step.set(null)" [disabled]="form.busy()">Volver</button>
+          @if (step() === 'blocks') {
+            <button class="primary" type="button" (click)="addBlock()" [disabled]="form.busy()">Bloquear fechas</button>
+          } @else {
+            <button class="primary" type="submit" [disabled]="form.busy()">Guardar</button>
+          }
+        </div>
+      </form>
+    }
+    @if (form.notice()) {<p class="message" role="status">{{ form.notice() }}</p>}
+    @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+  </app-dialog>
+}
+
+@if (reporting()) {
+  <app-dialog title="Reportar daño" width="560px" [busy]="form.busy()" (closed)="reporting.set(false)">
+    <form (ngSubmit)="report()">
+      <fieldset class="grid" [disabled]="form.busy()">
+        <label>Habitación
+          <select name="room" [(ngModel)]="room">
+            <option [ngValue]="null">Área común (escribir ubicación)</option>
+            @for (r of rooms(); track r.id) {<option [ngValue]="r.id">{{ r.code }}</option>}
+          </select>
+        </label>
+        @if (!room) {
+          <label>Ubicación <input name="place" [(ngModel)]="place" maxlength="100" placeholder="Piscina, lobby..." /></label>
+        }
+        <label class="span">Descripción <textarea name="text" [(ngModel)]="text" maxlength="500" required></textarea></label>
+        <label>Prioridad
+          <select name="priority" [(ngModel)]="priorityNew">
+            @for (p of priorities; track p) {<option [value]="p">{{ humanize(p) }}</option>}
+          </select>
+        </label>
+        @if (canWork()) {
+          <label>Técnico
+            <select name="tech" [(ngModel)]="technician">
+              <option [ngValue]="null">Sin asignar</option>
+              @for (t of technicians(); track t.idEmpleado) {<option [ngValue]="t.idEmpleado">{{ t.nombre }}</option>}
+            </select>
+          </label>
+        }
+        @if (room) {
+          <label class="check span"><input type="checkbox" name="out" [(ngModel)]="outOfService" /> Dejar la habitación fuera de servicio</label>
+        }
+      </fieldset>
+      @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+      <div class="actions">
+        <button type="button" (click)="reporting.set(false)" [disabled]="form.busy()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="form.busy()">Reportar</button>
+      </div>
+    </form>
+  </app-dialog>
+}

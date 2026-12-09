@@ -129,6 +129,12 @@
           <label>Existencias <input type="number" name="stock" [(ngModel)]="product.stock" min="0" /></label>
         }
         <label class="check"><input type="checkbox" name="available" [(ngModel)]="product.disponible" /> Disponible</label>
+        @if (priceChanged()) {
+          <label class="span">Motivo del cambio de precio
+            <textarea name="priceReason" [(ngModel)]="priceReason" maxlength="500"
+              placeholder="Opcional; si el precio cambia más del 15 % lo verá el Jefe General"></textarea>
+          </label>
+        }
       </fieldset>
       @if (form.error()) {
         <p role="alert">{{ form.error() }}</p>

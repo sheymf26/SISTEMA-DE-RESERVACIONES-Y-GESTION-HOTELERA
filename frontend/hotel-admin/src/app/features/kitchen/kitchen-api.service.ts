@@ -29,7 +29,8 @@ export interface MenuProduct {
   codigoCabys: string | null;
   disponible: boolean;
 }
-export type ProductData = Omit<MenuProduct, 'idProducto' | 'categoria'>;
+// motivoCambio: lo ve el Jefe General si el precio cambia más del 15 %
+export type ProductData = Omit<MenuProduct, 'idProducto' | 'categoria'> & { motivoCambio?: string | null };
 
 export interface OrderTracking {
   idPedido: number;

@@ -1,0 +1,152 @@
+<div class="heading">
+  <h1>Aprobaciones</h1>
+  <div class="head-actions">
+    @if (canRequest()) {
+      <button type="button" (click)="startRequest()">+ Registrar excepción</button>
+    }
+    <button type="button" (click)="load()" [disabled]="list.busy()">Actualizar</button>
+  </div>
+</div>
+<p class="intro">
+  @if (canReview()) {
+    Cambios que superan los límites (tarifas, precios o salarios de más del 15 %, parámetros sensibles, descuentos,
+    cancelaciones y devoluciones excepcionales). Solo el Jefe General los aprueba o rechaza.
+  } @else {
+    Solicitudes que hiciste y esperan la decisión del Jefe General. Puedes retirarlas mientras sigan pendientes.
+  }
+</p>
+
+@if (panel(); as p) {
+  <div class="kpis">
+    <div class="kpi"><strong>{{ p.pendientes }}</strong><span>Pendientes</span></div>
+    <div class="kpi"><strong>{{ p.aprobadas }}</strong><span>Aprobadas</span></div>
+    <div class="kpi"><strong>{{ p.rechazadas }}</strong><span>Rechazadas</span></div>
+    <div class="kpi"><strong>{{ p.resueltasHoy }}</strong><span>Resueltas hoy</span></div>
+  </div>
+}
+
+@if (canReview()) {
+  <div class="tabs">
+    <button type="button" [class.active]="view() === 'pending'" (click)="setView('pending')">Pendientes</button>
+    <button type="button" [class.active]="view() === 'history'" (click)="setView('history')">Historial</button>
+    <button type="button" [class.active]="view() === 'mine'" (click)="setView('mine')">Mis solicitudes</button>
+  </div>
+}
+
+<form class="toolbar" (ngSubmit)="load(1)">
+  @if (view() !== 'pending') {
+    <label>Estado
+      <select name="state" [(ngModel)]="state" (ngModelChange)="load(1)">
+        <option value="">Todos</option>
+        <option value="PENDIENTE">Pendientes</option>
+        <option value="APROBADA">Aprobadas</option>
+        <option value="RECHAZADA">Rechazadas</option>
+        <option value="CANCELADA">Retiradas</option>
+      </select>
+    </label>
+  }
+  <label>Tipo
+    <select name="type" [(ngModel)]="type" (ngModelChange)="load(1)">
+      <option value="">Todos</option>
+      @for (t of typeCodes; track t) {<option [value]="t">{{ types[t] }}</option>}
+    </select>
+  </label>
+</form>
+
+@if (list.error()) {
+  <div class="message error" role="alert">
+    <p>{{ list.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+@if (list.notice()) {
+  <p class="message" role="status">{{ list.notice() }}</p>
+}
+
+<div class="table-wrap" [attr.aria-busy]="list.busy()">
+  <table>
+    <thead><tr><th>Solicitud</th><th>Empleado</th><th>Tipo</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+      @for (r of requests(); track r.idSolicitud) {
+        <tr>
+          <td><strong>{{ r.codigoSolicitud }}</strong><div class="muted summary">{{ r.resumen }}</div></td>
+          <td>{{ r.solicitante }}</td>
+          <td>{{ types[r.tipo] ?? humanize(r.tipo) }}</td>
+          <td>{{ r.fechaSolicitud | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td><span class="badge" [class]="tone(r.estado)">{{ r.estado === 'CANCELADA' ? 'Retirada' : humanize(r.estado) }}</span></td>
+          <td><button type="button" class="link" (click)="open(r)">{{ r.estado === 'PENDIENTE' && canResolve() ? 'Revisar' : 'Ver' }}</button></td>
+        </tr>
+      } @empty {
+        @if (!list.busy() && !list.error()) {
+          <tr><td colspan="6" class="muted">{{ view() === 'pending' ? 'No hay solicitudes pendientes.' : 'No hay solicitudes con ese filtro.' }}</td></tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>
+<app-pager [page]="page()" [total]="total()" [size]="pageSize" noun="solicitudes" [busy]="list.busy()" (pageChange)="load($event)" />
+
+@if (selected(); as s) {
+  <app-dialog [title]="'Solicitud ' + s.codigoSolicitud" width="640px" [busy]="form.busy()" (closed)="closeDetail()">
+    <p class="lead">{{ s.resumen }}</p>
+    <dl class="facts">
+      <dt>Tipo</dt><dd>{{ types[s.tipo] ?? humanize(s.tipo) }}</dd>
+      @if (s.referencia) {<dt>Referencia</dt><dd>{{ s.referencia }}</dd>}
+      <dt>Solicitó</dt><dd>{{ s.solicitante }} · {{ s.fechaSolicitud | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      <dt>Motivo</dt><dd>{{ s.motivo }}</dd>
+      @for (f of facts(s); track f.label) {<dt>{{ f.label }}</dt><dd>{{ f.value }}</dd>}
+      <dt>Estado</dt><dd><span class="badge" [class]="tone(s.estado)">{{ s.estado === 'CANCELADA' ? 'Retirada' : humanize(s.estado) }}</span></dd>
+      @if (s.fechaResolucion) {
+        <dt>{{ s.estado === 'CANCELADA' ? 'Retiró' : 'Resolvió' }}</dt><dd>{{ s.resolutor }} · {{ s.fechaResolucion | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        @if (s.motivoResolucion) {<dt>Motivo de la decisión</dt><dd>{{ s.motivoResolucion }}</dd>}
+      }
+      @if (s.resultadoEjecucion) {<dt>Resultado</dt><dd>{{ s.resultadoEjecucion }}</dd>}
+    </dl>
+
+    @if (s.estado === 'PENDIENTE') {
+      @if (decision(); as d) {
+        <form (ngSubmit)="confirm()">
+          <label>{{ d === 'withdraw' ? 'Motivo (opcional)' : 'Motivo de la decisión' }}
+            <textarea name="reason" [(ngModel)]="reason" maxlength="500" [disabled]="form.busy()"></textarea>
+          </label>
+          @if (d === 'approve') {<p class="muted">Al aprobar, la operación se aplica en el acto y no se puede repetir.</p>}
+          <div class="actions">
+            <button type="button" (click)="decision.set(null)" [disabled]="form.busy()">Volver</button>
+            <button type="submit" [class.primary]="d === 'approve'" [class.danger]="d !== 'approve'" [disabled]="form.busy()">
+              {{ d === 'approve' ? 'Aprobar' : d === 'reject' ? 'Rechazar' : 'Retirar solicitud' }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="actions">
+          @if (isMine(s)) {
+            <button class="danger" type="button" (click)="decide('withdraw')">Retirar</button>
+          }
+          @if (canResolve()) {
+            <button class="danger" type="button" (click)="decide('reject')">Rechazar</button>
+            <button class="primary" type="button" (click)="decide('approve')">Aprobar</button>
+          }
+        </div>
+      }
+    }
+    @if (form.notice()) {<p class="message" role="status">{{ form.notice() }}</p>}
+    @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+  </app-dialog>
+}
+
+@if (requesting()) {
+  <app-dialog title="Registrar excepción administrativa" width="520px" [busy]="form.busy()" (closed)="requesting.set(false)">
+    <form (ngSubmit)="submitRequest()">
+      <fieldset class="grid" [disabled]="form.busy()">
+        <label class="span">Excepción <input name="summary" [(ngModel)]="summary" maxlength="300" placeholder="Qué se autoriza" /></label>
+        <label class="span">Motivo <textarea name="reason" [(ngModel)]="reason" maxlength="500"></textarea></label>
+      </fieldset>
+      <p class="muted">Solo se registra la decisión: no cambia datos del sistema.</p>
+      @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+      <div class="actions">
+        <button type="button" (click)="requesting.set(false)" [disabled]="form.busy()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="form.busy()">Registrar</button>
+      </div>
+    </form>
+  </app-dialog>
+}

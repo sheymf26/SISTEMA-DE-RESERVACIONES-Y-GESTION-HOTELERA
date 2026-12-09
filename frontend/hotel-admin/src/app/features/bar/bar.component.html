@@ -1,0 +1,166 @@
+<div class="heading">
+  <h1>Coctelería</h1>
+  <div class="head-actions">
+    @if (canOrder()) {
+      <button class="primary" type="button" (click)="startOrder()">+ Nuevo pedido de bebidas</button>
+    }
+    @if (canPrepare()) {
+      <button type="button" (click)="openStock()">Reportar agotado</button>
+    }
+    <button type="button" (click)="load()" [disabled]="list.busy()">Actualizar</button>
+  </div>
+</div>
+<p class="intro">
+  Bebidas para la mesa del restaurante, la habitación o la piscina, siempre a la cuenta de un huésped en estadía.
+  @if (updated(); as u) {<span>Actualizado a las {{ u | date: 'HH:mm:ss' }}; se actualiza solo cada 20 segundos.</span>}
+</p>
+
+@if (panel(); as p) {
+  <div class="kpis">
+    <div class="kpi"><strong>{{ p.pendientes }}</strong><span>Pendientes</span></div>
+    <div class="kpi"><strong>{{ p.enPreparacion }}</strong><span>En preparación</span></div>
+    <div class="kpi"><strong>{{ p.listos }}</strong><span>Listos para llevar</span></div>
+    <div class="kpi"><strong>{{ p.entregadosHoy }}</strong><span>Entregados hoy</span></div>
+  </div>
+}
+
+<div class="tabs">
+  <button type="button" [class.active]="view() === 'current'" (click)="setView('current')">En curso</button>
+  <button type="button" [class.active]="view() === 'delivered'" (click)="setView('delivered')">Entregados hoy</button>
+</div>
+
+@if (list.error()) {
+  <div class="message error" role="alert">
+    <p>{{ list.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+@if (list.notice()) {
+  <p class="message" role="status">{{ list.notice() }}</p>
+}
+
+<div class="table-wrap" [attr.aria-busy]="list.busy()">
+  <table>
+    <thead><tr><th>Pedido</th><th>Mesa / Habitación</th><th>Bebida</th><th class="num">Cantidad</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+      @for (l of lines(); track l.idPedidoDetalle) {
+        <tr>
+          <td><strong>#{{ l.idPedido }}</strong><div class="muted">{{ l.fechaPedido | date: 'HH:mm' }}</div></td>
+          <td>{{ where(l) }}@if (l.destino !== 'HABITACION') {<div class="muted">Cuenta de {{ l.habitacion }}</div>}</td>
+          <td>{{ l.producto }}@if (l.notas) {<div class="muted">{{ l.notas }}</div>}</td>
+          <td class="num">{{ l.cantidad }}</td>
+          <td>
+            <span class="badge" [class]="tone(l.estadoLinea)">{{ humanize(l.estadoLinea) }}</span>
+            @if (l.bartender) {<div class="muted">{{ l.bartender }}</div>}
+          </td>
+          <td class="row-actions">
+            @if (canPrepare()) {
+              @if (l.estadoLinea === 'PENDIENTE') {
+                <button type="button" class="link" (click)="start(l)" [disabled]="list.busy()">Iniciar preparación</button>
+              } @else if (l.estadoLinea === 'EN_PREPARACION') {
+                <button type="button" class="link" (click)="ready(l)" [disabled]="list.busy()">Marcar listo</button>
+              }
+            }
+          </td>
+        </tr>
+      } @empty {
+        @if (!list.busy() && !list.error()) {
+          <tr><td colspan="6" class="muted">{{ view() === 'current' ? 'No hay bebidas en curso.' : 'Todavía no se ha entregado nada hoy.' }}</td></tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (ordering()) {
+  <app-dialog title="Nuevo pedido de bebidas" width="680px" [busy]="form.busy()" (closed)="ordering.set(false)">
+    <form (ngSubmit)="submitOrder()">
+      <fieldset class="grid" [disabled]="form.busy()">
+        <div class="span search">
+          <label>Huésped en estadía
+            <input name="search" [(ngModel)]="search" placeholder="Habitación, código o nombre"
+              (keydown.enter)="$event.preventDefault(); findStays()" />
+          </label>
+          <button type="button" (click)="findStays()">Buscar</button>
+        </div>
+        @if (stays().length) {
+          <div class="span picks" role="radiogroup" aria-label="Estadías activas">
+            @for (s of stays(); track s.idReservaHabitacion) {
+              <label class="pick">
+                <input type="radio" name="stay" [value]="s" [(ngModel)]="stay" />
+                <span><strong>{{ s.habitacion }}</strong> · {{ s.huesped }}
+                  <span class="muted">{{ s.codigoReserva }} · sale el {{ s.fechaSalida | date: 'dd/MM' }}</span></span>
+              </label>
+            }
+          </div>
+        }
+        <label>Destino
+          <select name="destination" [(ngModel)]="destination">
+            @for (d of destinations; track d.value) {<option [value]="d.value">{{ d.label }}</option>}
+          </select>
+        </label>
+        @if (destination !== 'HABITACION') {
+          <label>{{ destination === 'RESTAURANTE' ? 'Mesa' : 'Lugar' }}
+            <input name="place" [(ngModel)]="place" maxlength="30" [placeholder]="destination === 'RESTAURANTE' ? 'Mesa 4' : 'Camastro 12'" />
+          </label>
+        }
+        <div class="span add-item">
+          <label>Bebida
+            <select name="product" [(ngModel)]="product">
+              <option [ngValue]="null" disabled>Elige una bebida</option>
+              @for (p of products(); track p.idProducto) {<option [ngValue]="p.idProducto">{{ p.nombre }} · {{ p.precio | crc }}</option>}
+            </select>
+          </label>
+          <label class="qty">Cantidad <input type="number" name="qty" [(ngModel)]="quantity" min="1" max="50" /></label>
+          <button type="button" (click)="addItem()" [disabled]="!product">Agregar</button>
+        </div>
+        @if (cart().length) {
+          <table class="span">
+            <tbody>
+              @for (i of cart(); track i.product.idProducto) {
+                <tr>
+                  <td>{{ i.cantidad }} × {{ i.product.nombre }}</td>
+                  <td class="num">{{ i.product.precio * i.cantidad | crc }}</td>
+                  <td><button type="button" class="link danger" (click)="removeItem(i.product.idProducto)">Quitar</button></td>
+                </tr>
+              }
+              <tr><td><strong>Subtotal</strong></td><td class="num"><strong>{{ cartTotal() | crc }}</strong></td><td></td></tr>
+            </tbody>
+          </table>
+        }
+        <label class="span">Notas para el bar <input name="notes" [(ngModel)]="notes" maxlength="300" placeholder="Sin hielo, poco dulce..." /></label>
+      </fieldset>
+      <p class="muted">El cargo por servicio y el IVA se suman al facturar la estadía.</p>
+      @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+      <div class="actions">
+        <button type="button" (click)="ordering.set(false)" [disabled]="form.busy()">Cancelar</button>
+        <button class="primary" type="submit" [disabled]="form.busy() || !cart().length">Enviar al bar</button>
+      </div>
+    </form>
+  </app-dialog>
+}
+
+@if (stock()) {
+  <app-dialog title="Reportar bebida agotada" width="560px" [busy]="form.busy()" (closed)="stock.set(false)">
+    <p class="muted">La bebida deja de ofrecerse en el menú. No cambia su precio ni sus existencias.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Bebida</th><th>Categoría</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          @for (p of products(); track p.idProducto) {
+            <tr>
+              <td>{{ p.nombre }}</td>
+              <td>{{ p.categoria }}</td>
+              <td><span class="badge" [class.ok]="p.disponible" [class.bad]="!p.disponible">{{ p.disponible ? 'Disponible' : 'Agotada' }}</span></td>
+              <td>@if (p.disponible) {<button type="button" class="link danger" (click)="soldOut(p)" [disabled]="form.busy()">Agotada</button>}</td>
+            </tr>
+          } @empty {
+            @if (!form.busy()) {<tr><td colspan="4" class="muted">No hay bebidas del bar.</td></tr>}
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (form.notice()) {<p class="message" role="status">{{ form.notice() }}</p>}
+    @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+  </app-dialog>
+}

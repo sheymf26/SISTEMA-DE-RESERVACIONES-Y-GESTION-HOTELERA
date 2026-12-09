@@ -1,0 +1,12 @@
+@use '../../shared/styles/module';
+
+.summary {
+  max-width: 380px;
+}
+.lead {
+  margin: 0 0 16px;
+  color: var(--green);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.5;
+}

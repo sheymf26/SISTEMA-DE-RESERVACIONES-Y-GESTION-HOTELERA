@@ -32,7 +32,8 @@ import {
   ReservationLine,
   isoDate,
 } from '../models/reservation-api';
-import { ReservationsApiService } from '../reservations-api.service';
+import { announceApproval } from '../../../shared/approval/approval';
+import { ExceptionResult, ReservationsApiService } from '../reservations-api.service';
 
 // Panel de acción abierto dentro del detalle (solo uno a la vez)
 type Action =
@@ -42,7 +43,10 @@ type Action =
   | { kind: 'void'; payment: Payment }
   | { kind: 'occupancy'; line: ReservationLine }
   | { kind: 'change'; line: ReservationLine; rooms: AvailableRoom[] }
-  | { kind: 'guest'; line: ReservationLine; guest: Guest | null };
+  | { kind: 'guest'; line: ReservationLine; guest: Guest | null }
+  | { kind: 'xdiscount' }
+  | { kind: 'xcancel' }
+  | { kind: 'xrefund' };
 
 @Component({
   selector: 'app-reservation-detail',
@@ -84,6 +88,14 @@ export class ReservationDetailComponent implements OnInit {
   children = 0;
   newRoom: number | null = null;
   guest: GuestData = this.emptyGuest();
+  // Excepciones (Jefe General)
+  readonly refundMethods = ['SINPE', 'TRANSFERENCIA', 'TARJETA', 'EFECTIVO'];
+  xType = 'PORCENTAJE';
+  xValue = 0;
+  xAppliesTo = 'HOSPEDAJE';
+  xPenalty = 0;
+  xAmount = 0;
+  xMethod = 'TRANSFERENCIA';
 
   readonly editable = computed(() =>
     ['PENDIENTE', 'CONFIRMADA', 'CHECKIN'].includes(this.reservation()?.estado ?? ''),
@@ -146,6 +158,18 @@ export class ReservationDetailComponent implements OnInit {
       this.refundMethod = 'TRANSFERENCIA';
       this.open({ kind: 'cancel', quote });
     }, false);
+  }
+
+  // Descuento a la medida, cancelación con menos penalización o devolución mayor al saldo a favor
+  openException(kind: 'xdiscount' | 'xcancel' | 'xrefund'): void {
+    this.reason = '';
+    this.xType = 'PORCENTAJE';
+    this.xValue = 0;
+    this.xAppliesTo = 'HOSPEDAJE';
+    this.xPenalty = 0;
+    this.xAmount = 0;
+    this.xMethod = 'TRANSFERENCIA';
+    this.open({ kind });
   }
 
   openVoid(payment: Payment): void {
@@ -235,6 +259,28 @@ export class ReservationDetailComponent implements OnInit {
           await this.afterChange('Reservación cancelada.');
         });
         return;
+      case 'xdiscount':
+        if (!(this.xValue > 0) || (this.xType === 'PORCENTAJE' && this.xValue > 100))
+          return this.error.set('Indica un valor válido (porcentaje hasta 100).');
+        if (!this.reason.trim()) return this.error.set('Indica el motivo.');
+        return this.exception(
+          this.api.exceptionalDiscount(id, { tipo: this.xType, valor: this.xValue, aplicaA: this.xAppliesTo, motivo: this.reason.trim() }),
+          'Descuento extraordinario aplicado.',
+        );
+      case 'xcancel':
+        if (!(this.xPenalty >= 0 && this.xPenalty <= 100)) return this.error.set('El porcentaje debe estar entre 0 y 100.');
+        if (!this.reason.trim()) return this.error.set('Indica el motivo.');
+        return this.exception(
+          this.api.exceptionalCancel(id, { porcentajePenalizacion: this.xPenalty, motivo: this.reason.trim() }),
+          'Reservación cancelada con la penalización indicada.',
+        );
+      case 'xrefund':
+        if (!(this.xAmount > 0)) return this.error.set('Indica un monto mayor que cero.');
+        if (!this.reason.trim()) return this.error.set('Indica el motivo.');
+        return this.exception(
+          this.api.exceptionalRefund(id, { monto: this.xAmount, metodo: this.xMethod, motivo: this.reason.trim() }),
+          'Devolución registrada. Si ese monto ya estaba facturado, emite la nota de crédito en Facturación.',
+        );
       case 'guest': {
         if (!this.guest.nombreCompleto.trim()) return this.error.set('Indica el nombre del huésped.');
         const data: GuestData = {
@@ -259,6 +305,18 @@ export class ReservationDetailComponent implements OnInit {
     await this.run(async () => {
       this.reservation.set(await firstValueFrom(request));
       this.done(message);
+    });
+  }
+
+  // PENDIENTE: espera al Jefe General. APROBADA: la registró el Jefe y ya se aplicó
+  private async exception(request: Observable<ExceptionResult>, applied: string): Promise<void> {
+    await this.run(async () => {
+      const result = await firstValueFrom(request);
+      if (result.estado === 'PENDIENTE') {
+        announceApproval(result.idSolicitud);
+        this.action.set(null);
+        this.notice.set(`Quedó pendiente del Jefe General (${result.codigoSolicitud}).`);
+      } else await this.afterChange(result.resultadoEjecucion || applied);
     });
   }
 

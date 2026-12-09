@@ -60,6 +60,7 @@ export class EmployeesComponent implements OnInit {
   exitDate = today();
   positionName = '';
   positionActive = true;
+  salaryReason = '';
 
   ngOnInit(): void {
     void this.load();
@@ -126,13 +127,35 @@ export class EmployeesComponent implements OnInit {
     if (!this.job.idPuesto || !(this.job.montoSalario > 0)) return this.form.fail('Indica el puesto y un salario mayor a cero.');
     const iban = this.iban(this.job.cuentaIBAN);
     if (iban && iban.length !== 22) return this.form.fail('La cuenta IBAN de Costa Rica tiene 22 caracteres (CR + 20).');
-    const job: JobData = { idPuesto: this.job.idPuesto, tipoSalario: this.job.tipoSalario, montoSalario: this.job.montoSalario, cuentaIBAN: iban };
-    await this.form.run(async () => {
+    const job: JobData = {
+      idPuesto: this.job.idPuesto,
+      tipoSalario: this.job.tipoSalario,
+      montoSalario: this.job.montoSalario,
+      cuentaIBAN: iban,
+      motivoCambio: this.salaryChanged() ? this.salaryReason.trim() || null : null,
+    };
+    const ok = await this.form.run(async () => {
       const updated = await firstValueFrom(this.api.updateJob(e.idEmpleado, job));
       this.fill(updated);
       this.selected.set(updated);
-      void this.load();
     }, 'Datos laborales actualizados.');
+    // Si el salario quedó pendiente del Jefe General, lo demás sí se guardó: se recarga el empleado
+    if (ok && this.selected()?.montoSalario !== job.montoSalario) {
+      const notice = this.form.notice();
+      const updated = await firstValueFrom(this.api.employee(e.idEmpleado)).catch(() => null);
+      if (updated) {
+        this.fill(updated);
+        this.selected.set(updated);
+      }
+      this.form.notice.set(notice);
+    }
+    if (ok) void this.load();
+  }
+
+  // Cualquier cambio de salario de alguien que no es el Jefe General pasa por aprobación
+  salaryChanged(): boolean {
+    const e = this.selected();
+    return !!e && (Number(this.job.montoSalario) !== e.montoSalario || this.job.tipoSalario !== e.tipoSalario);
   }
 
   async saveContact(): Promise<void> {
@@ -204,6 +227,7 @@ export class EmployeesComponent implements OnInit {
   }
 
   private fill(e: Employee): void {
+    this.salaryReason = '';
     this.person = {
       tipoIdentificacion: e.tipoIdentificacion,
       identificacion: e.identificacion,

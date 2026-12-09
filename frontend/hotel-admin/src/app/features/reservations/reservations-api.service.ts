@@ -97,6 +97,16 @@ export class ReservationsApiService {
       metodoReembolso,
     });
   }
+  // Excepciones que pasan por el Jefe General: 202 queda PENDIENTE, 200 ya aplicada (la registró el Jefe)
+  exceptionalDiscount(id: number, value: { tipo: string; valor: number; aplicaA: string; motivo: string }) {
+    return this.http.post<ExceptionResult>(`${this.url}/${id}/descuento-extraordinario`, value);
+  }
+  exceptionalCancel(id: number, value: { porcentajePenalizacion: number; motivo: string }) {
+    return this.http.post<ExceptionResult>(`${this.url}/${id}/cancelacion-excepcional`, value);
+  }
+  exceptionalRefund(id: number, value: { monto: number; metodo: string; motivo: string }) {
+    return this.http.post<ExceptionResult>(`${this.url}/${id}/devolucion-excepcional`, value);
+  }
   searchClients(text: string) {
     return this.http.get<Client[]>('/api/clientes', {
       params: new HttpParams().set('texto', text.trim()),
@@ -114,4 +124,11 @@ export class ReservationsApiService {
   ) {
     return this.http.put<void>(`/api/clientes/${id}/contacto`, value);
   }
+}
+
+export interface ExceptionResult {
+  idSolicitud: number;
+  codigoSolicitud: string;
+  estado: string;
+  resultadoEjecucion: string | null;
 }

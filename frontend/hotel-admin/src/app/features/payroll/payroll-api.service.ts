@@ -51,6 +51,7 @@ export interface JobData {
   tipoSalario: SalaryType;
   montoSalario: number;
   cuentaIBAN: string | null;
+  motivoCambio?: string | null; // lo ve el Jefe General si cambia el salario
 }
 export interface HoursRecord {
   idRegistro: number;

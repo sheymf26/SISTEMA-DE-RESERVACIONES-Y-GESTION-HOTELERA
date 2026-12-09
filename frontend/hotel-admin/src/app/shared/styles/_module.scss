@@ -1,0 +1,103 @@
+// Piezas comunes de las pantallas de los módulos 012 (parqueo, limpieza, mantenimiento, bar, aprobaciones...)
+@use './forms';
+@use './page';
+
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.toolbar {
+  align-items: center;
+}
+.toolbar.compact {
+  margin: 12px 0;
+  padding: 0 0 12px;
+  border-top: 0;
+}
+.row-actions {
+  white-space: nowrap;
+}
+.row-actions button + button {
+  margin-left: 2px;
+}
+.span {
+  grid-column: 1 / -1;
+}
+h3 {
+  margin: 18px 0 10px;
+  font-size: 0.9rem;
+  color: var(--green);
+}
+// Buscador con botón al lado (reservación, estadía, cliente)
+.search {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+.search label {
+  flex: 1;
+}
+// Lista de opciones encontradas por el buscador
+.picks {
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.pick input {
+  width: auto;
+  min-height: 0;
+  margin-top: 3px;
+}
+.pick .muted {
+  display: block;
+}
+// Datos del detalle en dos columnas
+dl.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0 0 16px;
+  font-size: 0.82rem;
+}
+dl.facts dt {
+  color: var(--muted);
+}
+dl.facts dd {
+  margin: 0;
+}
+// Bitácora de observaciones
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.82rem;
+}
+.log li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.log .muted {
+  display: block;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+.check input {
+  width: auto;
+  min-height: 0;
+}

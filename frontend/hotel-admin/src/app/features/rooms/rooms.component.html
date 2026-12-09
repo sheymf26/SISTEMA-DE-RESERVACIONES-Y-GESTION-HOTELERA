@@ -1,6 +1,9 @@
 <section class="rooms" aria-labelledby="rooms-title">
   <div class="rooms-heading">
     <h1 id="rooms-title">Habitaciones</h1>
+    @if (session.can('puedeEditar')) {
+      <button class="rates-button" type="button" (click)="rates.set(true)">Tarifas</button>
+    }
     @if (session.can('puedeCrear')) {
       <button
         class="add-button"
@@ -120,3 +123,7 @@
     </div>
   </ng-template>
 </ion-modal>
+
+@if (rates()) {
+  <app-room-rates (closed)="rates.set(false); retry()" />
+}

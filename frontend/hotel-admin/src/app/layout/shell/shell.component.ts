@@ -7,16 +7,17 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { SESSION_GATEWAY } from '../../core/session/session-gateway';
+import { approvalNotice } from '../../shared/approval/approval';
 import { HeaderComponent } from '../header/header.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [HeaderComponent, SidebarComponent, RouterOutlet],
+  imports: [HeaderComponent, SidebarComponent, RouterOutlet, RouterLink],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +28,7 @@ export class ShellComponent {
   private readonly media = window.matchMedia('(max-width: 1100px)');
   readonly compact = signal(this.media.matches);
   readonly menuOpen = signal(false);
+  readonly approval = approvalNotice;
   readonly section = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
@@ -74,6 +76,7 @@ export class ShellComponent {
   }
 
   async signOut(): Promise<void> {
+    approvalNotice.set(null);
     await this.session.signOut();
     await this.router.navigate(['/login']);
   }

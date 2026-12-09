@@ -1,0 +1,257 @@
+<div class="heading">
+  <h1>Cotizaciones</h1>
+  <div class="head-actions">
+    @if (canCreate()) {
+      <button class="primary" type="button" (click)="edit(null)">+ Nueva cotización</button>
+    }
+    <button type="button" (click)="load()" [disabled]="list.busy()">Actualizar</button>
+  </div>
+</div>
+<p class="intro">Propuestas de precio para clientes. Una cotización no bloquea habitaciones: al convertirla se verifica la disponibilidad y se crea la reservación pendiente del anticipo.</p>
+
+@if (panel(); as p) {
+  <div class="kpis">
+    <div class="kpi"><strong>{{ p.creadas }}</strong><span>Creadas · {{ p.creadasEsteMes }} este mes</span></div>
+    <div class="kpi"><strong>{{ p.pendientes }}</strong><span>Pendientes</span></div>
+    <div class="kpi"><strong>{{ p.aceptadas }}</strong><span>Aceptadas</span></div>
+    <div class="kpi"><strong>{{ p.vencidas }}</strong><span>Vencidas</span></div>
+  </div>
+}
+
+<form class="toolbar" (ngSubmit)="load(1)">
+  <label>Estado
+    <select name="state" [(ngModel)]="state" (ngModelChange)="load(1)">
+      <option value="">Todos</option>
+      <option value="PENDIENTE">Pendientes</option>
+      <option value="ACEPTADA">Aceptadas</option>
+      <option value="VENCIDA">Vencidas</option>
+      <option value="RECHAZADA">Rechazadas</option>
+    </select>
+  </label>
+  <label class="grow">Buscar <input name="text" [(ngModel)]="text" maxlength="60" placeholder="Número o cliente" /></label>
+  <button type="submit" [disabled]="list.busy()">Buscar</button>
+</form>
+
+@if (list.error()) {
+  <div class="message error" role="alert">
+    <p>{{ list.error() }}</p>
+    <button type="button" (click)="load()">Intentar nuevamente</button>
+  </div>
+}
+@if (list.notice()) {
+  <p class="message" role="status">{{ list.notice() }}</p>
+}
+
+<div class="table-wrap" [attr.aria-busy]="list.busy()">
+  <table>
+    <thead><tr><th>Número</th><th>Cliente</th><th>Fecha</th><th class="num">Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+      @for (q of quotes(); track q.idCotizacion) {
+        <tr>
+          <td><strong>{{ q.codigoCotizacion }}</strong><div class="muted">{{ q.creadoPor }}</div></td>
+          <td>{{ q.nombreCliente }}<div class="muted">{{ q.fechaEntrada | date: 'dd/MM/yyyy' }} → {{ q.fechaSalida | date: 'dd/MM/yyyy' }}</div></td>
+          <td>{{ q.fechaCreacion | date: 'dd/MM/yyyy' }}<div class="muted">Vence {{ q.fechaVencimiento | date: 'dd/MM/yyyy' }}</div></td>
+          <td class="num">{{ q.total | crc }}</td>
+          <td>
+            <span class="badge" [class]="tone(q.estadoVigente)">{{ humanize(q.estadoVigente) }}</span>
+            @if (q.codigoReserva) {<div class="muted">{{ q.codigoReserva }}</div>}
+          </td>
+          <td><button type="button" class="link" (click)="open(q)">Ver</button></td>
+        </tr>
+      } @empty {
+        @if (!list.busy() && !list.error()) {
+          <tr><td colspan="6" class="muted">No hay cotizaciones con ese filtro.</td></tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>
+<app-pager [page]="page()" [total]="total()" [size]="pageSize" noun="cotizaciones" [busy]="list.busy()" (pageChange)="load($event)" />
+
+<ng-template #totals let-d>
+  <table class="totals">
+    <tbody>
+      @for (h of d.habitaciones; track h.idTipoHabitacion + '-' + $index) {
+        <tr>
+          <td>{{ h.cantidad }} × {{ h.tipoHabitacion }}
+            <div class="muted">{{ h.noches }} noche(s) a {{ h.precioNochePromedio | crc }} promedio · {{ h.adultos }} adulto(s){{ h.ninos ? ', ' + h.ninos + ' niño(s)' : '' }}
+              @if (h.disponiblesAhora < h.cantidad) { · <span class="warn">hoy solo hay {{ h.disponiblesAhora }} disponible(s)</span>}</div>
+          </td>
+          <td class="num">{{ h.subtotal | crc }}</td>
+        </tr>
+      }
+      @for (s of d.servicios; track s.idProducto) {
+        <tr><td>{{ s.cantidad }} × {{ s.producto }}</td><td class="num">{{ s.subtotal | crc }}</td></tr>
+      }
+      @if (d.cotizacion.montoDescuento) {
+        <tr><td>Descuento {{ d.cotizacion.descuento ? '(' + d.cotizacion.descuento + ')' : '' }}</td><td class="num">−{{ d.cotizacion.montoDescuento | crc }}</td></tr>
+      }
+      @if (d.cotizacion.cargoServicio) {<tr><td>Cargo por servicio</td><td class="num">{{ d.cotizacion.cargoServicio | crc }}</td></tr>}
+      <tr><td>Impuestos</td><td class="num">{{ d.cotizacion.montoImpuesto | crc }}</td></tr>
+      <tr class="grand"><td>Total · {{ d.cotizacion.noches }} noche(s)</td><td class="num">{{ d.cotizacion.total | crc }}</td></tr>
+      <tr><td>Anticipo ({{ d.cotizacion.porcentajeAnticipo | number: '1.0-2' }} %)</td><td class="num">{{ d.cotizacion.anticipo | crc }}</td></tr>
+    </tbody>
+  </table>
+</ng-template>
+
+@if (detail(); as d) {
+  <app-dialog [title]="'Cotización ' + d.cotizacion.codigoCotizacion" width="680px" [busy]="form.busy()" (closed)="closeDetail()">
+    <dl class="facts">
+      <dt>Cliente</dt><dd>{{ d.cotizacion.nombreCliente }}<span class="muted">{{ d.cotizacion.telefono }} {{ d.cotizacion.correo }}</span></dd>
+      <dt>Fechas</dt><dd>{{ d.cotizacion.fechaEntrada | date: 'dd/MM/yyyy' }} → {{ d.cotizacion.fechaSalida | date: 'dd/MM/yyyy' }}</dd>
+      <dt>Estado</dt><dd><span class="badge" [class]="tone(d.cotizacion.estadoVigente)">{{ humanize(d.cotizacion.estadoVigente) }}</span>
+        · vence {{ d.cotizacion.fechaVencimiento | date: 'dd/MM/yyyy' }}</dd>
+      @if (d.cotizacion.codigoReserva) {<dt>Reservación</dt><dd>{{ d.cotizacion.codigoReserva }}</dd>}
+      @if (d.cotizacion.motivoRechazo) {<dt>Motivo del rechazo</dt><dd>{{ d.cotizacion.motivoRechazo }}</dd>}
+      @if (d.cotizacion.observaciones) {<dt>Observaciones</dt><dd>{{ d.cotizacion.observaciones }}</dd>}
+    </dl>
+    <ng-container *ngTemplateOutlet="totals; context: { $implicit: d }" />
+
+    @switch (step()) {
+      @case ('reject') {
+        <form class="step" (ngSubmit)="reject()">
+          <label>Motivo del rechazo <textarea name="reason" [(ngModel)]="reason" maxlength="300" [disabled]="form.busy()"></textarea></label>
+          <div class="actions">
+            <button type="button" (click)="step.set(null)" [disabled]="form.busy()">Volver</button>
+            <button class="danger" type="submit" [disabled]="form.busy()">Rechazar</button>
+          </div>
+        </form>
+      }
+      @case ('convert') {
+        <form class="step" (ngSubmit)="convert()">
+          @if (!d.cotizacion.idCliente) {
+            <p class="muted">La cotización es de un cliente nuevo: elige o registra el cliente en Reservaciones antes de convertirla.</p>
+            <div class="search">
+              <label>Cliente registrado <input name="clientSearch" [(ngModel)]="clientSearch" placeholder="Nombre, cédula o correo"
+                (keydown.enter)="$event.preventDefault(); findClients()" /></label>
+              <button type="button" (click)="findClients()" [disabled]="form.busy()">Buscar</button>
+            </div>
+            <div class="picks">
+              @for (c of clients(); track c.idCliente) {
+                <label class="pick"><input type="radio" name="client" [value]="c" [(ngModel)]="client" />
+                  <span><strong>{{ c.nombre }} {{ c.apellidos }}</strong><span class="muted">{{ c.identificacion }} · {{ c.correo }}</span></span></label>
+              }
+            </div>
+          }
+          <p class="muted">Se verifican de nuevo la disponibilidad y las tarifas vigentes. La reservación queda pendiente hasta pagar el anticipo.</p>
+          <div class="actions">
+            <button type="button" (click)="step.set(null)" [disabled]="form.busy()">Volver</button>
+            <button class="primary" type="submit" [disabled]="form.busy()">Convertir en reservación</button>
+          </div>
+        </form>
+      }
+      @default {
+        <div class="actions">
+          <button type="button" (click)="print(d)">Generar PDF</button>
+          @if (d.cotizacion.estadoVigente === 'PENDIENTE') {
+            @if (canEdit()) {
+              <button class="danger" type="button" (click)="reason = ''; step.set('reject')">Rechazar</button>
+              <button type="button" (click)="edit(d)">Editar</button>
+            }
+            @if (canConvert()) {
+              <button class="primary" type="button" (click)="startConvert()">Convertir en reservación</button>
+            }
+          } @else if (d.cotizacion.estadoVigente === 'VENCIDA' && canEdit()) {
+            <button type="button" (click)="edit(d)">Renovar con tarifas vigentes</button>
+          }
+        </div>
+      }
+    }
+    @if (form.notice()) {<p class="message" role="status">{{ form.notice() }}</p>}
+    @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+  </app-dialog>
+}
+
+@if (editing() !== null) {
+  <app-dialog [title]="editing() === 'new' ? 'Nueva cotización' : 'Editar cotización'" width="900px" [busy]="form.busy()" (closed)="closeEditor()">
+    <form class="editor" (ngSubmit)="save()" (change)="changed()" (input)="changed()">
+      <div>
+        <fieldset [disabled]="form.busy()">
+          <h3>Cliente</h3>
+          <div class="mode">
+            <label class="check"><input type="radio" name="mode" value="registered" [(ngModel)]="clientMode" [disabled]="!canSearchClients()" /> Registrado</label>
+            <label class="check"><input type="radio" name="mode" value="new" [(ngModel)]="clientMode" /> Nuevo</label>
+          </div>
+          @if (clientMode === 'registered') {
+            <div class="search">
+              <label>Buscar cliente <input name="clientSearch" [(ngModel)]="clientSearch" placeholder="Nombre, cédula o correo"
+                (keydown.enter)="$event.preventDefault(); findClients()" /></label>
+              <button type="button" (click)="findClients()">Buscar</button>
+            </div>
+            <div class="picks">
+              @for (c of clients(); track c.idCliente) {
+                <label class="pick"><input type="radio" name="client" [value]="c" [(ngModel)]="client" />
+                  <span><strong>{{ c.nombre }} {{ c.apellidos }}</strong><span class="muted">{{ c.identificacion }} · {{ c.correo }}{{ c.esFrecuente ? ' · frecuente' : '' }}</span></span></label>
+              }
+            </div>
+          } @else {
+            <div class="grid">
+              <label class="span">Nombre <input name="name" [(ngModel)]="prospect.nombre" maxlength="160" /></label>
+              <label>Teléfono <input name="phone" [(ngModel)]="prospect.telefono" maxlength="20" /></label>
+              <label>Correo <input type="email" name="email" [(ngModel)]="prospect.correo" maxlength="150" /></label>
+            </div>
+          }
+
+          <h3>Fechas</h3>
+          <div class="grid">
+            <label>Entrada <input type="date" name="entry" [(ngModel)]="entry" [min]="minDate" required /></label>
+            <label>Salida <input type="date" name="exit" [(ngModel)]="exit" [min]="entry" required /></label>
+          </div>
+
+          <h3>Habitaciones</h3>
+          @for (r of rooms; track $index; let i = $index) {
+            <div class="line">
+              <label class="wide">Tipo
+                <select [name]="'type' + i" [(ngModel)]="r.idTipoHabitacion">
+                  <option [ngValue]="null" disabled>Elige el tipo</option>
+                  @for (t of roomTypes(); track t.idTipoHabitacion) {<option [ngValue]="t.idTipoHabitacion">{{ t.nombre }} · {{ t.precioNoche | crc }}</option>}
+                </select>
+              </label>
+              <label>Cant. <input type="number" [name]="'qty' + i" [(ngModel)]="r.cantidad" min="1" max="20" /></label>
+              <label>Adultos <input type="number" [name]="'adults' + i" [(ngModel)]="r.adultos" min="1" max="8" /></label>
+              <label>Niños <input type="number" [name]="'kids' + i" [(ngModel)]="r.ninos" min="0" max="7" /></label>
+              <button type="button" class="link danger" (click)="removeRoom(i)" [disabled]="rooms.length === 1" aria-label="Quitar habitación">×</button>
+            </div>
+          }
+          <button type="button" class="link" (click)="addRoom()">+ Otro tipo de habitación</button>
+
+          <h3>Servicios adicionales</h3>
+          @for (e of extras; track $index; let i = $index) {
+            <div class="line">
+              <label class="wide">Servicio
+                <select [name]="'service' + i" [(ngModel)]="e.idProducto">
+                  <option [ngValue]="null" disabled>Elige el servicio</option>
+                  @for (s of services(); track s.idProducto) {<option [ngValue]="s.idProducto">{{ s.nombre }} · {{ s.precio | crc }}</option>}
+                </select>
+              </label>
+              <label>Cant. <input type="number" [name]="'sqty' + i" [(ngModel)]="e.cantidad" min="1" max="500" /></label>
+              <button type="button" class="link danger" (click)="removeExtra(i)" aria-label="Quitar servicio">×</button>
+            </div>
+          }
+          <button type="button" class="link" (click)="addExtra()" [disabled]="!services().length">+ Servicio</button>
+
+          <div class="grid more">
+            <label>Código de descuento <input name="code" [(ngModel)]="code" maxlength="30" /></label>
+            <label class="span">Observaciones <textarea name="notes" [(ngModel)]="notes" maxlength="500"></textarea></label>
+          </div>
+        </fieldset>
+      </div>
+
+      <aside class="summary" aria-live="polite">
+        <h3>Cálculo</h3>
+        @if (preview(); as p) {
+          <ng-container *ngTemplateOutlet="totals; context: { $implicit: p }" />
+        } @else if (calc.error()) {
+          <p role="alert">{{ calc.error() }}</p>
+        } @else {
+          <p class="muted">{{ calc.busy() ? 'Calculando…' : 'Elige fechas y al menos un tipo de habitación para ver el precio.' }}</p>
+        }
+        @if (form.error()) {<p role="alert">{{ form.error() }}</p>}
+        <div class="actions">
+          <button type="button" (click)="closeEditor()" [disabled]="form.busy()">Cancelar</button>
+          <button class="primary" type="submit" [disabled]="form.busy()">{{ editing() === 'new' ? 'Crear cotización' : 'Guardar' }}</button>
+        </div>
+      </aside>
+    </form>
+  </app-dialog>
+}

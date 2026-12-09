@@ -12,6 +12,13 @@
     <app-header [section]="section()" [menuOpen]="menuOpen()"
       (toggleMenu)="openMenu()" (logout)="signOut()" />
     <main id="main-content" tabindex="-1">
+      @if (approval(); as a) {
+        <div class="approval" role="status">
+          <p><strong>Pendiente del Jefe General · {{ a.code }}</strong>{{ a.message }}</p>
+          <a routerLink="/aprobaciones" (click)="approval.set(null)">Ver mis solicitudes</a>
+          <button type="button" (click)="approval.set(null)" aria-label="Cerrar aviso">×</button>
+        </div>
+      }
       <router-outlet />
     </main>
   </div>

@@ -1,0 +1,16 @@
+@use '../../shared/styles/module';
+
+.intro span {
+  display: block;
+}
+.add-item {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+.add-item label {
+  flex: 1;
+}
+.add-item .qty {
+  flex: 0 0 96px;
+}

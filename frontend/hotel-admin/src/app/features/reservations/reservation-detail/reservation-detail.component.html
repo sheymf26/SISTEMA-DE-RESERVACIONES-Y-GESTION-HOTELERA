@@ -89,6 +89,20 @@
       </button>
     }
   </div>
+  @if ((canEdit() && editable()) || (canCancel() && cancellable()) || (canVoid() && r.montoPagado > 0)) {
+    <div class="toolbar exceptions">
+      <span class="muted">Excepciones (Jefe General):</span>
+      @if (canEdit() && editable()) {
+        <button type="button" (click)="openException('xdiscount')" [disabled]="busy()">Descuento extraordinario</button>
+      }
+      @if (canCancel() && cancellable()) {
+        <button type="button" (click)="openException('xcancel')" [disabled]="busy()">Cancelación excepcional</button>
+      }
+      @if (canVoid() && r.montoPagado > 0) {
+        <button type="button" (click)="openException('xrefund')" [disabled]="busy()">Devolución excepcional</button>
+      }
+    </div>
+  }
 
   @if (action(); as a) {
     <form class="panel" (ngSubmit)="submit()">
@@ -239,6 +253,53 @@
               </label>
             </div>
           }
+          @case ('xdiscount') {
+            <h4>Descuento extraordinario</h4>
+            <p class="muted">Un descuento fuera del catálogo: se aplica cuando el Jefe General lo aprueba.</p>
+            <div class="grid">
+              <label>Tipo
+                <select name="xType" [(ngModel)]="xType">
+                  <option value="PORCENTAJE">Porcentaje</option>
+                  <option value="MONTO">Monto fijo</option>
+                </select>
+              </label>
+              <label>{{ xType === 'PORCENTAJE' ? 'Porcentaje' : 'Monto (₡)' }}
+                <input type="number" name="xValue" [(ngModel)]="xValue" min="0.01" step="0.01" required />
+              </label>
+              <label>Aplica a
+                <select name="xApplies" [(ngModel)]="xAppliesTo">
+                  <option value="HOSPEDAJE">Hospedaje</option>
+                  <option value="SERVICIO_HABITACION">Servicio a la habitación</option>
+                  <option value="TODO">Todo</option>
+                </select>
+              </label>
+              <label class="span">Motivo <textarea name="reason" [(ngModel)]="reason" maxlength="500" required></textarea></label>
+            </div>
+          }
+          @case ('xcancel') {
+            <h4>Cancelación excepcional</h4>
+            <p class="muted">Cancelar con una penalización menor a la que indica la política. Se ejecuta cuando el Jefe General la aprueba.</p>
+            <div class="grid">
+              <label>Penalización (%) <input type="number" name="xPenalty" [(ngModel)]="xPenalty" min="0" max="100" step="0.01" required /></label>
+              <label class="span">Motivo <textarea name="reason" [(ngModel)]="reason" maxlength="500" required></textarea></label>
+            </div>
+          }
+          @case ('xrefund') {
+            <h4>Devolución excepcional</h4>
+            <p class="muted">
+              Devolver más que el saldo a favor del cliente. Registra el reembolso; si ese monto ya estaba facturado,
+              la nota de crédito se emite aparte en Facturación.
+            </p>
+            <div class="grid">
+              <label>Monto (₡) <input type="number" name="xAmount" [(ngModel)]="xAmount" min="0.01" step="0.01" required /></label>
+              <label>Método
+                <select name="xMethod" [(ngModel)]="xMethod">
+                  @for (m of refundMethods; track m) {<option [value]="m">{{ m }}</option>}
+                </select>
+              </label>
+              <label class="span">Motivo <textarea name="reason" [(ngModel)]="reason" maxlength="500" required></textarea></label>
+            </div>
+          }
           @case ('guest') {
             <h4>
               {{ a.guest ? 'Editar huésped' : 'Agregar huésped' }} ·
@@ -274,7 +335,8 @@
         <div class="actions">
           <button type="button" (click)="close()">Volver</button>
           <button class="primary" [class.danger-fill]="a.kind === 'cancel' || a.kind === 'void'" type="submit">
-            {{ busy() ? 'Guardando…' : a.kind === 'cancel' ? 'Confirmar cancelación' : a.kind === 'void' ? 'Anular pago' : 'Guardar' }}
+            {{ busy() ? 'Guardando…' : a.kind === 'cancel' ? 'Confirmar cancelación' : a.kind === 'void' ? 'Anular pago'
+              : a.kind.startsWith('x') ? 'Enviar' : 'Guardar' }}
           </button>
         </div>
       </fieldset>

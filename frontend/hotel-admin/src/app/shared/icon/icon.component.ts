@@ -32,6 +32,7 @@ const ICON_PATHS: Readonly<Record<string, string>> = {
   "sparkles": "m12 3 2 6 6 3-6 2-2 7-2-7-6-2 6-3zM3 3v4M1 5h4",
   "tool": "M14 6a6 6 0 0 0-7 8l-5 5 3 3 5-5a6 6 0 0 0 8-7l-4 3-3-3z",
   "wallet": "M3 5h16v15H3zM3 5l13-3v3m0 6h5v5h-5z",
+  "file": "M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6",
   "receipt": "M5 3v18l3-2 4 2 4-2 3 2V3H5zM9 7h6m-6 4h6m-6 4h3",
   "chart": "M4 3v18h17M8 16v-5m5 5V7m5 9v-7",
   "shield": "M12 3 3 7v6c0 5 9 9 9 9s9-4 9-9V7zM8 12l3 3 5-6",

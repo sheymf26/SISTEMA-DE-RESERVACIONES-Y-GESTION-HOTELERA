@@ -25,6 +25,7 @@ import { RoomCardComponent } from './room-card/room-card.component';
 import { RoomDetailsComponent } from './room-details/room-details.component';
 import { RoomEditorComponent } from './room-editor/room-editor.component';
 import { RoomFiltersComponent } from './room-filters/room-filters.component';
+import { RoomRatesComponent } from './room-rates/room-rates.component';
 import { RoomsApiService } from './rooms-api.service';
 
 @Component({
@@ -35,6 +36,7 @@ import { RoomsApiService } from './rooms-api.service';
     RoomFiltersComponent,
     RoomEditorComponent,
     RoomDetailsComponent,
+    RoomRatesComponent,
     IonModal,
     IconComponent,
   ],
@@ -57,6 +59,7 @@ export class RoomsComponent implements OnInit, OnDestroy {
   readonly mode = signal<'details' | 'edit' | 'create' | null>(null);
   readonly busy = signal(false);
   readonly detailLoading = signal(false);
+  readonly rates = signal(false);
   readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / 12)));
   private request?: Subscription;
   private catalogRequest?: Subscription;

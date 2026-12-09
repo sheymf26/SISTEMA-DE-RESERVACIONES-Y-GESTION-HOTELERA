@@ -49,6 +49,7 @@ export class MenuComponent implements OnInit {
   categoryActive = true;
   product: ProductData = this.emptyProduct();
   stockControl = false;
+  priceReason = '';
 
   ngOnInit(): void {
     void this.load();
@@ -104,6 +105,7 @@ export class MenuComponent implements OnInit {
             disponible: product.disponible,
           };
     this.stockControl = this.product.stock !== null;
+    this.priceReason = '';
     this.form.reset();
     this.editingProduct.set(product);
   }
@@ -124,6 +126,7 @@ export class MenuComponent implements OnInit {
       descripcion: p.descripcion?.trim() || null,
       codigoCabys: cabys,
       stock: this.stockControl ? Math.max(0, Math.floor(p.stock ?? 0)) : null,
+      motivoCambio: this.priceChanged() ? this.priceReason.trim() || null : null,
     };
     const ok = await this.form.run(() =>
       current === 'new'
@@ -134,6 +137,12 @@ export class MenuComponent implements OnInit {
       this.editingProduct.set(null);
       void this.load();
     }
+  }
+
+  // Un cambio de precio de más del 15 % queda pendiente del Jefe General; el motivo lo acompaña
+  priceChanged(): boolean {
+    const current = this.editingProduct();
+    return !!current && current !== 'new' && Number(this.product.precio) !== current.precio;
   }
 
   async toggle(product: MenuProduct): Promise<void> {

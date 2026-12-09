@@ -177,6 +177,12 @@
         </label>
         <label>Monto (₡) <input type="number" name="monto" [(ngModel)]="job.montoSalario" min="0.01" step="0.01" /></label>
         <label>Cuenta IBAN <input name="iban" [(ngModel)]="job.cuentaIBAN" maxlength="34" /></label>
+        @if (salaryChanged()) {
+          <label class="span">Motivo del cambio de salario
+            <textarea name="salaryReason" [(ngModel)]="salaryReason" maxlength="500"
+              placeholder="Opcional; el cambio de salario lo aprueba el Jefe General"></textarea>
+          </label>
+        }
       </fieldset>
       @if (canEdit()) {
         <div class="actions"><button class="primary" type="submit" [disabled]="form.busy()">Guardar datos laborales</button></div>
