@@ -26,6 +26,15 @@ public sealed class EjecutorSp(HotelDbContext db)
                                          CancellationToken ct = default)
         => ConConexionAsync(conexion => conexion.QueryFirstOrDefaultAsync<T>(Comando(procedimiento, parametros, ct)), ct);
 
+    //Procedimiento con varios resultados (encabezado + detalle): el lector los consume en orden
+    public Task<T> ConsultarVariosAsync<T>(string procedimiento, object? parametros, Func<SqlMapper.GridReader, Task<T>> lector,
+                                           CancellationToken ct = default)
+        => ConConexionAsync(async conexion =>
+        {
+            await using var resultados = await conexion.QueryMultipleAsync(Comando(procedimiento, parametros, ct));
+            return await lector(resultados);
+        }, ct);
+
     //Procedimiento sin filas de resultado; los OUTPUT se leen después desde <see cref="DynamicParameters"/>
     public Task EjecutarAsync(string procedimiento, object? parametros = null, CancellationToken ct = default)
         => ConConexionAsync(conexion => conexion.ExecuteAsync(Comando(procedimiento, parametros, ct)), ct);

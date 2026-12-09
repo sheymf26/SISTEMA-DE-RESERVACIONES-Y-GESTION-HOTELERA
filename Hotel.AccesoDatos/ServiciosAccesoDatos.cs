@@ -1,10 +1,14 @@
 using Hotel.AccesoDatos.Contexto;
 using Hotel.AccesoDatos.Procedimientos;
 using Hotel.AccesoDatos.Repositorios;
+using Hotel.LogicaNegocio.Aprobaciones;
 using Hotel.LogicaNegocio.Cocina;
+using Hotel.LogicaNegocio.Configuracion;
+using Hotel.LogicaNegocio.Cotizaciones;
 using Hotel.LogicaNegocio.Correo;
 using Hotel.LogicaNegocio.Facturacion;
 using Hotel.LogicaNegocio.Habitaciones;
+using Hotel.LogicaNegocio.Parqueo;
 using Hotel.LogicaNegocio.Planilla;
 using Hotel.LogicaNegocio.Recepcion;
 using Hotel.LogicaNegocio.Reportes;
@@ -39,6 +43,13 @@ public static class ServiciosAccesoDatos
         services.AddScoped<IRepositorioPlanilla, RepositorioPlanilla>();
         services.AddScoped<IRepositorioReportes, RepositorioReportes>();
         services.AddScoped<IRepositorioCorreos, RepositorioCorreos>();
+        // Migración 012
+        services.AddScoped<IRepositorioParqueo, RepositorioParqueo>();
+        services.AddScoped<IRepositorioLimpiezaMantenimiento, RepositorioLimpiezaMantenimiento>();
+        services.AddScoped<IRepositorioCocteleria, RepositorioCocteleria>();
+        services.AddScoped<IRepositorioAprobaciones, RepositorioAprobaciones>();
+        services.AddScoped<IRepositorioConfiguracion, RepositorioConfiguracion>();
+        services.AddScoped<IRepositorioCotizaciones, RepositorioCotizaciones>();
         return services;
     }
 }

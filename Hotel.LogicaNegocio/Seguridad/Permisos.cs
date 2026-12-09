@@ -12,6 +12,14 @@ public static class Modulos
     public const string Facturacion = "FACTURACION";
     public const string Planilla = "PLANILLA";
     public const string Reportes = "REPORTES";
+    // Migración 012
+    public const string Parqueo = "PARQUEO";
+    public const string Limpieza = "LIMPIEZA";
+    public const string Mantenimiento = "MANTENIMIENTO";
+    public const string Cocteleria = "COCTELERIA";
+    public const string Aprobaciones = "APROBACIONES";
+    public const string Configuracion = "CONFIGURACION";
+    public const string Cotizaciones = "COTIZACIONES";
 }
 
 //Acciones de seg.RolModulo (mismas letras que usa seg.fn_TienePermiso)

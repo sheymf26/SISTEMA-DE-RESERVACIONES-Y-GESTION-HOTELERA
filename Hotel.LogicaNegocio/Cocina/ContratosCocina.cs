@@ -19,7 +19,8 @@ public sealed record DatosProductoMenu(
     [Range(1, 180, ErrorMessage = "Los minutos de preparación deben estar entre 1 y 180.")] byte MinutosPreparacion,
     [Range(0, int.MaxValue, ErrorMessage = "Las existencias no pueden ser negativas.")] int? Stock = null,   // null = sin control
     [RegularExpression("^[0-9]{13}$", ErrorMessage = "El código CABYS tiene 13 dígitos.")] string? CodigoCabys = null,
-    bool Disponible = true);
+    bool Disponible = true,
+    [StringLength(500)] string? MotivoCambio = null);   // motivo para el Jefe General si el precio cambia más del 15 %
 
 public sealed record SolicitudDisponibilidad(bool Disponible);
 

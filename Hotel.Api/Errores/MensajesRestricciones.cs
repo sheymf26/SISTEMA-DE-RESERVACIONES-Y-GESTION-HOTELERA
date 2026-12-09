@@ -17,6 +17,20 @@ public static partial class MensajesRestricciones
         ["CK_Usuario_Nombre"] = "El nombre de usuario debe tener al menos 4 caracteres y no puede contener '@'.",
         ["CK_Empleado_IBAN"] = "La cuenta IBAN debe ser CR seguido de 20 dígitos.",
 
+        // Migración 012
+        ["UQ_EspacioParqueo_Codigo"] = "Ya existe un espacio de parqueo con ese código.",
+        ["CK_EspacioParqueo_Codigo"] = "El código del espacio solo admite letras, números y guiones.",
+        ["UX_EstanciaParqueo_EspacioOcupado"] = "El espacio ya está ocupado. Elija otro espacio disponible.",
+        ["UX_EstanciaParqueo_PlacaDentro"] = "Ese vehículo ya está registrado dentro del parqueo.",
+        ["CK_EstanciaParqueo_Placa"] = "La placa no es válida (letras y números, de 2 a 10 caracteres).",
+        ["UX_Limpieza_EnProceso"] = "La habitación ya está en limpieza.",
+        ["UX_SolicitudAprob_PendienteEntidad"] = "Ya existe una solicitud pendiente para esa operación.",
+        ["UX_SolicitudAprob_PendienteReferencia"] = "Ya existe una solicitud pendiente para esa operación.",
+        ["UX_Cotizacion_Reserva"] = "La cotización ya fue convertida en reservación.",
+        ["CK_Pedido_Ubicacion"] = "Indique la mesa o el lugar de entrega.",
+        ["CK_InformacionHotel_Correo"] = "El correo del hotel no es válido.",
+        ["CK_Cotizacion_Correo"] = "El correo del cliente no es válido.",
+
         // Habitaciones
         ["UQ_TipoHabitacion_Nombre"] = "Ya existe un tipo de habitación con ese nombre.",
         ["CK_TipoHab_Capacidad"] = "La capacidad base debe ser al menos 1 y la máxima debe estar entre la base y 8.",

@@ -29,7 +29,8 @@ public sealed record DatosLaborales(
     [Required, RegularExpression("^(MENSUAL|POR_HORA)$", ErrorMessage = "El tipo de salario debe ser MENSUAL o POR_HORA.")] string TipoSalario,
     [Range(typeof(decimal), "0.01", "9999999999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
            ErrorMessage = "El salario debe ser mayor a cero.")] decimal MontoSalario,
-    [StringLength(34)] string? CuentaIBAN = null);   // se aceptan espacios; se guardan los 22 caracteres sin ellos
+    [StringLength(34)] string? CuentaIBAN = null,    // se aceptan espacios; se guardan los 22 caracteres sin ellos
+    [StringLength(500)] string? MotivoCambio = null); // motivo para el Jefe General si cambia el salario
 
 //La baja quita los roles del sistema y cierra sus sesiones (trigger de rh.Empleado)
 public sealed record SolicitudBajaEmpleado(DateOnly FechaSalida);

@@ -1,10 +1,12 @@
 using Hotel.LogicaNegocio.Abstracciones;
+using Hotel.LogicaNegocio.Aprobaciones;
 using Hotel.LogicaNegocio.Errores;
 
 namespace Hotel.LogicaNegocio.Habitaciones;
 
 //Tipos de habitación, amenidades y temporadas (módulo HABITACIONES) + catálogo público para la app
-public sealed class ServicioCatalogoHabitaciones(IRepositorioCatalogoHabitaciones repo, IUsuarioActual usuarioActual)
+public sealed class ServicioCatalogoHabitaciones(IRepositorioCatalogoHabitaciones repo, IRepositorioAprobaciones aprobaciones,
+                                                 IUsuarioActual usuarioActual)
 {
     private int IdUsuario => usuarioActual.IdUsuario
                              ?? throw new ExcepcionNegocio(TipoError.NoAutorizado, "Debe iniciar sesión.");
@@ -23,10 +25,20 @@ public sealed class ServicioCatalogoHabitaciones(IRepositorioCatalogoHabitacione
 
     public Task<int> CrearTipoAsync(DatosTipoHabitacion datos, CancellationToken ct) => repo.CrearTipoAsync(datos, ct);
 
-    //El precio nuevo solo aplica a reservas futuras: las hechas tienen su precio por noche congelado
+    //El precio nuevo solo aplica a reservas futuras: las hechas tienen su precio por noche congelado.
+    //Un cambio de más de PCT_CAMBIO_TARIFA_APROBACION (15 %) hecho por alguien que no es el Jefe General queda
+    //pendiente de aprobación (012): se guardan los demás datos con las tarifas actuales
     public async Task ActualizarTipoAsync(int idTipoHabitacion, DatosTipoHabitacion datos, CancellationToken ct)
     {
-        if (!await repo.ActualizarTipoAsync(idTipoHabitacion, datos, ct)) throw TipoNoExiste();
+        var actual = await repo.ObtenerTipoAsync(idTipoHabitacion, ct) ?? throw TipoNoExiste();
+        var idSolicitud = actual.PrecioNoche == datos.PrecioNoche && actual.PrecioPersonaExtra == datos.PrecioPersonaExtra
+            ? null
+            : await aprobaciones.SolicitarCambioTarifaAsync(idTipoHabitacion, datos.PrecioNoche, datos.PrecioPersonaExtra,
+                                                            datos.MotivoCambio, IdUsuario, ct);
+        var guardar = idSolicitud is null ? datos
+            : datos with { PrecioNoche = actual.PrecioNoche, PrecioPersonaExtra = actual.PrecioPersonaExtra };
+        if (!await repo.ActualizarTipoAsync(idTipoHabitacion, guardar, ct)) throw TipoNoExiste();
+        if (idSolicitud is int id) throw ServicioAprobaciones.Pendiente(id, "El cambio de tarifa de más del 15 %");
     }
 
     public async Task CambiarEstadoTipoAsync(int idTipoHabitacion, bool activo, CancellationToken ct)

@@ -17,7 +17,8 @@ public sealed record DatosTipoHabitacion(
     decimal PrecioPersonaExtra,
     decimal? MetrosCuadrados = null,
     [RegularExpression(@"^\d{13}$", ErrorMessage = "El código CABYS tiene 13 dígitos.")] string? CodigoCabys = null,
-    [StringLength(300)] string? Descripcion = null);
+    [StringLength(300)] string? Descripcion = null,
+    [StringLength(500)] string? MotivoCambio = null);   // motivo para el Jefe General si la tarifa cambia más del 15 %
 
 public sealed record DatosAmenidad(
     [Required(ErrorMessage = "Indique el código."), RegularExpression("^[A-Za-z0-9_]{2,30}$",

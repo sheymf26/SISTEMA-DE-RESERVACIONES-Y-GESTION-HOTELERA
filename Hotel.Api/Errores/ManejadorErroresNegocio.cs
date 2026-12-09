@@ -19,14 +19,19 @@ public sealed class ManejadorErroresNegocio(IProblemDetailsService problemDetail
             TipoError.Conflicto          => (StatusCodes.Status409Conflict, "Conflicto"),
             TipoError.Bloqueado          => (StatusCodes.Status423Locked, "Cuenta bloqueada"),
             TipoError.DemasiadosIntentos => (StatusCodes.Status429TooManyRequests, "Demasiados intentos"),
+            TipoError.AprobacionRequerida => (StatusCodes.Status409Conflict, "Aprobación requerida"),
             _                            => (StatusCodes.Status400BadRequest, "Datos inválidos")
         };
+
+        var detalle = new ProblemDetails { Status = status, Title = titulo, Detail = negocio.Message };
+        //El front puede llevar al usuario a la solicitud creada (APR-xxxxxx)
+        if (negocio.IdSolicitud is int idSolicitud) detalle.Extensions["idSolicitudAprobacion"] = idSolicitud;
 
         http.Response.StatusCode = status;
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = http,
-            ProblemDetails = new ProblemDetails { Status = status, Title = titulo, Detail = negocio.Message },
+            ProblemDetails = detalle,
             Exception = excepcion
         });
     }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Hotel.LogicaNegocio.Abstracciones;
+using Hotel.LogicaNegocio.Aprobaciones;
 using Hotel.LogicaNegocio.Errores;
 
 namespace Hotel.LogicaNegocio.Cocina;
@@ -7,7 +8,7 @@ namespace Hotel.LogicaNegocio.Cocina;
 //Módulos COCINA y SERVICIO_HABITACION (web) y pedidos desde la app. Existencias en tiempo real, tiempos estimados,
 //etapas en orden y bloqueo de la cancelación una vez en preparación los aplica la BD.
 //Los pedidos ENTREGADOS se cobran solos en la factura del check-out
-public sealed class ServicioCocina(IRepositorioCocina repo, IUsuarioActual usuarioActual)
+public sealed class ServicioCocina(IRepositorioCocina repo, IRepositorioAprobaciones aprobaciones, IUsuarioActual usuarioActual)
 {
     private static readonly string[] EtapasCocina = ["PENDIENTE", "CONFIRMADO", "EN_PREPARACION"];
     private static readonly string[] EtapasServicio = ["EMPAQUETADO", "EN_CAMINO"];
@@ -44,9 +45,16 @@ public sealed class ServicioCocina(IRepositorioCocina repo, IUsuarioActual usuar
     }
 
     //Cambiar el precio no afecta pedidos hechos: cada línea guardó el precio del momento
+    //Un cambio de precio de más del 15 % hecho por alguien que no es el Jefe General queda pendiente de
+    //aprobación (012): se guardan los demás datos con el precio actual
     public async Task<ProductoMenuDto> ActualizarProductoAsync(int idProducto, DatosProductoMenu d, CancellationToken ct)
     {
-        if (!await repo.ActualizarProductoAsync(idProducto, Limpiar(d), ct)) throw ProductoNoExiste();
+        var actual = await ObtenerProductoAsync(idProducto, ct);
+        var idSolicitud = actual.Precio == d.Precio ? null
+            : await aprobaciones.SolicitarCambioPrecioAsync(idProducto, d.Precio, d.MotivoCambio, IdUsuario, ct);
+        var guardar = idSolicitud is null ? d : d with { Precio = actual.Precio };
+        if (!await repo.ActualizarProductoAsync(idProducto, Limpiar(guardar), ct)) throw ProductoNoExiste();
+        if (idSolicitud is int id) throw ServicioAprobaciones.Pendiente(id, "El cambio de precio de más del 15 %");
         return await ObtenerProductoAsync(idProducto, ct);
     }
 

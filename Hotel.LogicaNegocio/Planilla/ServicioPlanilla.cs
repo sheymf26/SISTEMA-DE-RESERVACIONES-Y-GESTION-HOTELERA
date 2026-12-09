@@ -1,4 +1,5 @@
 using Hotel.LogicaNegocio.Abstracciones;
+using Hotel.LogicaNegocio.Aprobaciones;
 using Hotel.LogicaNegocio.Errores;
 using Hotel.LogicaNegocio.Reservas;
 
@@ -6,7 +7,7 @@ namespace Hotel.LogicaNegocio.Planilla;
 
 //Módulo PLANILLA: puestos, empleados, registro de horas y planillas (generar -> ajustar -> aprobar -> pagar).
 //Quien genera una planilla no puede aprobarla (lo exige la BD)
-public sealed class ServicioPlanilla(IRepositorioPlanilla repo, IUsuarioActual usuarioActual)
+public sealed class ServicioPlanilla(IRepositorioPlanilla repo, IRepositorioAprobaciones aprobaciones, IUsuarioActual usuarioActual)
 {
     private int IdUsuario => usuarioActual.IdUsuario
                              ?? throw new ExcepcionNegocio(TipoError.NoAutorizado, "Debe iniciar sesión.");
@@ -39,10 +40,16 @@ public sealed class ServicioPlanilla(IRepositorioPlanilla repo, IUsuarioActual u
         return await ObtenerEmpleadoAsync(id, ct);
     }
 
+    //Un cambio de salario hecho por alguien que no es el Jefe General queda pendiente de aprobación (012):
+    //se guardan los demás datos con el salario actual y se avisa con la solicitud creada
     public async Task<EmpleadoDto> ActualizarDatosLaboralesAsync(int idEmpleado, DatosLaborales d, CancellationToken ct)
     {
-        if (!await repo.ActualizarDatosLaboralesAsync(idEmpleado, d with { CuentaIBAN = LimpiarIban(d.CuentaIBAN) }, ct))
+        var actual = await ObtenerEmpleadoAsync(idEmpleado, ct);
+        var idSolicitud = await aprobaciones.SolicitarCambioSalarioAsync(idEmpleado, d.TipoSalario, d.MontoSalario, d.MotivoCambio, IdUsuario, ct);
+        var guardar = idSolicitud is null ? d : d with { TipoSalario = actual.TipoSalario, MontoSalario = actual.MontoSalario };
+        if (!await repo.ActualizarDatosLaboralesAsync(idEmpleado, guardar with { CuentaIBAN = LimpiarIban(d.CuentaIBAN) }, ct))
             throw EmpleadoNoExiste();
+        if (idSolicitud is int id) throw ServicioAprobaciones.Pendiente(id, "El cambio de salario");
         return await ObtenerEmpleadoAsync(idEmpleado, ct);
     }
 
