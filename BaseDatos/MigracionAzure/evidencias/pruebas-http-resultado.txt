@@ -1,0 +1,29 @@
+OK: El generador JWT conserva firma, emisor, audiencia y vigencia válidos
+OK: La contraseña se verifica mediante hash y rechaza valores incorrectos
+OK: La cookie entre sitios conserva Secure, HttpOnly y ruta limitada
+OK: La sesión de desarrollo conserva SameSite=Strict
+OK: Production inicia y /health responde sin configurar SQL
+OK: El estado no se almacena en caché
+OK: La sonda de dependencias informa 503 y SQL sin configurar
+OK: El endpoint anterior se conserva sin divulgar nombres de base ni detalles internos
+OK: Habitaciones continúa rechazando el acceso anónimo
+OK: Un JWT inválido no permite consultar Mi perfil
+OK: Un JWT firmado no evade la consulta de sello y autorización en SQL
+OK: El login informa la falta de SQL sin fingir una sesión ni exponer configuración
+OK: CORS admite exclusivamente el origen Firebase configurado con credenciales
+OK: CORS no concede acceso a un origen ajeno
+OK: Production no hereda los orígenes HTTP de desarrollo
+OK: Una cookie no permite renovar desde un origen no autorizado
+OK: La renovación mediante cookie requiere un origen explícito
+OK: La API redirige HTTP a HTTPS cuando no recibe un protocolo reenviado válido
+OK: No se reactiva el aprovisionamiento administrativo anónimo
+OK: El protocolo reenviado de un proxy desconocido se ignora
+OK: PORT configura el puerto del proceso sin requerir un proxy para la sonda interna
+OK: SQL inaccesible devuelve 503 sin cadena, credenciales ni errores internos
+OK: Development conserva el origen local autorizado de Angular
+OK: Una configuración insegura de proxy o una clave JWT ausente impide el arranque
+OK: Una configuración insegura de proxy o una clave JWT ausente impide el arranque
+OK: Una configuración insegura de proxy o una clave JWT ausente impide el arranque
+OK: Una configuración insegura de proxy o una clave JWT ausente impide el arranque
+OK: Una configuración insegura de proxy o una clave JWT ausente impide el arranque
+28 comprobaciones aprobadas. No se conectó con HotelDB ni se modificó SQL Server.

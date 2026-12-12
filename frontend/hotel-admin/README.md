@@ -56,6 +56,8 @@ No se generan APK/AAB ni se cambian dependencias móviles.
 
 ## Ionic, Capacitor, PWA y Firebase Hosting
 
+Las validaciones de formularios preparadas, su cobertura de pruebas y los pendientes se describen en [VALIDACIONES_FORMULARIOS.md](VALIDACIONES_FORMULARIOS.md).
+
 La configuración de publicación, Android, URL pública de la API, versiones,
 pruebas y límites se documenta en [PUBLICACION.md](PUBLICACION.md).
 El desarrollo conserva npm start en HTTP localhost; la publicación se prepara

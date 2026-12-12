@@ -5,6 +5,11 @@
    o con 10 y 11 (Azure). Las definiciones que se reemplazan (coc.sp_CrearPedido, res.sp_CancelarReserva,
    res.sp_RegistrarPago, hab.sp_CambiarEstadoHabitacion) son idénticas en HotelDB_Proyecto.sql y en 011.
 
+   Intercalación: en Azure la base usa SQL_Latin1_General_CP1_CI_AS por defecto, pero todas las columnas
+   son Modern_Spanish_CI_AS. Por eso cada columna de texto nueva (tablas, variables tabla, STRING_SPLIT y
+   columnas calculadas) declara COLLATE Modern_Spanish_CI_AS; sin eso hay conflictos de intercalación.
+   La variable @Calc de res.sp_CancelarReserva conserva el COLLATE que ya tenía Azure.
+
    Qué hace (todo aditivo):
    - Esquema nuevo adm (aprobaciones y configuración) y 12 tablas nuevas.
    - Columnas nuevas con valor por defecto en dbo.Parametro, coc.CategoriaMenu y coc.Pedido.
@@ -104,7 +109,7 @@ GO
    ===================================================================================== */
 IF COL_LENGTH('dbo.Parametro', 'Categoria') IS NULL
     ALTER TABLE dbo.Parametro ADD
-        Categoria   VARCHAR(20)   NULL,
+        Categoria   VARCHAR(20) COLLATE Modern_Spanish_CI_AS   NULL,
         Sensible    BIT           NOT NULL CONSTRAINT DF_Parametro_Sensible DEFAULT 0,
         ValorMinimo DECIMAL(18,4) NULL,
         ValorMaximo DECIMAL(18,4) NULL;
@@ -189,11 +194,11 @@ IF OBJECT_ID('adm.InformacionHotel', 'U') IS NULL
     CREATE TABLE adm.InformacionHotel(
         IdInformacion     TINYINT NOT NULL CONSTRAINT PK_InformacionHotel PRIMARY KEY
                           CONSTRAINT DF_InformacionHotel_Id DEFAULT 1 CONSTRAINT CK_InformacionHotel_Unica CHECK (IdInformacion = 1),
-        NombreHotel       VARCHAR(100) NOT NULL,
-        Telefono          VARCHAR(20)  NULL,
-        Correo            VARCHAR(150) NULL CONSTRAINT CK_InformacionHotel_Correo CHECK (Correo IS NULL OR Correo LIKE '%_@_%._%'),
-        Direccion         VARCHAR(300) NULL,
-        LogoArchivo       VARCHAR(100) NULL,          -- nombre del archivo en el almacén de la API (nunca una ruta del cliente)
+        NombreHotel       VARCHAR(100) COLLATE Modern_Spanish_CI_AS NOT NULL,
+        Telefono          VARCHAR(20) COLLATE Modern_Spanish_CI_AS  NULL,
+        Correo            VARCHAR(150) COLLATE Modern_Spanish_CI_AS NULL CONSTRAINT CK_InformacionHotel_Correo CHECK (Correo IS NULL OR Correo LIKE '%_@_%._%'),
+        Direccion         VARCHAR(300) COLLATE Modern_Spanish_CI_AS NULL,
+        LogoArchivo       VARCHAR(100) COLLATE Modern_Spanish_CI_AS NULL,          -- nombre del archivo en el almacén de la API (nunca una ruta del cliente)
         FechaModificacion DATETIME2(0) NOT NULL CONSTRAINT DF_InformacionHotel_Fecha DEFAULT SYSDATETIME(),
         ModificadoPor     INT NULL CONSTRAINT FK_InformacionHotel_Usuario REFERENCES seg.Usuario(IdUsuario),
         RowVer            ROWVERSION);
@@ -204,7 +209,7 @@ GO
 IF OBJECT_ID('adm.HorarioServicio', 'U') IS NULL
     CREATE TABLE adm.HorarioServicio(
         IdHorario         INT IDENTITY(1,1) CONSTRAINT PK_HorarioServicio PRIMARY KEY,
-        Servicio          VARCHAR(20) NOT NULL CONSTRAINT UQ_HorarioServicio UNIQUE
+        Servicio          VARCHAR(20) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT UQ_HorarioServicio UNIQUE
                           CONSTRAINT CK_HorarioServicio_Servicio CHECK (Servicio IN
                               ('RESTAURANTE','COCTELERIA','SERVICIO_HABITACION','PISCINA','PARQUEO','RECEPCION')),
         HoraApertura      TIME(0) NOT NULL,
@@ -219,7 +224,7 @@ GO
 -- Tipos de correo que el hotel decidió no enviar (los de seguridad y facturación no se pueden apagar)
 IF OBJECT_ID('adm.PreferenciaNotificacion', 'U') IS NULL
     CREATE TABLE adm.PreferenciaNotificacion(
-        Tipo              VARCHAR(30) NOT NULL CONSTRAINT PK_PreferenciaNotificacion PRIMARY KEY
+        Tipo              VARCHAR(30) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT PK_PreferenciaNotificacion PRIMARY KEY
                           CONSTRAINT CK_PreferenciaNotificacion_Tipo CHECK (Tipo IN
                               ('RESERVA_CREADA','RESERVA_CONFIRMADA','RESERVA_CANCELADA','RESERVA_EXPIRADA','CAMBIO_RESERVA','ABONO_VENCIDO')),
         Activa            BIT NOT NULL,
@@ -275,7 +280,7 @@ FROM (VALUES ('PARQUEO', 'Parqueo'), ('LIMPIEZA', 'Limpieza'), ('MANTENIMIENTO',
 WHERE NOT EXISTS (SELECT 1 FROM seg.Modulo m WHERE m.Codigo = v.Codigo);
 
 -- seg.Rol puede no tener Ambito en bases antiguas (igual que en 005)
-DECLARE @roles TABLE (Codigo VARCHAR(30), Nombre VARCHAR(60));
+DECLARE @roles TABLE (Codigo VARCHAR(30) COLLATE Modern_Spanish_CI_AS, Nombre VARCHAR(60) COLLATE Modern_Spanish_CI_AS);
 INSERT @roles VALUES ('PARQUEO', 'Encargado de parqueo'), ('CAMARISTA', 'Camarista'),
                      ('MANTENIMIENTO', 'Mantenimiento'), ('BARTENDER', 'Bartender');
 DECLARE @c VARCHAR(30), @n VARCHAR(60), @sql NVARCHAR(500);
@@ -333,9 +338,9 @@ GO
 IF OBJECT_ID('hab.EspacioParqueo', 'U') IS NULL
     CREATE TABLE hab.EspacioParqueo(
         IdEspacio     INT IDENTITY(1,1) CONSTRAINT PK_EspacioParqueo PRIMARY KEY,
-        Codigo        VARCHAR(10) NOT NULL CONSTRAINT UQ_EspacioParqueo_Codigo UNIQUE,
-        Zona          VARCHAR(40) NULL,
-        Tipo          VARCHAR(12) NOT NULL CONSTRAINT DF_EspacioParqueo_Tipo DEFAULT 'GENERAL'
+        Codigo        VARCHAR(10) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT UQ_EspacioParqueo_Codigo UNIQUE,
+        Zona          VARCHAR(40) COLLATE Modern_Spanish_CI_AS NULL,
+        Tipo          VARCHAR(12) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT DF_EspacioParqueo_Tipo DEFAULT 'GENERAL'
                       CONSTRAINT CK_EspacioParqueo_Tipo CHECK (Tipo IN ('GENERAL','MOTOCICLETA','PREFERENCIAL')),
         Activo        BIT NOT NULL CONSTRAINT DF_EspacioParqueo_Activo DEFAULT 1,
         FechaCreacion DATETIME2(0) NOT NULL CONSTRAINT DF_EspacioParqueo_Fecha DEFAULT SYSDATETIME(),
@@ -350,10 +355,10 @@ BEGIN
         IdEstancia          INT IDENTITY(1,1) CONSTRAINT PK_EstanciaParqueo PRIMARY KEY,
         IdEspacio           INT NOT NULL CONSTRAINT FK_EstanciaParqueo_Espacio REFERENCES hab.EspacioParqueo(IdEspacio),
         IdReserva           INT NOT NULL CONSTRAINT FK_EstanciaParqueo_Reserva REFERENCES res.Reserva(IdReserva),
-        Placa               VARCHAR(10) NOT NULL,
-        TipoVehiculo        VARCHAR(12) NOT NULL CONSTRAINT CK_EstanciaParqueo_TipoVehiculo
+        Placa               VARCHAR(10) COLLATE Modern_Spanish_CI_AS NOT NULL,
+        TipoVehiculo        VARCHAR(12) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT CK_EstanciaParqueo_TipoVehiculo
                             CHECK (TipoVehiculo IN ('AUTOMOVIL','MOTOCICLETA','MICROBUS','PICKUP','OTRO')),
-        Observaciones       VARCHAR(300) NULL,
+        Observaciones       VARCHAR(300) COLLATE Modern_Spanish_CI_AS NULL,
         FechaEntrada        DATETIME2(0) NOT NULL CONSTRAINT DF_EstanciaParqueo_Entrada DEFAULT SYSDATETIME(),
         FechaSalida         DATETIME2(0) NULL,
         RegistradoPor       INT NOT NULL CONSTRAINT FK_EstanciaParqueo_Registro REFERENCES seg.Usuario(IdUsuario),
@@ -377,8 +382,8 @@ BEGIN
         IdIncidente    INT IDENTITY(1,1) CONSTRAINT PK_IncidenteParqueo PRIMARY KEY,
         IdEspacio      INT NOT NULL CONSTRAINT FK_IncidenteParqueo_Espacio REFERENCES hab.EspacioParqueo(IdEspacio),
         IdEstancia     INT NULL CONSTRAINT FK_IncidenteParqueo_Estancia REFERENCES hab.EstanciaParqueo(IdEstancia),
-        Tipo           VARCHAR(12) NOT NULL CONSTRAINT CK_IncidenteParqueo_Tipo CHECK (Tipo IN ('DANO','ROBO','ACCIDENTE','OBSTRUCCION','OTRO')),
-        Descripcion    VARCHAR(500) NOT NULL,
+        Tipo           VARCHAR(12) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT CK_IncidenteParqueo_Tipo CHECK (Tipo IN ('DANO','ROBO','ACCIDENTE','OBSTRUCCION','OTRO')),
+        Descripcion    VARCHAR(500) COLLATE Modern_Spanish_CI_AS NOT NULL,
         FechaIncidente DATETIME2(0) NOT NULL CONSTRAINT DF_IncidenteParqueo_Fecha DEFAULT SYSDATETIME(),
         RegistradoPor  INT NOT NULL CONSTRAINT FK_IncidenteParqueo_Usuario REFERENCES seg.Usuario(IdUsuario));
     CREATE INDEX IX_IncidenteParqueo_Fecha ON hab.IncidenteParqueo(FechaIncidente);
@@ -672,13 +677,13 @@ IF OBJECT_ID('hab.SolicitudMantenimiento', 'U') IS NULL
 BEGIN
     CREATE TABLE hab.SolicitudMantenimiento(
         IdSolicitud       INT IDENTITY(1,1) CONSTRAINT PK_SolicitudMantenimiento PRIMARY KEY,
-        CodigoSolicitud   AS ('MAN-' + RIGHT('000000' + CAST(IdSolicitud AS VARCHAR(10)), 6)) PERSISTED,
+        CodigoSolicitud   AS ('MAN-' + RIGHT('000000' + CAST(IdSolicitud AS VARCHAR(10)), 6)) COLLATE Modern_Spanish_CI_AS PERSISTED,
         IdHabitacion      INT NULL CONSTRAINT FK_SolicitudMant_Habitacion REFERENCES hab.Habitacion(IdHabitacion),
-        Ubicacion         VARCHAR(100) NULL,                -- áreas que no son habitaciones (piscina, lobby...)
-        Descripcion       VARCHAR(500) NOT NULL,
-        Prioridad         VARCHAR(8) NOT NULL CONSTRAINT DF_SolicitudMant_Prioridad DEFAULT 'MEDIA'
+        Ubicacion         VARCHAR(100) COLLATE Modern_Spanish_CI_AS NULL,                -- áreas que no son habitaciones (piscina, lobby...)
+        Descripcion       VARCHAR(500) COLLATE Modern_Spanish_CI_AS NOT NULL,
+        Prioridad         VARCHAR(8) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT DF_SolicitudMant_Prioridad DEFAULT 'MEDIA'
                           CONSTRAINT CK_SolicitudMant_Prioridad CHECK (Prioridad IN ('BAJA','MEDIA','ALTA','URGENTE')),
-        Estado            VARCHAR(10) NOT NULL CONSTRAINT DF_SolicitudMant_Estado DEFAULT 'PENDIENTE'
+        Estado            VARCHAR(10) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT DF_SolicitudMant_Estado DEFAULT 'PENDIENTE'
                           CONSTRAINT CK_SolicitudMant_Estado CHECK (Estado IN ('PENDIENTE','EN_PROCESO','FINALIZADA','CANCELADA')),
         FueraDeServicio   BIT NOT NULL CONSTRAINT DF_SolicitudMant_FdS DEFAULT 0,
         IdTecnico         INT NULL CONSTRAINT FK_SolicitudMant_Tecnico REFERENCES rh.Empleado(IdEmpleado),
@@ -687,7 +692,7 @@ BEGIN
         FechaReporte      DATETIME2(0) NOT NULL CONSTRAINT DF_SolicitudMant_Fecha DEFAULT SYSDATETIME(),
         FechaInicio       DATETIME2(0) NULL,
         FechaFin          DATETIME2(0) NULL,
-        ResultadoFinal    VARCHAR(500) NULL,
+        ResultadoFinal    VARCHAR(500) COLLATE Modern_Spanish_CI_AS NULL,
         RowVer            ROWVERSION,
         CONSTRAINT CK_SolicitudMant_Lugar  CHECK (IdHabitacion IS NOT NULL OR Ubicacion IS NOT NULL),
         CONSTRAINT CK_SolicitudMant_FdS    CHECK (FueraDeServicio = 0 OR IdHabitacion IS NOT NULL),
@@ -706,7 +711,7 @@ BEGIN
     CREATE TABLE hab.NotaMantenimiento(
         IdNota      INT IDENTITY(1,1) CONSTRAINT PK_NotaMantenimiento PRIMARY KEY,
         IdSolicitud INT NOT NULL CONSTRAINT FK_NotaMant_Solicitud REFERENCES hab.SolicitudMantenimiento(IdSolicitud),
-        Texto       VARCHAR(500) NOT NULL,
+        Texto       VARCHAR(500) COLLATE Modern_Spanish_CI_AS NOT NULL,
         IdUsuario   INT NOT NULL CONSTRAINT FK_NotaMant_Usuario REFERENCES seg.Usuario(IdUsuario),
         Fecha       DATETIME2(0) NOT NULL CONSTRAINT DF_NotaMant_Fecha DEFAULT SYSDATETIME());
     CREATE INDEX IX_NotaMant_Solicitud ON hab.NotaMantenimiento(IdSolicitud, Fecha);
@@ -935,7 +940,7 @@ BEGIN
     LEFT JOIN hab.Habitacion h ON h.IdHabitacion = s.IdHabitacion
     LEFT JOIN dbo.Persona t ON t.IdPersona = s.IdTecnico
     JOIN dbo.Persona r ON r.IdPersona = s.ReportadoPor
-    WHERE (@Estado IS NULL OR s.Estado IN (SELECT LTRIM(RTRIM(value)) FROM STRING_SPLIT(@Estado, ',')))
+    WHERE (@Estado IS NULL OR s.Estado IN (SELECT LTRIM(RTRIM(value)) COLLATE Modern_Spanish_CI_AS FROM STRING_SPLIT(@Estado, ',')))
       AND (@Prioridad IS NULL OR s.Prioridad = @Prioridad)
       AND (@IdHabitacion IS NULL OR s.IdHabitacion = @IdHabitacion)
       AND (@SoloAsignadasAMi = 0 OR s.IdTecnico = @IdUsuario)
@@ -1034,12 +1039,12 @@ BEGIN
         IdLimpieza    INT IDENTITY(1,1) CONSTRAINT PK_Limpieza PRIMARY KEY,
         IdHabitacion  INT NOT NULL CONSTRAINT FK_Limpieza_Habitacion REFERENCES hab.Habitacion(IdHabitacion),
         IdEmpleado    INT NOT NULL CONSTRAINT FK_Limpieza_Empleado REFERENCES rh.Empleado(IdEmpleado),
-        Estado        VARCHAR(10) NOT NULL CONSTRAINT DF_Limpieza_Estado DEFAULT 'EN_PROCESO'
+        Estado        VARCHAR(10) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT DF_Limpieza_Estado DEFAULT 'EN_PROCESO'
                       CONSTRAINT CK_Limpieza_Estado CHECK (Estado IN ('EN_PROCESO','FINALIZADA')),
         FechaInicio   DATETIME2(0) NOT NULL CONSTRAINT DF_Limpieza_Inicio DEFAULT SYSDATETIME(),
         FechaFin      DATETIME2(0) NULL,
         FinalizadaPor INT NULL CONSTRAINT FK_Limpieza_Finaliza REFERENCES seg.Usuario(IdUsuario),
-        Observaciones VARCHAR(300) NULL,
+        Observaciones VARCHAR(300) COLLATE Modern_Spanish_CI_AS NULL,
         CONSTRAINT CK_Limpieza_Fechas CHECK ((Estado = 'EN_PROCESO' AND FechaFin IS NULL AND FinalizadaPor IS NULL)
                                           OR (Estado = 'FINALIZADA' AND FechaFin IS NOT NULL AND FechaFin >= FechaInicio AND FinalizadaPor IS NOT NULL)));
     CREATE UNIQUE INDEX UX_Limpieza_EnProceso ON hab.Limpieza(IdHabitacion) WHERE Estado = 'EN_PROCESO';
@@ -1200,7 +1205,7 @@ GO
    solo de bar avanza solo. En pedidos mixtos la cocina sigue manejando el estado del pedido
    ===================================================================================== */
 IF COL_LENGTH('coc.CategoriaMenu', 'Area') IS NULL
-    ALTER TABLE coc.CategoriaMenu ADD Area VARCHAR(6) NOT NULL CONSTRAINT DF_CategoriaMenu_Area DEFAULT 'COCINA'
+    ALTER TABLE coc.CategoriaMenu ADD Area VARCHAR(6) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT DF_CategoriaMenu_Area DEFAULT 'COCINA'
         CONSTRAINT CK_CategoriaMenu_Area CHECK (Area IN ('COCINA','BAR'));
 GO
 IF @@TRANCOUNT = 0 SET NOEXEC ON;
@@ -1210,9 +1215,9 @@ UPDATE coc.CategoriaMenu SET Area = 'BAR' WHERE Nombre = N'Bebidas' AND Area = '
     AND NOT EXISTS (SELECT 1 FROM coc.CategoriaMenu WHERE Area = 'BAR');
 IF COL_LENGTH('coc.Pedido', 'Destino') IS NULL
     ALTER TABLE coc.Pedido ADD
-        Destino   VARCHAR(12) NOT NULL CONSTRAINT DF_Pedido_Destino DEFAULT 'HABITACION'
+        Destino   VARCHAR(12) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT DF_Pedido_Destino DEFAULT 'HABITACION'
                   CONSTRAINT CK_Pedido_Destino CHECK (Destino IN ('HABITACION','RESTAURANTE','PISCINA')),
-        Ubicacion VARCHAR(30) NULL;     -- mesa del restaurante o lugar en la piscina
+        Ubicacion VARCHAR(30) COLLATE Modern_Spanish_CI_AS NULL;     -- mesa del restaurante o lugar en la piscina
 GO
 IF @@TRANCOUNT = 0 SET NOEXEC ON;
 GO
@@ -1227,7 +1232,7 @@ IF OBJECT_ID('coc.PreparacionBar', 'U') IS NULL
     CREATE TABLE coc.PreparacionBar(
         IdPedidoDetalle INT NOT NULL CONSTRAINT PK_PreparacionBar PRIMARY KEY
                         CONSTRAINT FK_PreparacionBar_Detalle REFERENCES coc.PedidoDetalle(IdPedidoDetalle),
-        Estado          VARCHAR(15) NOT NULL CONSTRAINT CK_PreparacionBar_Estado CHECK (Estado IN ('EN_PREPARACION','LISTO')),
+        Estado          VARCHAR(15) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT CK_PreparacionBar_Estado CHECK (Estado IN ('EN_PREPARACION','LISTO')),
         IdBartender     INT NOT NULL CONSTRAINT FK_PreparacionBar_Usuario REFERENCES seg.Usuario(IdUsuario),
         FechaInicio     DATETIME2(0) NOT NULL CONSTRAINT DF_PreparacionBar_Inicio DEFAULT SYSDATETIME(),
         FechaListo      DATETIME2(0) NULL,
@@ -1355,7 +1360,7 @@ BEGIN
     FROM coc.fn_LineasBar() l
     LEFT JOIN dbo.Persona u ON u.IdPersona = l.IdBartender
     WHERE ((@Estado IS NULL AND l.EstadoLinea IN ('PENDIENTE','EN_PREPARACION','LISTO'))
-           OR l.EstadoLinea IN (SELECT LTRIM(RTRIM(value)) FROM STRING_SPLIT(@Estado, ',')))
+           OR l.EstadoLinea IN (SELECT LTRIM(RTRIM(value)) COLLATE Modern_Spanish_CI_AS FROM STRING_SPLIT(@Estado, ',')))
       AND (@Fecha IS NULL OR CAST(l.FechaPedido AS DATE) = @Fecha)
     ORDER BY CASE l.EstadoLinea WHEN 'PENDIENTE' THEN 0 WHEN 'EN_PREPARACION' THEN 1 WHEN 'LISTO' THEN 2 ELSE 3 END,
              l.FechaPedido, l.IdPedidoDetalle
@@ -1546,26 +1551,26 @@ IF OBJECT_ID('adm.SolicitudAprobacion', 'U') IS NULL
 BEGIN
     CREATE TABLE adm.SolicitudAprobacion(
         IdSolicitud        INT IDENTITY(1,1) CONSTRAINT PK_SolicitudAprobacion PRIMARY KEY,
-        CodigoSolicitud    AS ('APR-' + RIGHT('000000' + CAST(IdSolicitud AS VARCHAR(10)), 6)) PERSISTED,
-        Tipo               VARCHAR(30) NOT NULL CONSTRAINT CK_SolicitudAprob_Tipo CHECK (Tipo IN
+        CodigoSolicitud    AS ('APR-' + RIGHT('000000' + CAST(IdSolicitud AS VARCHAR(10)), 6)) COLLATE Modern_Spanish_CI_AS PERSISTED,
+        Tipo               VARCHAR(30) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT CK_SolicitudAprob_Tipo CHECK (Tipo IN
                                ('DESCUENTO_EXTRAORDINARIO','CAMBIO_SALARIO','CAMBIO_TARIFA_HABITACION','CAMBIO_PRECIO_PRODUCTO',
                                 'DEVOLUCION_EXCEPCIONAL','CANCELACION_EXCEPCIONAL','CAMBIO_PARAMETRO','OTRA')),
-        Entidad            VARCHAR(20) NOT NULL CONSTRAINT CK_SolicitudAprob_Entidad CHECK (Entidad IN
+        Entidad            VARCHAR(20) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT CK_SolicitudAprob_Entidad CHECK (Entidad IN
                                ('RESERVA','EMPLEADO','TIPO_HABITACION','PRODUCTO','PARAMETRO','GENERAL')),
         IdEntidad          INT NULL,
-        Referencia         VARCHAR(50) NULL,           -- clave legible (código de reserva, parámetro...)
-        Resumen            VARCHAR(300) NOT NULL,
-        Datos              VARCHAR(MAX) NOT NULL CONSTRAINT CK_SolicitudAprob_Datos CHECK (ISJSON(Datos) = 1),
-        Motivo             VARCHAR(500) NOT NULL,
-        Estado             VARCHAR(10) NOT NULL CONSTRAINT DF_SolicitudAprob_Estado DEFAULT 'PENDIENTE'
+        Referencia         VARCHAR(50) COLLATE Modern_Spanish_CI_AS NULL,           -- clave legible (código de reserva, parámetro...)
+        Resumen            VARCHAR(300) COLLATE Modern_Spanish_CI_AS NOT NULL,
+        Datos              VARCHAR(MAX) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT CK_SolicitudAprob_Datos CHECK (ISJSON(Datos) = 1),
+        Motivo             VARCHAR(500) COLLATE Modern_Spanish_CI_AS NOT NULL,
+        Estado             VARCHAR(10) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT DF_SolicitudAprob_Estado DEFAULT 'PENDIENTE'
                            CONSTRAINT CK_SolicitudAprob_Estado CHECK (Estado IN ('PENDIENTE','APROBADA','RECHAZADA','CANCELADA')),
         SolicitadoPor      INT NOT NULL CONSTRAINT FK_SolicitudAprob_Solicita REFERENCES seg.Usuario(IdUsuario),
         FechaSolicitud     DATETIME2(0) NOT NULL CONSTRAINT DF_SolicitudAprob_Fecha DEFAULT SYSDATETIME(),
         ResueltoPor        INT NULL CONSTRAINT FK_SolicitudAprob_Resuelve REFERENCES seg.Usuario(IdUsuario),
         FechaResolucion    DATETIME2(0) NULL,
-        MotivoResolucion   VARCHAR(500) NULL,
+        MotivoResolucion   VARCHAR(500) COLLATE Modern_Spanish_CI_AS NULL,
         FechaEjecucion     DATETIME2(0) NULL,
-        ResultadoEjecucion VARCHAR(300) NULL,
+        ResultadoEjecucion VARCHAR(300) COLLATE Modern_Spanish_CI_AS NULL,
         RowVer             ROWVERSION,
         CONSTRAINT CK_SolicitudAprob_Resolucion CHECK (
                (Estado = 'PENDIENTE' AND ResueltoPor IS NULL AND FechaResolucion IS NULL AND MotivoResolucion IS NULL)
@@ -2039,7 +2044,7 @@ BEGIN
     SET NOCOUNT ON; SET XACT_ABORT ON;
     DECLARE @Ahora DATETIME2(0) = SYSDATETIME(), @Estado VARCHAR(12), @IdCliente INT, @IdFactura INT,
             @Retenido DECIMAL(12,2), @Desc VARCHAR(200), @PctExc DECIMAL(5,2);
-    DECLARE @Calc TABLE (HorasAntelacion INT, IdPolitica INT, Politica VARCHAR(80), PorcentajePenalizacion DECIMAL(5,2),
+    DECLARE @Calc TABLE (HorasAntelacion INT, IdPolitica INT, Politica VARCHAR(80) COLLATE Modern_Spanish_CI_AS, PorcentajePenalizacion DECIMAL(5,2),
                          EsFrecuente BIT, PorcentajeAplicado DECIMAL(5,2), MontoPagado DECIMAL(12,2),
                          MontoRetenido DECIMAL(12,2), MontoReembolso DECIMAL(12,2));
     IF @IdClienteSolicitante IS NULL EXEC seg.sp_ExigirPermiso @IdUsuario, 'RESERVAS', 'A';
@@ -2141,7 +2146,7 @@ BEGIN
     JOIN dbo.Persona ps ON ps.IdPersona = s.SolicitadoPor
     LEFT JOIN dbo.Persona pr ON pr.IdPersona = s.ResueltoPor
     WHERE (@SoloPropias = 0 OR s.SolicitadoPor = @IdUsuario)
-      AND (@Estado IS NULL OR s.Estado IN (SELECT LTRIM(RTRIM(value)) FROM STRING_SPLIT(@Estado, ',')))
+      AND (@Estado IS NULL OR s.Estado IN (SELECT LTRIM(RTRIM(value)) COLLATE Modern_Spanish_CI_AS FROM STRING_SPLIT(@Estado, ',')))
       AND (@Tipo IS NULL OR s.Tipo = @Tipo)
       AND (@Desde IS NULL OR s.FechaSolicitud >= @Desde)
       AND (@Hasta IS NULL OR s.FechaSolicitud < DATEADD(DAY, 1, @Hasta))
@@ -2370,11 +2375,11 @@ IF OBJECT_ID('res.Cotizacion', 'U') IS NULL
 BEGIN
     CREATE TABLE res.Cotizacion(
         IdCotizacion       INT IDENTITY(1,1) CONSTRAINT PK_Cotizacion PRIMARY KEY,
-        CodigoCotizacion   AS ('COT-' + RIGHT('0000000' + CAST(IdCotizacion AS VARCHAR(10)), 7)) PERSISTED,
+        CodigoCotizacion   AS ('COT-' + RIGHT('0000000' + CAST(IdCotizacion AS VARCHAR(10)), 7)) COLLATE Modern_Spanish_CI_AS PERSISTED,
         IdCliente          INT NULL CONSTRAINT FK_Cotizacion_Cliente REFERENCES res.Cliente(IdCliente),
-        NombreCliente      VARCHAR(160) NOT NULL,
-        Telefono           VARCHAR(20) NULL,
-        Correo             VARCHAR(150) NULL CONSTRAINT CK_Cotizacion_Correo CHECK (Correo IS NULL OR Correo LIKE '%_@_%._%'),
+        NombreCliente      VARCHAR(160) COLLATE Modern_Spanish_CI_AS NOT NULL,
+        Telefono           VARCHAR(20) COLLATE Modern_Spanish_CI_AS NULL,
+        Correo             VARCHAR(150) COLLATE Modern_Spanish_CI_AS NULL CONSTRAINT CK_Cotizacion_Correo CHECK (Correo IS NULL OR Correo LIKE '%_@_%._%'),
         FechaEntrada       DATE NOT NULL,
         FechaSalida        DATE NOT NULL,
         IdDescuento        INT NULL CONSTRAINT FK_Cotizacion_Descuento REFERENCES res.Descuento(IdDescuento),
@@ -2386,12 +2391,12 @@ BEGIN
         Total              DECIMAL(12,2) NOT NULL,
         PorcentajeAnticipo DECIMAL(5,2)  NOT NULL,
         Anticipo           DECIMAL(12,2) NOT NULL,     -- sobre el hospedaje, igual que la reservación
-        Estado             VARCHAR(10) NOT NULL CONSTRAINT DF_Cotizacion_Estado DEFAULT 'PENDIENTE'
+        Estado             VARCHAR(10) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT DF_Cotizacion_Estado DEFAULT 'PENDIENTE'
                            CONSTRAINT CK_Cotizacion_Estado CHECK (Estado IN ('PENDIENTE','ACEPTADA','RECHAZADA')),
         FechaVencimiento   DATE NOT NULL,
         IdReserva          INT NULL CONSTRAINT FK_Cotizacion_Reserva REFERENCES res.Reserva(IdReserva),
-        Observaciones      VARCHAR(500) NULL,
-        MotivoRechazo      VARCHAR(300) NULL,
+        Observaciones      VARCHAR(500) COLLATE Modern_Spanish_CI_AS NULL,
+        MotivoRechazo      VARCHAR(300) COLLATE Modern_Spanish_CI_AS NULL,
         CreadoPor          INT NOT NULL CONSTRAINT FK_Cotizacion_Creador REFERENCES seg.Usuario(IdUsuario),
         FechaCreacion      DATETIME2(0) NOT NULL CONSTRAINT DF_Cotizacion_Fecha DEFAULT SYSDATETIME(),
         ModificadoPor      INT NULL CONSTRAINT FK_Cotizacion_Modifica REFERENCES seg.Usuario(IdUsuario),

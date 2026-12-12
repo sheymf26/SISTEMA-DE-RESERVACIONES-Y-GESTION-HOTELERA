@@ -6,6 +6,7 @@ type Loader = NonNullable<Route['loadComponent']>;
 
 // Pantalla de cada módulo; los que no tienen backend muestran la página genérica
 const PAGES: Record<string, Loader> = {
+  notificaciones: () => import('./features/notifications/notifications.component').then(m => m.NotificationsComponent),
   dashboard: () =>
     import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
   'mi-perfil': () =>

@@ -47,7 +47,9 @@ public static class ServiciosSeguridad
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             //App de clientes: usuario con rol de ámbito APP (su IdUsuario es también su IdCliente)
-            .AddPolicy(Politicas.Cliente, p => p.RequireAuthenticatedUser().RequireClaim(ClaimsHotel.App, "true"));
+            .AddPolicy(Politicas.Cliente, p => p.RequireAuthenticatedUser().RequireClaim(ClaimsHotel.App, "true"))
+            .AddPolicy("CentroNotificaciones", p => p.RequireAuthenticatedUser().RequireClaim(ClaimsHotel.Sistema, "true")
+                .RequireAssertion(c => !c.User.HasClaim("password_pendiente", "true")));
 
         return services;
     }

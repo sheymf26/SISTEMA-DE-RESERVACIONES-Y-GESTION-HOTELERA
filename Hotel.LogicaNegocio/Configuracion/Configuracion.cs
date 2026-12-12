@@ -1,3 +1,4 @@
+using Hotel.LogicaNegocio.Validaciones;
 using System.ComponentModel.DataAnnotations;
 using Hotel.LogicaNegocio.Abstracciones;
 using Hotel.LogicaNegocio.Errores;
@@ -13,8 +14,8 @@ namespace Hotel.LogicaNegocio.Configuracion;
 
 public sealed record DatosHotel(
     [Required(ErrorMessage = "Indique el nombre del hotel."), StringLength(100)] string NombreHotel,
-    [StringLength(20)] string? Telefono = null,
-    [EmailAddress(ErrorMessage = "El correo no es válido."), StringLength(150)] string? Correo = null,
+    [StringLength(30), TelefonoContacto] string? Telefono = null,
+    [CorreoContacto, StringLength(150)] string? Correo = null,
     [StringLength(300)] string? Direccion = null);
 
 public sealed record SolicitudParametro(
@@ -106,7 +107,7 @@ public sealed class ServicioConfiguracion(IRepositorioConfiguracion repo, IUsuar
 
     public async Task<InformacionHotelDto> GuardarHotelAsync(DatosHotel d, CancellationToken ct)
     {
-        await repo.GuardarHotelAsync(d, IdUsuario, ct);
+        await repo.GuardarHotelAsync(d with { NombreHotel = DatosEntrada.Texto(d.NombreHotel), Telefono = DatosEntrada.Telefono(d.Telefono), Correo = string.IsNullOrWhiteSpace(d.Correo) ? null : d.Correo.Trim().ToLowerInvariant(), Direccion = d.Direccion?.Trim() }, IdUsuario, ct);
         return await ObtenerHotelAsync(ct);
     }
 

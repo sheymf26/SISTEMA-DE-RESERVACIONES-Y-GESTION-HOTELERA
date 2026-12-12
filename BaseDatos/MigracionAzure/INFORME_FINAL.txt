@@ -1,0 +1,43 @@
+CIERRE DOCUMENTAL DE LA MIGRACIÓN HOTELDB A AZURE — 5 DE DICIEMBRE DE 2026
+
+ESTADO: MIGRACIÓN COMPLETADA SEGÚN LA EVIDENCIA EXISTENTE.
+En este cierre no se conectó a las bases, no se repitió la migración, no se ejecutaron scripts ni se repitieron las pruebas.
+
+Origen: Jafet\SQLEXPRESS / HotelDB. Se conservó la base local y sus datos.
+Destino: hotel-sql-progra-2026.database.windows.net / HotelDB, France Central según la configuración comunicada por el propietario. Se utilizó la base existente; no se creó otra base Azure.
+
+RESULTADOS CONFIRMADOS EN LOS ARCHIVOS GUARDADOS
+- 51 tablas y 437 registros coincidentes con el origen actual al terminar la validación.
+- 89 procedimientos, 11 funciones, 3 vistas y 30 triggers conservados.
+- 240 habitaciones, Jefe activo con IdUsuario 12, contraseña protegida, empleado y 7 roles conservados.
+- Historial de migraciones 001–011 completo.
+- 76 llaves foráneas, relaciones, PK y claves únicas verificadas; se conservaron los nombres originales de 15 restricciones que DacFx había regenerado.
+- 74 permisos GRANT/DENY de rol_api restaurados y comparados con el origen.
+- CHECKDB y CHECKCONSTRAINTS satisfactorios, según la ejecución documentada.
+- 70 comprobaciones de lectura del backend aprobadas contra Azure, sin modificar registros.
+- Compilación ASP.NET Core correcta: 0 errores y 0 advertencias. Otras suites guardadas: 37 comprobaciones de habitaciones y 28 de HTTP aprobadas.
+
+MÉTODO Y COMPATIBILIDAD
+Respaldo completo COPY_ONLY con CHECKSUM, verificado y restaurado realmente en una copia local. BACPAC exportado y probado. La migración definitiva usó un plan de esquema DacFx adaptado y SqlBulkCopy con preservación de identidades y datos, con validación SHA256 y confirmación transaccional.
+Azure conserva su intercalación predeterminada SQL_Latin1_General_CP1_CI_AS; las intercalaciones de columnas del origen Modern_Spanish_CI_AS se conservaron explícitamente. Los nombres automáticos de restricciones y los permisos de rol_api se completaron en transacciones posteriores antes de la validación final satisfactoria.
+Los ROWVERSION técnicos de cuatro tablas se regeneraron en el destino; su tipo y función se preservaron. Las restantes columnas se compararon por SHA256, incluidas contraseñas protegidas y sellos de seguridad.
+Se conservaron los 32 GB y el objetivo de servicio existente GP_S_Gen5_2. No se cambió la modalidad ni se activó facturación adicional.
+
+ARCHIVOS Y SEGURIDAD
+Los seis archivos de trabajo revisados se archivaron en BaseDatos/MigracionAzure, junto con cuatro logs, este informe, README y exclusiones de Git. Solo se normalizaron rutas locales de los ejemplares archivados; las herramientas no se ejecutaron.
+No se detectaron contraseñas incrustadas, cadenas con credenciales, tokens reales ni claves privadas en los seis archivos y los logs revisados. Las coincidencias de nombres password corresponden a SecureString y referencias de variables, no a valores secretos. Las credenciales cifradas, los paquetes y los respaldos permanecen fuera de Git.
+Los cambios previos del repositorio en el contexto EF, despliegue Oracle, migraciones locales, pruebas y configuración pública del frontend se conservaron sin modificarlos durante este cierre. Se mantuvo la rama Pruebas, sin commits ni push.
+
+RESPALDO COMPLETO CONSERVADO
+C:\Program Files\Microsoft SQL Server\MSSQL17.SQLEXPRESS\MSSQL\Backup\HotelDB_pre010_20261205_004112_7396BF75-C082-4AAA-971E-DF63BBA2841D.bak
+
+EVIDENCIA PRIVADA LEÍDA, NO PUBLICADA
+C:\Users\jafet\AppData\Local\HotelDB-Migracion-Azure\verificacion-final-azure.json
+Correcto=true; Tablas=51; Filas=437; PruebasBackend=70; OrigenLocalActualCoincide=true; NoSeModificaronRegistros=true.
+permisos-rol-api-restaurados.json: Correcto=true, Cantidad=74.
+conectividad-oracle-evaluacion.json: IPOracleAutorizadaEnReglas=true, ConexionDesdeOracleProbada=false, OracleModificado=false.
+
+PENDIENTES
+No constan objetos, registros o migraciones pendientes de transferir.
+Estamos preparados para el siguiente objetivo: configurar de forma segura la conexión del backend de Oracle a Azure y probarla desde esa instancia. Esa conexión aún no se ha realizado. La conectividad y el estado actual en tiempo real no se revalidaron en este cierre, por instrucción del propietario.
+Oracle, Firebase y GitHub Actions no fueron modificados ni configurados.

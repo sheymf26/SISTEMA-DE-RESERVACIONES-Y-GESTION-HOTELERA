@@ -1,3 +1,6 @@
+import { integerError, textError, validDate } from '../../shared/validation';
+import { positiveMoneyError } from '../../shared/money';
+import { contactError, identificationError, normalizeContact, normalizeId } from '../../shared/validation';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -13,6 +16,7 @@ import { ApiSessionService } from '../../core/session/api-session.service';
 import { ApiAction } from '../../shared/action';
 import { DialogComponent } from '../../shared/dialog/dialog.component';
 import { CrcPipe, today } from '../../shared/format';
+import { formatIban, isValidCostaRicaIban, normalizeIban } from '../../shared/iban';
 import { PagerComponent } from '../../shared/pager/pager.component';
 import { ID_TYPES } from '../reservations/models/reservation-api';
 import {
@@ -96,15 +100,20 @@ export class EmployeesComponent implements OnInit {
   }
 
   async register(): Promise<void> {
-    const p = this.person;
-    if (!p.identificacion.trim() || !p.nombre.trim() || !p.apellidos.trim() || !p.correo.trim())
-      return this.form.fail('Completa identificación, nombre, apellidos y correo.');
-    if (!this.job.idPuesto || !(this.job.montoSalario > 0)) return this.form.fail('Indica el puesto y un salario mayor a cero.');
+    const p = normalizeContact(this.person);
+    const error = contactError(p) ?? identificationError(p.tipoIdentificacion, p.identificacion);
+    if (error) return this.form.fail(error);
+    this.person = normalizeContact({ ...p, identificacion: normalizeId(p.identificacion) });
+    const jobError = integerError(this.job.idPuesto, 'Puesto', 1, 2147483647) ?? positiveMoneyError(this.job.montoSalario);
+    if (jobError) return this.form.fail(jobError);
+    const reasonError = textError(this.salaryReason, 'el motivo del cambio', 500, false);
+    if (reasonError) return this.form.fail(reasonError);
     const iban = this.iban(this.job.cuentaIBAN);
-    if (iban && iban.length !== 22) return this.form.fail('La cuenta IBAN de Costa Rica tiene 22 caracteres (CR + 20).');
+    if (iban && !isValidCostaRicaIban(iban)) return this.form.fail('El IBAN debe tener CR, 20 dígitos y dígitos de control válidos.');
+    if (!validDate(this.job.fechaIngreso)) return this.form.fail('Indica una fecha de ingreso válida.');
     const ok = await this.form.run(async () => {
       const employee = await firstValueFrom(
-        this.api.registerEmployee({ ...p, telefono: p.telefono?.trim() || null }, { ...this.job, cuentaIBAN: iban }),
+        this.api.registerEmployee({ ...p, identificacion: normalizeId(p.identificacion) }, { ...this.job, cuentaIBAN: iban }),
       );
       this.creating.set(false);
       this.selected.set(employee);
@@ -124,9 +133,12 @@ export class EmployeesComponent implements OnInit {
   async saveJob(): Promise<void> {
     const e = this.selected();
     if (!e) return;
-    if (!this.job.idPuesto || !(this.job.montoSalario > 0)) return this.form.fail('Indica el puesto y un salario mayor a cero.');
+    const jobError = integerError(this.job.idPuesto, 'Puesto', 1, 2147483647) ?? positiveMoneyError(this.job.montoSalario);
+    if (jobError) return this.form.fail(jobError);
+    const reasonError = textError(this.salaryReason, 'el motivo del cambio', 500, false);
+    if (reasonError) return this.form.fail(reasonError);
     const iban = this.iban(this.job.cuentaIBAN);
-    if (iban && iban.length !== 22) return this.form.fail('La cuenta IBAN de Costa Rica tiene 22 caracteres (CR + 20).');
+    if (iban && !isValidCostaRicaIban(iban)) return this.form.fail('El IBAN debe tener CR, 20 dígitos y dígitos de control válidos.');
     const job: JobData = {
       idPuesto: this.job.idPuesto,
       tipoSalario: this.job.tipoSalario,
@@ -160,9 +172,11 @@ export class EmployeesComponent implements OnInit {
 
   async saveContact(): Promise<void> {
     const e = this.selected();
-    const p = this.person;
+    const p = normalizeContact(this.person);
     if (!e) return;
-    if (!p.nombre.trim() || !p.apellidos.trim() || !p.correo.trim()) return this.form.fail('Nombre, apellidos y correo son obligatorios.');
+    const error = contactError(p);
+    if (error) return this.form.fail(error);
+    this.person = normalizeContact(p);
     await this.form.run(async () => {
       const updated = await firstValueFrom(
         this.api.updateContact(e.idEmpleado, {
@@ -209,7 +223,8 @@ export class EmployeesComponent implements OnInit {
     const current = this.position();
     const nombre = this.positionName.trim();
     if (!current) return;
-    if (!nombre) return this.form.fail('Indica el nombre del puesto.');
+    const error = textError(nombre, 'el nombre del puesto', 60);
+    if (error) return this.form.fail(error);
     const ok = await this.form.run(() =>
       current === 'new'
         ? firstValueFrom(this.api.createPosition({ nombre, idRol: null, activo: this.positionActive }))
@@ -223,7 +238,11 @@ export class EmployeesComponent implements OnInit {
 
   // El IBAN se acepta con espacios; la API guarda los 22 caracteres sin ellos
   private iban(value: string | null): string | null {
-    return value?.replace(/\s+/g, '').toUpperCase() || null;
+    return normalizeIban(value);
+  }
+
+  formatIbanInput(): void {
+    this.job.cuentaIBAN = formatIban(this.job.cuentaIBAN);
   }
 
   private fill(e: Employee): void {

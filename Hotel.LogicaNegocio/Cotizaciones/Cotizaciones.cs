@@ -1,8 +1,10 @@
+using Hotel.LogicaNegocio.Validaciones;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using Hotel.LogicaNegocio.Abstracciones;
 using Hotel.LogicaNegocio.Errores;
 using Hotel.LogicaNegocio.Reservas;
+using Hotel.LogicaNegocio.Facturacion;
 
 namespace Hotel.LogicaNegocio.Cotizaciones;
 
@@ -25,12 +27,12 @@ public sealed record ServicioCotizacion(
 //IdCliente (registrado) o NombreCliente + contacto (prospecto)
 public sealed record DatosCotizacion(
     DateOnly FechaEntrada,
-    DateOnly FechaSalida,
+    [FechaPosterior(nameof(FechaEntrada))] DateOnly FechaSalida,
     [Required, MinLength(1, ErrorMessage = "Agregue al menos un tipo de habitación."), MaxLength(20)] List<LineaCotizacion> Habitaciones,
     int? IdCliente = null,
     [StringLength(160)] string? NombreCliente = null,
-    [StringLength(20)] string? Telefono = null,
-    [EmailAddress(ErrorMessage = "El correo no es válido."), StringLength(150)] string? Correo = null,
+    [StringLength(30), TelefonoContacto] string? Telefono = null,
+    [CorreoContacto, StringLength(150)] string? Correo = null,
     [MaxLength(30)] List<ServicioCotizacion>? Servicios = null,
     [StringLength(30)] string? CodigoDescuento = null,
     [StringLength(500)] string? Observaciones = null);
@@ -39,7 +41,8 @@ public sealed record SolicitudRechazoCotizacion([Required(ErrorMessage = "Indiqu
 
 public sealed record SolicitudConversion(
     int? IdCliente = null,
-    [RegularExpression("^(RECEPCION|WEB|APP)$", ErrorMessage = "Canal: RECEPCION, WEB o APP.")] string Canal = "RECEPCION");
+    [RegularExpression("^(RECEPCION|WEB|APP)$", ErrorMessage = "Canal: RECEPCION, WEB o APP.")] string Canal = "RECEPCION",
+    int? VersionPoliticaAceptada = null, bool AceptaPolitica = false, SolicitudPreferenciaFactura? Facturacion = null);
 
 public sealed class FiltroCotizaciones : FiltroPaginado
 {

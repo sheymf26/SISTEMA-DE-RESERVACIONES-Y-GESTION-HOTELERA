@@ -13,18 +13,35 @@ public sealed class ServicioFacturacion(IRepositorioFacturacion repo, IUsuarioAc
     //En la app el cliente es el mismo usuario (IdCliente = IdUsuario = IdPersona)
     private int IdClienteActual => IdUsuario;
 
+    public Task<List<UnidadTerritorial>> TerritorioAsync(string? provincia, string? canton, CancellationToken ct) =>
+        repo.TerritorioAsync(provincia, canton, ct);
+
+    public Task<PerfilFiscalDto?> ObtenerPerfilFiscalAsync(int idCliente, CancellationToken ct, int? version = null) =>
+        repo.ObtenerPerfilFiscalAsync(idCliente, IdUsuario, false, ct, version);
+    public Task<PerfilFiscalDto?> ObtenerPerfilFiscalPropioAsync(CancellationToken ct, int? version = null) =>
+        repo.ObtenerPerfilFiscalAsync(IdClienteActual, IdUsuario, true, ct, version);
+    public Task<PerfilFiscalDto> GuardarPerfilFiscalAsync(int idCliente, DatosPerfilFiscal datos, CancellationToken ct) =>
+        repo.GuardarPerfilFiscalAsync(idCliente, datos.Normalizar(), IdUsuario, false, ct);
+    public Task<PerfilFiscalDto> GuardarPerfilFiscalPropioAsync(DatosPerfilFiscal datos, CancellationToken ct) =>
+        repo.GuardarPerfilFiscalAsync(IdClienteActual, datos.Normalizar(), IdUsuario, true, ct);
+    public Task<PreferenciaFacturaReservaDto> GuardarPreferenciaAsync(int idReserva, SolicitudPreferenciaFactura datos, bool propio, CancellationToken ct) =>
+        repo.GuardarPreferenciaAsync(idReserva, datos, IdUsuario, propio, ct);
+
     public Task<PaginaFacturas> ListarAsync(FiltroFacturas filtro, CancellationToken ct) => repo.ListarAsync(filtro, ct);
 
-    public async Task<FacturaDto> ObtenerAsync(int idFactura, CancellationToken ct) =>
-        await repo.ObtenerAsync(idFactura, ct) ?? throw FacturaNoExiste();
+    public async Task<FacturaDto> ObtenerAsync(int idFactura, CancellationToken ct)
+    {
+        var factura = await repo.ObtenerAsync(idFactura, ct) ?? throw FacturaNoExiste();
+        return factura with { DatosComprobante = await repo.ObtenerDatosComprobanteAsync(idFactura, ct) };
+    }
 
     public async Task<ArchivoXml> ObtenerXmlAsync(int idFactura, bool respuesta, CancellationToken ct)
     {
         if (await repo.ObtenerClienteDeFacturaAsync(idFactura, ct) is null) throw FacturaNoExiste();
         return await repo.ObtenerXmlAsync(idFactura, respuesta, ct)
                ?? throw new ExcepcionNegocio(TipoError.NoEncontrado, respuesta
-                   ? "Hacienda todavía no ha respondido por este comprobante."
-                   : "El comprobante todavía no se ha enviado a Hacienda.");
+                   ? "No existe una respuesta de simulación para este comprobante."
+                   : "No existe XML de simulación para este comprobante.");
     }
 
     //Refacturar una estadía después de anular su comprobante (p. ej. receptor equivocado o un cargo que faltaba)

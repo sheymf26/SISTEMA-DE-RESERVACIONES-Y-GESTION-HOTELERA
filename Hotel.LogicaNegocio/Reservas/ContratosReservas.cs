@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using Hotel.LogicaNegocio.Validaciones;
+using Hotel.LogicaNegocio.Facturacion;
 
 namespace Hotel.LogicaNegocio.Reservas;
 
@@ -9,7 +11,7 @@ namespace Hotel.LogicaNegocio.Reservas;
 public sealed class FiltroDisponibilidad
 {
     [Required(ErrorMessage = "Indique la fecha de entrada.")] public DateOnly? FechaEntrada { get; init; }
-    [Required(ErrorMessage = "Indique la fecha de salida.")] public DateOnly? FechaSalida { get; init; }
+    [Required(ErrorMessage = "Indique la fecha de salida.")] [FechaPosterior(nameof(FechaEntrada))] public DateOnly? FechaSalida { get; init; }
     [Range(1, 8, ErrorMessage = "La cantidad de personas debe estar entre 1 y 8.")] public byte Personas { get; init; } = 1;
     public int? IdTipoHabitacion { get; init; }
 }
@@ -24,11 +26,14 @@ public sealed record HabitacionSolicitada(
 //IdCliente solo lo usa recepción; en la app el cliente es el usuario de la sesión
 public sealed record SolicitudReserva(
     DateOnly FechaEntrada,
-    DateOnly FechaSalida,
+    [FechaPosterior(nameof(FechaEntrada))] DateOnly FechaSalida,
     [Required, MinLength(1, ErrorMessage = "Indique al menos una habitación."), MaxLength(10)] List<HabitacionSolicitada> Habitaciones,
     int? IdCliente = null,
     [StringLength(30)] string? CodigoDescuento = null,
-    [StringLength(500)] string? Observaciones = null);
+    [StringLength(500)] string? Observaciones = null,
+    int? VersionPoliticaAceptada = null,
+    bool AceptaPolitica = false,
+    SolicitudPreferenciaFactura? Facturacion = null);
 
 public sealed class FiltroReservas
 {
@@ -49,7 +54,7 @@ public sealed record SolicitudPago(
         ErrorMessage = "Tipo de movimiento inválido: ANTICIPO, ABONO, PAGO_FINAL o REEMBOLSO.")] string TipoMovimiento,
     [Required, RegularExpression("^(EFECTIVO|TARJETA|TRANSFERENCIA|SINPE)$",
         ErrorMessage = "Método inválido: EFECTIVO, TARJETA, TRANSFERENCIA o SINPE.")] string Metodo,
-    decimal Monto,
+    [MontoPositivo] decimal Monto,
     [StringLength(50)] string? Referencia = null);
 
 //Pago registrado por error (monto, método o reservación equivocados): se anula y se registra el correcto
@@ -72,9 +77,9 @@ public sealed record SolicitudCancelacion(
     [RegularExpression("^(EFECTIVO|TARJETA|TRANSFERENCIA|SINPE)$")] string MetodoReembolso = "TRANSFERENCIA");
 
 public sealed record DatosHuesped(
-    [Required(ErrorMessage = "Indique el nombre del huésped."), StringLength(120)] string NombreCompleto,
+    [Required(ErrorMessage = "Indique el nombre del huésped."), StringLength(120), NombrePersonal] string NombreCompleto,
     [RegularExpression("^(CEDULA|DIMEX|PASAPORTE)$")] string? TipoIdentificacion = null,
-    [StringLength(30)] string? Identificacion = null,
+    [StringLength(30), IdentificacionPersona(Opcional = true)] string? Identificacion = null,
     bool EsMenor = false);
 
 //Salida
@@ -114,12 +119,36 @@ public sealed record ReservaDetalle(
     decimal Subtotal, decimal MontoDescuento, decimal MontoImpuesto, decimal Total,
     decimal PorcentajeAnticipo, decimal AnticipoRequerido, decimal MontoPagado, decimal SaldoAnticipo, decimal SaldoTotal,
     DateTime? FechaExpiracion, string? Observaciones, DateTime FechaCreacion,
-    List<LineaReservaDto> Habitaciones, List<AbonoDto> PlanAbonos, List<PagoDto> Pagos, CancelacionDto? Cancelacion);
+    List<LineaReservaDto> Habitaciones, List<AbonoDto> PlanAbonos, List<PagoDto> Pagos, CancelacionDto? Cancelacion)
+{
+    public DevolucionCancelacionDto? DevolucionCancelacion { get; init; }
+    public CondicionesPoliticaReserva? CondicionesPolitica { get; init; }
+    public PreferenciaFacturaReservaDto? PreferenciaFacturacion { get; init; }
+    public Hotel.LogicaNegocio.Recepcion.EstadoOperativoReserva? Operacion { get; init; }
+}
+
+public sealed record PoliticaCancelacionVigente(int Version, string Codigo, string Descripcion)
+{
+    // Una 014 anterior que no devuelva la columna continúa siendo estricta; nunca se abre por ausencia de configuración.
+    public bool AceptacionObligatoria { get; init; } = true;
+    public PoliticaCancelacionVigente() : this(0, "", "") { }
+}
+public sealed record CondicionesPoliticaReserva(int Version, string Codigo, string Descripcion,
+    DateTime? FechaAceptacionUtc, string? Evidencia, int? IdUsuario);
+public sealed record DevolucionCancelacionDto(int IdDevolucion, string Estado, decimal MaximoReembolsable,
+    decimal? MontoProcesado, string Metodo, string? Motivo, DateTime FechaRegistroUtc, DateTime? FechaProcesoUtc, string Naturaleza);
+public sealed record SolicitudProcesoDevolucion(
+    [Required, StringLength(500)] string Motivo,
+    [MontoPositivo] decimal? Monto = null,
+    [RegularExpression("^(PROCESADA|FALLIDA|RECHAZADA)$")] string Estado = "PROCESADA");
 
 public sealed record ReservaResumen(
     int IdReserva, string CodigoReserva, string Estado, string Canal, int IdCliente, string Cliente,
     DateOnly FechaEntrada, DateOnly FechaSalida, List<string> Habitaciones, decimal Total, decimal MontoPagado,
-    decimal SaldoTotal, DateTime? FechaExpiracion, DateTime FechaCreacion);
+    decimal SaldoTotal, DateTime? FechaExpiracion, DateTime FechaCreacion)
+{
+    public Hotel.LogicaNegocio.Recepcion.EstadoOperativoReserva? Operacion { get; init; }
+}
 
 public sealed record PaginaReservas(int Total, int Pagina, int Tamano, List<ReservaResumen> Items);
 
@@ -134,6 +163,12 @@ public sealed class CalculoCancelacion
     public decimal MontoPagado { get; init; }
     public decimal MontoRetenido { get; init; }
     public decimal MontoReembolso { get; init; }
+    public int VersionPolitica { get; init; }
+    public decimal TotalReserva { get; init; }
+    public decimal TotalRecibido { get; init; }
+    public decimal DevolucionesAnteriores { get; init; }
+    public decimal MaximoReembolsable { get; init; }
+    public string? EstadoDevolucion { get; init; }
 }
 
 //Fila de res.sp_BuscarDisponibilidad (Amenidades viene como JSON)

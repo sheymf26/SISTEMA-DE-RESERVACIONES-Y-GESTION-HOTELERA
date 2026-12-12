@@ -1,5 +1,9 @@
 # Publicación automática desde Pruebas
 
+> Estado vigente: [preparación consolidada y condiciones de publicación](PREPARACION_FINAL_PUBLICACION.md). El contrato base se corrigió a **12**, igual que Azure comprobado; el backend preparado necesita 018 y su publicación continúa bloqueada hasta verificarla realmente.
+
+> Preparación de la transición 013–018: [mantenimiento persistente y recuperación](oracle/MANTENIMIENTO_013_018.md). Sus cambios están preparados localmente; no se reinstaló el desplegador en Oracle. Durante el mantenimiento el workflow debe publicar ambos componentes en modo cerrado y nunca reabrir por sí solo.
+
 Cada push a `Pruebas` publicará los componentes afectados que superen las pruebas.
 Esta rama es pública en el sentido de despliegue: un cambio aprobado por CI llega
 al entorno público, tanto si lo sube Jafet como su compañero. Revisar el código
@@ -97,13 +101,13 @@ Caddy no se modifica. Construcción y compilación ocurren únicamente en GitHub
 
 ## Esquema y restauración
 
-`deploy/VerificarDespliegue/esquema-minimo.txt` declara la versión mínima (11).
+`deploy/VerificarDespliegue/esquema-minimo.txt` declara la versión mínima (12, desde la migración 012).
 El servidor compara la etiqueta `hotel.esquema.minimo` de la imagen con
 `/var/lib/hotel-api/cd/esquema-verificado.txt`, protegido por root. El valor inicial
 11 corresponde a la migración ya validada antes de este trabajo; el despliegue
 nunca lo incrementa. Para una futura migración, verificarla administrativamente
 y actualizar ese archivo solo después de aprobarla. La cuenta API no tiene SELECT
-sobre VersionEsquema (error 229 comprobado); se conservan sus permisos actuales.
+sobre VersionEsquema (error 229 comprobado). La 018 preparada añade únicamente ejecución de `res.sp_VerificarEsquemaAplicacion`: devuelve un conteo de versiones con contexto del propietario, sin conceder SELECT directo a la tabla. La sonda y readiness nuevos usan ese procedimiento; no se cambió la cuenta ni sus permisos en Azure durante esta preparación.
 El Dockerfile incluye una sonda de lectura compilada con el modelo actual.
 Antes de parar la versión funcional, un contenedor temporal limitado a 192 MiB
 materializa una habitación mediante EF y comprueba el inventario de 240.

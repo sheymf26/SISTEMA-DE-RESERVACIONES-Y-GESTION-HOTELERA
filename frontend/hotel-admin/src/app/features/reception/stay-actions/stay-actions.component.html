@@ -1,6 +1,6 @@
 <div class="buttons">
   @if (canOperate() && stay().estado === 'CONFIRMADA') {
-    <button class="primary" type="button" (click)="open('checkin')">Check-in</button>
+    <button class="primary" type="button" (click)="open('checkin')" [disabled]="stay().operacion?.puedeCheckIn === false">Check-in</button>
   }
   @if (canOperate() && stay().estado === 'CHECKIN') {
     <button class="primary" type="button" (click)="open('checkout')">Check-out</button>
@@ -11,9 +11,27 @@
   @if (canSeeReservation()) {
     <button type="button" (click)="open('detail')">Ver reservación</button>
   }
+  @if (canOperate() && session.can('puedeAnular','RESERVAS') && stay().operacion?.puedeNoShow) {
+    <button type="button" (click)="open('no-show')">Confirmar ausencia</button>
+  }
 </div>
 
 @switch (dialog()) {
+  @case ('no-show') {
+    <app-dialog [title]="'Confirmar ausencia · ' + stay().codigoReserva" [busy]="action.busy()" (closed)="close()">
+      @if(action.notice()) { <p class="message" role="status">{{ action.notice() }}</p><button type="button" (click)="close()">Listo</button> }
+      @else {
+        <p>Compruebe que el huésped no llegó. Esta operación registra NO_SHOW y no puede usarse para un huésped con check-in. Solo está disponible desde el día siguiente a la llegada prevista, en horario de Costa Rica.</p>
+        @if(absence(); as r) {
+          <p>Pagado neto: <strong>{{ r.montoPagado | crc }}</strong> · Retención configurada: {{ r.operacion?.porcentajeNoShow }} % ({{ r.operacion?.retencionNoShow | crc }}).</p>
+          <p>Un remanente a favor se registra posteriormente por Finanzas. No se enviará dinero a cuentas externas.</p>
+          <label>Motivo y comprobación realizada<textarea [(ngModel)]="noShowReason" minlength="10" maxlength="500" required></textarea></label>
+          <div class="actions"><button type="button" (click)="close()">Volver</button><button type="button" (click)="refreshNoShow()" [disabled]="action.busy()">Actualizar resumen</button><button class="primary" type="button" (click)="noShow()" [disabled]="action.busy() || !r.operacion?.puedeNoShow">Confirmar ausencia</button></div>
+        }
+        @if(action.error()) { <p role="alert">{{ action.error() }}</p> }
+      }
+    </app-dialog>
+  }
   @case ('checkin') {
     <app-dialog [title]="'Check-in · ' + stay().codigoReserva" width="520px"
       [busy]="action.busy()" (closed)="close()">
@@ -27,7 +45,7 @@
         <p>
           Se registrará la llegada del huésped y las habitaciones pasarán a
           <strong>ocupadas</strong>. Deben estar disponibles (limpias) y la
-          reservación debe estar confirmada y dentro de sus fechas.
+          reservación debe estar confirmada, pagada por completo y dentro de sus fechas. Los cargos adicionales de la estadía se manejan por separado.
         </p>
         @if (action.error()) {
           <p role="alert">{{ action.error() }}</p>
@@ -77,7 +95,7 @@
       } @else {
         <p>
           Se registrará la salida, las habitaciones pasarán a limpieza y se
-          emitirá la factura electrónica de la estadía (hospedaje y servicio a la
+          emitirá el comprobante configurado de la estadía (hospedaje y servicio a la
           habitación). Los pedidos de cocina deben estar entregados o cancelados.
         </p>
         @if (action.error()) {

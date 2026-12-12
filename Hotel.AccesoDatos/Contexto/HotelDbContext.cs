@@ -509,7 +509,7 @@ public partial class HotelDbContext : DbContext
                 .IsUnicode(false);
             entity.Property(e => e.ReceptorNombre)
                 .HasMaxLength(160)
-                .IsUnicode(false);
+                .IsUnicode(true);
             entity.Property(e => e.ReceptorTipoId)
                 .HasMaxLength(15)
                 .IsUnicode(false);

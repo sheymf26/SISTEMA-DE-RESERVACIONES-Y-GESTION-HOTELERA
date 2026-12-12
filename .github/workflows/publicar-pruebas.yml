@@ -69,6 +69,7 @@ jobs:
           python3 deploy/ci/validar-contrato.py
           dotnet build Hotel.Pruebas.Nube -c Release
           dotnet run --project Hotel.Pruebas.Nube -c Release --no-build
+          dotnet run --project Hotel.Pruebas.Nube -c Release --no-build -- --mantenimiento
           dotnet build Hotel.Pruebas.Habitaciones -c Release
           dotnet run --project Hotel.Pruebas.Habitaciones -c Release --no-build
       - name: Construir linux/amd64 en GitHub
@@ -77,6 +78,7 @@ jobs:
           docker build --platform linux/amd64 --file Hotel.Api/Dockerfile \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "hotel.esquema.minimo=$(cat deploy/VerificarDespliegue/esquema-minimo.txt)" \
+            --label "hotel.mantenimiento.protocolo=1" \
             --tag "hotel-api:$GITHUB_SHA" .
           docker save "hotel-api:$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/hotel-api.tar.gz"
       - name: Desplegar con comprobaciones y restauración automática

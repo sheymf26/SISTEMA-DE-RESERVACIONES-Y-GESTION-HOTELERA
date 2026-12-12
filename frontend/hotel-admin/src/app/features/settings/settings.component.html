@@ -52,7 +52,7 @@
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="3" class="muted">Sin parámetros en esta sección.</td></tr>
+          @if (!list.busy() && !list.error()) { <tr><td colspan="3" class="muted">Sin parámetros en esta sección.</td></tr> }
         }
       </tbody>
     </table>
@@ -66,13 +66,13 @@
         <form (ngSubmit)="saveHotel()">
           <fieldset class="grid" [disabled]="!canEdit() || form.busy()">
             <label class="span">Nombre del hotel <input name="name" [(ngModel)]="hotelForm.nombreHotel" maxlength="100" required /></label>
-            <label>Teléfono <input name="phone" [(ngModel)]="hotelForm.telefono" maxlength="20" /></label>
+            <label>Teléfono <input type="tel" name="phone" [(ngModel)]="hotelForm.telefono" maxlength="30" /></label>
             <label>Correo <input type="email" name="email" [(ngModel)]="hotelForm.correo" maxlength="150" /></label>
             <label class="span">Dirección <textarea name="address" [(ngModel)]="hotelForm.direccion" maxlength="300"></textarea></label>
           </fieldset>
           @if (hotel(); as h) {
             <p class="muted">Última modificación: {{ h.fechaModificacion | date: 'dd/MM/yyyy HH:mm' }}{{ h.modificadoPor ? ' · ' + h.modificadoPor : '' }}</p>
-          } @else if (!list.busy()) {
+          } @else if (!list.busy() && !list.error()) {
             <p class="muted">La información del hotel todavía no se ha registrado.</p>
           }
           @if (canEdit()) {
@@ -109,7 +109,7 @@
             @for (p of policies(); track p.nombre) {
               <tr><td>{{ p.nombre }}</td><td class="num">{{ p.horasMinimas }} h</td><td class="num">{{ p.porcentajePenalizacion | number: '1.0-2' }} %</td></tr>
             } @empty {
-              <tr><td colspan="3" class="muted">Sin políticas registradas.</td></tr>
+              @if (!list.busy() && !list.error()) { <tr><td colspan="3" class="muted">Sin políticas registradas.</td></tr> }
             }
           </tbody>
         </table>
@@ -163,7 +163,7 @@
                     </td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="6" class="muted">Sin promociones.</td></tr>
+                  @if (!list.busy() && !list.error()) { <tr><td colspan="6" class="muted">Sin promociones.</td></tr> }
                 }
               </tbody>
             </table>
@@ -194,7 +194,7 @@
                     </td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="5" class="muted">Sin temporadas.</td></tr>
+                  @if (!list.busy() && !list.error()) { <tr><td colspan="5" class="muted">Sin temporadas.</td></tr> }
                 }
               </tbody>
             </table>

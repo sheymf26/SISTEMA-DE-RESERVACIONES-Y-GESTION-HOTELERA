@@ -42,6 +42,7 @@ public static class ServiciosLogicaNegocio
         services.AddScoped<ServicioAprobaciones>();
         services.AddScoped<ServicioConfiguracion>();
         services.AddScoped<ServicioCotizaciones>();
+        services.AddScoped<Hotel.LogicaNegocio.Notificaciones.ServicioNotificaciones>();
         return services;
     }
 }

@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using Dapper;
 using Hotel.AccesoDatos.Contexto;
 using Hotel.AccesoDatos.Procedimientos;
@@ -10,7 +11,7 @@ namespace Hotel.AccesoDatos.Repositorios;
 //Cumple rol_api: emite, anula y registra Hacienda solo con fac.sp_*; lee fac/res/dbo por EF.
 //Ojo: el scaffold dejó Reserva.Factura como 1 a 1 (por el índice filtrado UX_Factura_ReservaVigente),
 //pero una reservación puede tener varios comprobantes: siempre se consulta desde db.Factura
-public sealed class RepositorioFacturacion(HotelDbContext db, EjecutorSp sp) : IRepositorioFacturacion
+public sealed partial class RepositorioFacturacion(HotelDbContext db, EjecutorSp sp) : IRepositorioFacturacion
 {
     public async Task<PaginaFacturas> ListarAsync(FiltroFacturas f, CancellationToken ct)
     {
@@ -60,6 +61,13 @@ public sealed class RepositorioFacturacion(HotelDbContext db, EjecutorSp sp) : I
                 x.IdReserva, x.IdReservaNavigation.CodigoReserva!, x.IdCliente, x.ReceptorNombre, x.ReceptorIdentificacion,
                 x.FechaEmision, x.Total, x.Estado, x.EstadoHacienda))
             .ToListAsync(ct);
+        if (items.Count > 0)
+        {
+            var modos = (await sp.ConsultarAsync<ModalidadFactura>("fac.sp_ModalidadesFacturas",
+                new { IdsJson = JsonSerializer.Serialize(items.Select(i => i.IdFactura)) }, ct)).ToDictionary(x => x.IdFactura);
+            items = items.Select(i => modos.TryGetValue(i.IdFactura, out var m)
+                ? i with { Modalidad = m.Modalidad, IdentificadorPublico = m.IdentificadorPublico } : i).ToList();
+        }
         return new PaginaFacturas(total, f.Pagina, f.Tamano, items);
     }
 
@@ -100,7 +108,7 @@ public sealed class RepositorioFacturacion(HotelDbContext db, EjecutorSp sp) : I
             .Where(x => x.IdFactura == idFactura)
             .Select(x => new { x.Clave, Xml = respuesta ? x.XmlRespuesta : x.XmlComprobante })
             .FirstOrDefaultAsync(ct);
-        return fila?.Xml is null ? null : new ArchivoXml($"{fila.Clave.Trim()}{(respuesta ? "-respuesta" : "")}.xml", fila.Xml);
+        return fila?.Xml is null ? null : new ArchivoXml($"SIM-{fila.Clave.Trim()}{(respuesta ? "-respuesta" : "")}.xml", fila.Xml);
     }
 
     //Comprobantes (procedimientos)
@@ -120,13 +128,8 @@ public sealed class RepositorioFacturacion(HotelDbContext db, EjecutorSp sp) : I
     //Hacienda
 
     //Primero los que quedaron a medias (ENVIADA) y luego los nuevos, del más viejo al más nuevo
-    public Task<List<int>> ListarPorEnviarAsync(int maximo, CancellationToken ct) =>
-        db.Factura.AsNoTracking()
-            .Where(x => x.EstadoHacienda == "PENDIENTE" || x.EstadoHacienda == "ENVIADA")
-            .OrderBy(x => x.EstadoHacienda == "ENVIADA" ? 0 : 1).ThenBy(x => x.IdFactura)
-            .Select(x => x.IdFactura)
-            .Take(maximo)
-            .ToListAsync(ct);
+    public async Task<List<int>> ListarPorEnviarAsync(int maximo, CancellationToken ct) =>
+        (await sp.ConsultarAsync<int>("fac.sp_ListarSimulacionesPendientes", new { Maximo = maximo }, ct)).ToList();
 
     public async Task<ComprobanteHacienda?> ObtenerParaHaciendaAsync(int idFactura, CancellationToken ct)
     {
@@ -146,7 +149,9 @@ public sealed class RepositorioFacturacion(HotelDbContext db, EjecutorSp sp) : I
                     l.PrecioUnitario, l.MontoTotal ?? 0, l.PorcentajeDescuento, l.MontoDescuento, l.NaturalezaDescuento,
                     l.SubTotal ?? 0, l.PorcentajeImpuesto, l.MontoImpuesto ?? 0, l.TotalLinea ?? 0)).ToList()))
             .FirstOrDefaultAsync(ct);
-        if (c is null || c.MedioPago is not null) return c;
+        if (c is null) return null;
+        c = c with { DatosComprobante = await ObtenerDatosComprobanteAsync(idFactura, ct) };
+        if (c.MedioPago is not null) return c;
 
         //Medio de pago de Hacienda: el método con el que más se pagó la reservación
         var idReserva = await db.Factura.Where(x => x.IdFactura == idFactura).Select(x => x.IdReserva).FirstAsync(ct);
@@ -169,15 +174,6 @@ public sealed class RepositorioFacturacion(HotelDbContext db, EjecutorSp sp) : I
         };
     }
 
-    public async Task<string> ObtenerIdentificacionEmisorAsync(CancellationToken ct)
-    {
-        var valor = await db.Parametro.AsNoTracking()
-            .Where(p => p.Clave == "FE_IDENTIFICACION_EMISOR")
-            .Select(p => (decimal?)p.Valor)
-            .FirstOrDefaultAsync(ct);
-        return valor is { } v ? decimal.Truncate(v).ToString("0").PadLeft(12, '0') : "000000000000";
-    }
-
     public Task RegistrarEstadoHaciendaAsync(int idFactura, string estado, byte[]? xmlComprobante, byte[]? xmlRespuesta,
                                              string? mensaje, string? medioPago, CancellationToken ct)
     {
@@ -188,3 +184,5 @@ public sealed class RepositorioFacturacion(HotelDbContext db, EjecutorSp sp) : I
         return sp.EjecutarAsync("fac.sp_RegistrarEstadoHacienda", parametros, ct);
     }
 }
+
+internal sealed record ModalidadFactura(int IdFactura, string Modalidad, string IdentificadorPublico);

@@ -1,3 +1,4 @@
+import { contactError, identificationError, normalizeContact, normalizeId } from '../../shared/validation';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -12,7 +13,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiSessionService } from '../../core/session/api-session.service';
 import { ApiAction } from '../../shared/action';
 import { DialogComponent } from '../../shared/dialog/dialog.component';
-import { CrcPipe } from '../../shared/format';
+import { CrcPipe, PhonePipe } from '../../shared/format';
 import {
   Client,
   ID_TYPES,
@@ -29,7 +30,7 @@ type Mode = 'new' | 'client' | 'reservation' | null;
 @Component({
   selector: 'app-clients',
   standalone: true,
-  imports: [FormsModule, DatePipe, CrcPipe, DialogComponent, ReservationDetailComponent],
+  imports: [FormsModule, DatePipe, CrcPipe, PhonePipe, DialogComponent, ReservationDetailComponent],
   templateUrl: './clients.component.html',
   styleUrl: './clients.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,14 +84,15 @@ export class ClientsComponent implements OnInit {
   }
 
   async register(): Promise<void> {
-    const c = this.draft;
-    if (!c.identificacion.trim() || !c.nombre.trim() || !c.apellidos.trim() || !c.correo.trim())
-      return this.form.fail('Completa identificación, nombre, apellidos y correo.');
+    const c = normalizeContact(this.draft);
+    const error = contactError(c) ?? identificationError(c.tipoIdentificacion, c.identificacion);
+    if (error) return this.form.fail(error);
+    this.draft = normalizeContact({ ...c, identificacion: normalizeId(c.identificacion) });
     const ok = await this.form.run(async () => {
       const { idCliente } = await firstValueFrom(
-        this.api.registerClient({ ...c, telefono: c.telefono?.trim() || null }),
+        this.api.registerClient({ ...c, identificacion: normalizeId(c.identificacion) }),
       );
-      this.text = c.identificacion.trim();
+      this.text = normalizeId(c.identificacion);
       await this.search();
       const client = this.clients().find((x) => x.idCliente === idCliente);
       if (client) await this.open(client);
@@ -100,10 +102,11 @@ export class ClientsComponent implements OnInit {
 
   async saveContact(): Promise<void> {
     const client = this.selected();
-    const c = this.draft;
+    const c = normalizeContact(this.draft);
     if (!client) return;
-    if (!c.nombre.trim() || !c.apellidos.trim() || !c.correo.trim())
-      return this.form.fail('Nombre, apellidos y correo son obligatorios.');
+    const error = contactError(c);
+    if (error) return this.form.fail(error);
+    this.draft = normalizeContact(c);
     await this.form.run(async () => {
       const value = {
         nombre: c.nombre.trim(),

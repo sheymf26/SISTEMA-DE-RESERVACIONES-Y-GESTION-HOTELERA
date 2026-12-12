@@ -1,3 +1,5 @@
+import { textError, integerError } from '../../shared/validation';
+import { positiveMoneyError } from '../../shared/money';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -78,7 +80,8 @@ export class MenuComponent implements OnInit {
     const current = this.editingCategory();
     const name = this.categoryName.trim();
     if (!current) return;
-    if (!name) return this.form.fail('Indica el nombre de la categoría.');
+    const error = textError(name, 'el nombre de la categoría', 50);
+    if (error) return this.form.fail(error);
     const ok = await this.form.run(() =>
       current === 'new'
         ? firstValueFrom(this.api.createCategory(name, this.categoryActive))
@@ -115,9 +118,8 @@ export class MenuComponent implements OnInit {
     const p = this.product;
     if (!current) return;
     if (!p.idCategoria || !p.nombre.trim()) return this.form.fail('Indica la categoría y el nombre.');
-    if (!(p.precio > 0)) return this.form.fail('El precio debe ser mayor a cero.');
-    if (!(p.minutosPreparacion >= 1 && p.minutosPreparacion <= 180))
-      return this.form.fail('Los minutos de preparación deben estar entre 1 y 180.');
+    const error = textError(p.nombre, 'el nombre del producto', 80) ?? textError(p.descripcion, 'la descripción', 300, false) ?? positiveMoneyError(p.precio) ?? integerError(p.minutosPreparacion, 'Minutos de preparación', 1, 180) ?? (this.stockControl ? integerError(p.stock, 'Existencias', 0, 2147483647) : null) ?? textError(this.priceReason, 'el motivo', 500, false);
+    if (error) return this.form.fail(error);
     const cabys = p.codigoCabys?.trim() || null;
     if (cabys && !/^\d{13}$/.test(cabys)) return this.form.fail('El código CABYS tiene 13 dígitos.');
     const value: ProductData = {
@@ -125,7 +127,7 @@ export class MenuComponent implements OnInit {
       nombre: p.nombre.trim(),
       descripcion: p.descripcion?.trim() || null,
       codigoCabys: cabys,
-      stock: this.stockControl ? Math.max(0, Math.floor(p.stock ?? 0)) : null,
+      stock: this.stockControl ? p.stock : null,
       motivoCambio: this.priceChanged() ? this.priceReason.trim() || null : null,
     };
     const ok = await this.form.run(() =>

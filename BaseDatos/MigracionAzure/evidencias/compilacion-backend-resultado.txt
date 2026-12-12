@@ -1,0 +1,12 @@
+  Determinando los proyectos que se van a restaurar...
+  Todos los proyectos están actualizados para la restauración.
+  Hotel.Dominio -> C:\Users\jafet\Documents\GitHub\SISTEMA-DE-RESERVACIONES-Y-GESTION-HOTELERA\Hotel.Dominio\bin\Release\net10.0\Hotel.Dominio.dll
+  Hotel.LogicaNegocio -> C:\Users\jafet\Documents\GitHub\SISTEMA-DE-RESERVACIONES-Y-GESTION-HOTELERA\Hotel.LogicaNegocio\bin\Release\net10.0\Hotel.LogicaNegocio.dll
+  Hotel.AccesoDatos -> C:\Users\jafet\Documents\GitHub\SISTEMA-DE-RESERVACIONES-Y-GESTION-HOTELERA\Hotel.AccesoDatos\bin\Release\net10.0\Hotel.AccesoDatos.dll
+  Hotel.Api -> C:\Users\jafet\Documents\GitHub\SISTEMA-DE-RESERVACIONES-Y-GESTION-HOTELERA\Hotel.Api\bin\Release\net10.0\Hotel.Api.dll
+
+Compilación correcta.
+    0 Advertencia(s)
+    0 Errores
+
+Tiempo transcurrido 00:00:01.84

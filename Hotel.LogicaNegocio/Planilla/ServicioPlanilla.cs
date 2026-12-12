@@ -129,7 +129,7 @@ public sealed class ServicioPlanilla(IRepositorioPlanilla repo, IRepositorioApro
     }
 
     private static string? LimpiarIban(string? iban) =>
-        string.IsNullOrWhiteSpace(iban) ? null : iban.Replace(" ", "").Trim().ToUpperInvariant();
+        string.IsNullOrWhiteSpace(iban) ? null : new string(iban.Where(c => !char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant();
 
     private static ExcepcionNegocio EmpleadoNoExiste() => new(TipoError.NoEncontrado, "El empleado no existe.");
     private static ExcepcionNegocio PlanillaNoExiste() => new(TipoError.NoEncontrado, "La planilla no existe.");

@@ -49,7 +49,7 @@
             <td>{{ c.tipoIdentificacion }} {{ c.identificacion }}</td>
             <td>
               {{ c.correo }}
-              <div class="muted">{{ c.telefono ?? 'Sin teléfono' }}</div>
+              <div class="muted">{{ c.telefono | phone }}</div>
             </td>
             <td class="num">{{ c.estadiasCompletadas }}</td>
             <td class="num">{{ c.reservasVigentes }}</td>
@@ -71,6 +71,7 @@
 @switch (mode()) {
   @case ('new') {
     <app-dialog title="Registrar cliente" width="640px" [busy]="form.busy()" (closed)="mode.set(null)">
+        <p class="muted">Nombres sin números; cédula de 9 dígitos, DIMEX de 11–12 o pasaporte de 5–20 letras/números. Teléfono opcional con código de país. Se aceptan separadores legibles.</p>
       <form (ngSubmit)="register()">
         <fieldset class="grid" [disabled]="form.busy()">
           <label
@@ -85,7 +86,7 @@
           <label>Nombre <input name="nombre" [(ngModel)]="draft.nombre" maxlength="60" required /></label>
           <label>Apellidos <input name="apellidos" [(ngModel)]="draft.apellidos" maxlength="100" required /></label>
           <label>Correo <input type="email" name="correo" [(ngModel)]="draft.correo" maxlength="150" required /></label>
-          <label>Teléfono <input name="telefono" [(ngModel)]="draft.telefono" maxlength="20" /></label>
+          <label>Teléfono <input type="tel" name="telefono" [(ngModel)]="draft.telefono" maxlength="30" /></label>
         </fieldset>
         @if (form.error()) {
           <p role="alert">{{ form.error() }}</p>
@@ -113,7 +114,7 @@
             <label>Nombre <input name="nombre" [(ngModel)]="draft.nombre" maxlength="60" required /></label>
             <label>Apellidos <input name="apellidos" [(ngModel)]="draft.apellidos" maxlength="100" required /></label>
             <label>Correo <input type="email" name="correo" [(ngModel)]="draft.correo" maxlength="150" required /></label>
-            <label>Teléfono <input name="telefono" [(ngModel)]="draft.telefono" maxlength="20" /></label>
+            <label>Teléfono <input type="tel" name="telefono" [(ngModel)]="draft.telefono" maxlength="30" /></label>
           </fieldset>
           @if (form.error()) {
             <p role="alert">{{ form.error() }}</p>

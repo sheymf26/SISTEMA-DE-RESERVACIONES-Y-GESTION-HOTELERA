@@ -1,3 +1,4 @@
+import { cleanText, nameError, identificationError, normalizeId } from '../../shared/validation';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -113,9 +114,10 @@ export class GuestsComponent implements OnInit {
   async save(): Promise<void> {
     const e = this.editing();
     if (!e) return;
-    const name = this.draft.nombreCompleto.trim();
-    if (!name) return this.form.fail('Indica el nombre del huésped.');
-    const id = this.draft.identificacion?.trim() || null;
+    const name = cleanText(this.draft.nombreCompleto);
+    const error = nameError(name, 'el nombre del huésped', 120) ?? identificationError(this.draft.tipoIdentificacion, this.draft.identificacion, true);
+    if (error) return this.form.fail(error);
+    const id = normalizeId(this.draft.identificacion) || null;
     const data: GuestData = {
       nombreCompleto: name,
       identificacion: id,

@@ -7,6 +7,7 @@ namespace Hotel.Api.Servicios;
 public sealed class EnvioHaciendaService(
     IServiceScopeFactory scopes,
     IConfiguration configuracion,
+    Hotel.Api.Notificaciones.CambiosNotificaciones cambios,
     ILogger<EnvioHaciendaService> log) : BackgroundService
 {
     private const int LotePorVuelta = 20;
@@ -32,6 +33,7 @@ public sealed class EnvioHaciendaService(
                     try
                     {
                         var r = await hacienda.ProcesarAsync(idFactura, ct);
+                        cambios.Avisar();
                         log.LogInformation("Hacienda (simulado): comprobante {Consecutivo} {Estado}", r.Consecutivo, r.EstadoHacienda);
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)

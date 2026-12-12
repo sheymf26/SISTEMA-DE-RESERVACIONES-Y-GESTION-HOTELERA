@@ -86,6 +86,7 @@
                 <span class="badge" [class]="item.estado">{{
                   labels[item.estado]
                 }}</span>
+                <app-operational-status [state]="item.operacion" />
                 @if (item.estado === 'PENDIENTE' && item.fechaExpiracion) {
                   <div class="muted">
                     Expira {{ item.fechaExpiracion | date: 'dd/MM HH:mm' }}
@@ -96,7 +97,7 @@
                 {{ item.total | currency: 'CRC' : 'symbol-narrow' }}
               </td>
               <td class="num">
-                {{ item.saldoTotal | currency: 'CRC' : 'symbol-narrow' }}
+                {{ (item.operacion?.saldoPorCobrar ?? item.saldoTotal) | currency: 'CRC' : 'symbol-narrow' }}
               </td>
             </tr>
           }

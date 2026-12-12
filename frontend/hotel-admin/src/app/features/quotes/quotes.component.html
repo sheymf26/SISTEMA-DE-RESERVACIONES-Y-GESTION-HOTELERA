@@ -134,9 +134,11 @@
             </div>
           }
           <p class="muted">Se verifican de nuevo la disponibilidad y las tarifas vigentes. La reservación queda pendiente hasta pagar el anticipo.</p>
+          <app-cancellation-policy (changed)="policyAcceptance.set($event)" />
+          <app-fiscal-details [clientId]="d.cotizacion.idCliente ?? client?.idCliente ?? null" (changed)="billingPreference.set($event)" />
           <div class="actions">
             <button type="button" (click)="step.set(null)" [disabled]="form.busy()">Volver</button>
-            <button class="primary" type="submit" [disabled]="form.busy()">Convertir en reservación</button>
+            <button class="primary" type="submit" [disabled]="form.busy() || !policyAcceptance()?.acepta || !billingPreference()">Convertir en reservación</button>
           </div>
         </form>
       }

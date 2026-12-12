@@ -12,6 +12,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { IonModal } from '@ionic/angular';
 import { Subscription } from 'rxjs';
+import { OperationalStatusComponent } from '../reception/operational-status.component';
+import { watchOperationalChanges } from '../reception/operational-refresh';
 import {
   ApiSessionService,
   apiError,
@@ -43,6 +45,7 @@ import {
     IconComponent,
     ReservationCreateComponent,
     ReservationDetailComponent,
+    OperationalStatusComponent,
   ],
   templateUrl: './reservations.component.html',
   styleUrl: './reservations.component.scss',
@@ -72,6 +75,7 @@ export class ReservationsComponent implements OnInit, OnDestroy {
   );
   private request?: Subscription;
   private dirty = false;
+  constructor() { watchOperationalChanges(() => this.load(), () => this.mode() !== null || this.loading()); }
 
   ngOnInit(): void {
     this.load();

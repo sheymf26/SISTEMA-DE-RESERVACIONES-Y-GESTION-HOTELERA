@@ -1,3 +1,4 @@
+using Hotel.LogicaNegocio.Validaciones;
 using System.Data;
 using Hotel.AccesoDatos.Contexto;
 using Hotel.AccesoDatos.Procedimientos;
@@ -38,7 +39,10 @@ public sealed class RepositorioClientes(HotelDbContext db, EjecutorSp sp) : IRep
     }
 
     //rol_api solo puede actualizar Nombre, Apellidos, Correo y Telefono de dbo.Persona
-    public async Task<bool> ActualizarContactoAsync(int idCliente, DatosContacto d, CancellationToken ct) =>
+    public async Task<bool> ActualizarContactoAsync(int idCliente, DatosContacto d, CancellationToken ct)
+    {
+        d = d with { Nombre = DatosEntrada.Texto(d.Nombre), Apellidos = DatosEntrada.Texto(d.Apellidos), Telefono = DatosEntrada.Telefono(d.Telefono) };
+        return
         await db.Persona
             .Where(p => p.IdPersona == idCliente && p.Cliente != null)
             .ExecuteUpdateAsync(s => s
@@ -46,6 +50,7 @@ public sealed class RepositorioClientes(HotelDbContext db, EjecutorSp sp) : IRep
                 .SetProperty(p => p.Apellidos, d.Apellidos.Trim())
                 .SetProperty(p => p.Correo, d.Correo.Trim().ToLowerInvariant())
                 .SetProperty(p => p.Telefono, string.IsNullOrWhiteSpace(d.Telefono) ? null : d.Telefono.Trim()), ct) > 0;
+    }
 
     //Ordenar ANTES de llamar: EF no traduce un OrderBy sobre el DTO ya proyectado
     private static IQueryable<ClienteDto> Proyectar(IQueryable<Cliente> clientes) =>

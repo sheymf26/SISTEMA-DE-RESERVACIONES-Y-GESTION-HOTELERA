@@ -13,11 +13,12 @@ import { SESSION_GATEWAY } from '../../core/session/session-gateway';
 import { approvalNotice } from '../../shared/approval/approval';
 import { HeaderComponent } from '../header/header.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
+import { KitchenAlertsComponent } from '../../features/kitchen/kitchen-alerts.component';
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [HeaderComponent, SidebarComponent, RouterOutlet, RouterLink],
+  imports: [HeaderComponent, SidebarComponent, RouterOutlet, RouterLink, KitchenAlertsComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

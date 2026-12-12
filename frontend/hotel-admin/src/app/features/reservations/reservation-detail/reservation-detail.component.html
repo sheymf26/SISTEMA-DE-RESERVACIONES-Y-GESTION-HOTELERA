@@ -11,6 +11,7 @@
     <span class="badge" [class]="r.estado">{{ labels[r.estado] }}</span>
   </div>
 
+  <app-operational-status [state]="r.operacion" [detailed]="true" />
   @if (r.estado === 'PENDIENTE' && r.fechaExpiracion) {
     <p class="message warn">
       Falta {{ r.saldoAnticipo | currency: 'CRC' : 'symbol-narrow' }} de
@@ -67,12 +68,15 @@
         <dt>Pagado</dt>
         <dd>{{ r.montoPagado | currency: 'CRC' : 'symbol-narrow' }}</dd>
         <dt><strong>Saldo</strong></dt>
-        <dd><strong>{{ r.saldoTotal | currency: 'CRC' : 'symbol-narrow' }}</strong></dd>
+        <dd><strong>{{ (r.operacion?.saldoPorCobrar ?? r.saldoTotal) | currency: 'CRC' : 'symbol-narrow' }}</strong></dd>
       </dl>
     </article>
   </div>
 
   <div class="toolbar">
+    @if(r.estado === 'NO_SHOW' && canVoid() && (r.operacion?.saldoAFavor ?? 0) > 0) {
+      <button type="button" (click)="openAbsenceRefund()" [disabled]="busy()">Registrar reembolso de ausencia</button>
+    }
     @if (canPay() && editable()) {
       <button class="primary" type="button" (click)="openPay()" [disabled]="busy()">
         Registrar pago
@@ -98,7 +102,7 @@
       @if (canCancel() && cancellable()) {
         <button type="button" (click)="openException('xcancel')" [disabled]="busy()">Cancelación excepcional</button>
       }
-      @if (canVoid() && r.montoPagado > 0) {
+      @if (canVoid() && r.montoPagado > 0 && !r.cancelacion) {
         <button type="button" (click)="openException('xrefund')" [disabled]="busy()">Devolución excepcional</button>
       }
     </div>
@@ -109,14 +113,16 @@
       <fieldset [disabled]="busy()">
         @switch (a.kind) {
           @case ('pay') {
-            <h4>Registrar pago</h4>
+            <h4>{{ payType === 'REEMBOLSO' ? 'Registrar reembolso interno de ausencia' : 'Registrar pago' }}</h4>
+            @if(payType === 'REEMBOLSO') { <p>Máximo disponible: {{ r.operacion?.saldoAFavor | currency:'CRC':'symbol-narrow' }}. Este registro no ejecuta una transferencia bancaria.</p> }
             <div class="grid">
               <label
                 >Tipo
                 <select name="payType" [(ngModel)]="payType">
-                  @for (t of payTypes; track t) {
+                  @if(payType === 'REEMBOLSO') { <option value="REEMBOLSO">Reembolso de ausencia</option> }
+                  @else { @for (t of payTypes; track t) {
                     <option [value]="t">{{ paymentLabels[t] }}</option>
-                  }
+                  } }
                 </select>
               </label>
               <label
@@ -181,7 +187,11 @@
           }
           @case ('cancel') {
             <h4>Cancelar reservación</h4>
+            <p>Versión {{ a.quote.versionPolitica }}. La devolución quedará pendiente; cancelar no transfiere dinero.</p>
             <dl class="quote">
+              <dt>Precio total</dt><dd>{{ a.quote.totalReserva | currency: 'CRC' : 'symbol-narrow' }}</dd>
+              <dt>Total recibido</dt><dd>{{ a.quote.totalRecibido | currency: 'CRC' : 'symbol-narrow' }}</dd>
+              <dt>Devoluciones anteriores</dt><dd>{{ a.quote.devolucionesAnteriores | currency: 'CRC' : 'symbol-narrow' }}</dd>
               <dt>Antelación</dt>
               <dd>{{ a.quote.horasAntelacion }} horas</dd>
               <dt>Política</dt>
@@ -189,13 +199,13 @@
               <dt>Penalización aplicada</dt>
               <dd>
                 {{ a.quote.porcentajeAplicado }} %
-                {{ a.quote.esFrecuente ? '(beneficio de cliente frecuente)' : '' }}
+                {{ a.quote.versionPolitica === 1 && a.quote.esFrecuente ? '(beneficio de cliente frecuente de la política histórica)' : '' }}
               </dd>
               <dt>Pagado</dt>
               <dd>{{ a.quote.montoPagado | currency: 'CRC' : 'symbol-narrow' }}</dd>
               <dt>Se retiene</dt>
               <dd>{{ a.quote.montoRetenido | currency: 'CRC' : 'symbol-narrow' }}</dd>
-              <dt><strong>Se reembolsa</strong></dt>
+              <dt><strong>Máximo reembolsable</strong></dt>
               <dd><strong>{{ a.quote.montoReembolso | currency: 'CRC' : 'symbol-narrow' }}</strong></dd>
             </dl>
             <div class="grid">
@@ -214,6 +224,30 @@
                 </label>
               }
             </div>
+          }
+          @case ('refund') {
+            <h4>Devolución por cancelación</h4>
+            <p>Registro financiero interno. No realiza transferencias bancarias. Solo el Jefe puede reducir o rechazar la devolución, con justificación.</p>
+            <label>Estado
+              <select name="refundState" [(ngModel)]="refundState">
+                <option value="PROCESADA">Registrar devolución</option><option value="FALLIDA">Registrar fallo</option>
+                <option value="RECHAZADA">Rechazar con autorización del Jefe</option>
+              </select>
+            </label>
+            @if (refundState === 'PROCESADA') {
+              <label>Monto (máximo {{ r.devolucionCancelacion?.maximoReembolsable | currency: 'CRC' : 'symbol-narrow' }})
+                <input type="number" name="refundAmount" [(ngModel)]="refundAmount" min="0.01"
+                  [max]="r.devolucionCancelacion?.maximoReembolsable ?? 0" step="0.01" required />
+              </label>
+            }
+            <label>Motivo y evidencia del registro interno
+              <textarea name="reason" [(ngModel)]="reason" maxlength="500" required></textarea>
+            </label>
+          }
+          @case ('billing') {
+            <app-fiscal-details [clientId]="r.cliente.idCliente" [initial]="r.preferenciaFacturacion ?? null"
+              (changed)="billingPreference.set($event)" />
+            <p>Los comprobantes ya emitidos conservan sus datos históricos.</p>
           }
           @case ('occupancy') {
             <h4>Ocupación de {{ a.line.habitacion }}</h4>
@@ -482,11 +516,31 @@
       <p class="muted">
         {{ c.horasAntelacion }} h de antelación · penalización
         {{ c.porcentajeAplicado }} % · retenido
-        {{ c.montoRetenido | currency: 'CRC' : 'symbol-narrow' }} · reembolso
+        {{ c.montoRetenido | currency: 'CRC' : 'symbol-narrow' }} · devolución calculada
         {{ c.montoReembolso | currency: 'CRC' : 'symbol-narrow' }}
       </p>
+      @if (r.devolucionCancelacion; as d) {
+        <p>Devolución: <strong>{{ d.estado }}</strong>. Máximo {{ d.maximoReembolsable | currency: 'CRC' : 'symbol-narrow' }}.
+          @if (d.montoProcesado !== null) { Registrado: {{ d.montoProcesado | currency: 'CRC' : 'symbol-narrow' }}. }
+          Registro financiero interno; no acredita una transferencia bancaria.</p>
+        @if (d.motivo) { <p>{{ d.motivo }}</p> }
+        @if (canVoid() && (d.estado === 'PENDIENTE' || d.estado === 'FALLIDA')) {
+          <button type="button" (click)="openRefund()" [disabled]="busy()">Gestionar devolución pendiente</button>
+        }
+      } @else if (c.montoReembolso === 0) { <p>No corresponde devolución.</p> }
+      @else { <p>Cancelación histórica: consulta los movimientos registrados. No se ha creado un estado de devolución retroactivo.</p> }
     </section>
   }
+  @if (r.condicionesPolitica; as p) {
+    <section><h4>Política de la reservación · versión {{ p.version }}</h4><p>{{ p.descripcion }}</p>
+      @if (p.fechaAceptacionUtc) { <p>Comunicación o aceptación registrada: {{ utcInstant(p.fechaAceptacionUtc) | date: 'dd/MM/yyyy HH:mm' : 'UTC' }} UTC · {{ p.evidencia }}</p> }
+      @else { <p>Reserva histórica: no se inventó evidencia de aceptación.</p> }
+    </section>
+  }
+  <section><h4>Datos de facturación</h4>
+    <p>{{ r.preferenciaFacturacion?.modalidad === 'ELECTRONICA_SIMULADA' ? 'Factura electrónica simulada — sin validez tributaria' : 'Factura normal' }}</p>
+    @if (canEdit() && (editable() || r.estado === 'CHECKOUT')) { <button type="button" (click)="openBilling()" [disabled]="busy()">Consultar o cambiar datos de facturación</button> }
+  </section>
 } @else {
   <div class="message error" role="alert">
     <p>{{ error() }}</p>

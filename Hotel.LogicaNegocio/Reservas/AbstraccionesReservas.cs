@@ -1,4 +1,5 @@
 using Hotel.LogicaNegocio.Seguridad;
+using Hotel.LogicaNegocio.Facturacion;
 
 namespace Hotel.LogicaNegocio.Reservas;
 
@@ -8,7 +9,8 @@ public interface IRepositorioReservas
 {
     Task<List<FilaDisponibilidad>> BuscarDisponibilidadAsync(DateOnly entrada, DateOnly salida, byte personas, int? idTipoHabitacion, CancellationToken ct);
     Task<int> CrearAsync(int idCliente, DateOnly entrada, DateOnly salida, string canal, string habitacionesJson,
-                         string? codigoDescuento, string? observaciones, int idUsuario, CancellationToken ct);
+                         string? codigoDescuento, string? observaciones, int idUsuario, int? versionPoliticaAceptada, bool aceptaPolitica, CancellationToken ct,
+                         SolicitudPreferenciaFactura? facturacion = null);
 
     Task<ReservaDetalle?> ObtenerDetalleAsync(int idReserva, CancellationToken ct);
     Task<int?> ObtenerClienteDeReservaAsync(int idReserva, CancellationToken ct);
@@ -26,10 +28,15 @@ public interface IRepositorioReservas
     Task<bool> ActualizarHuespedAsync(int idReservaHabitacion, int idHuesped, DatosHuesped datos, CancellationToken ct);
 
     Task<CalculoCancelacion?> SimularCancelacionAsync(int idReserva, CancellationToken ct);
+    Task<PoliticaCancelacionVigente> PoliticaVigenteAsync(CancellationToken ct);
+    Task<CondicionesPoliticaReserva?> CondicionesPoliticaAsync(int idReserva, CancellationToken ct);
+    Task<PreferenciaFacturaReservaDto?> PreferenciaFacturacionAsync(int idReserva, CancellationToken ct);
+    Task<DevolucionCancelacionDto?> ObtenerDevolucionAsync(int idReserva, CancellationToken ct);
+    Task<DevolucionCancelacionDto> ProcesarDevolucionAsync(int idReserva, SolicitudProcesoDevolucion s, int idUsuario, CancellationToken ct);
     Task<CalculoCancelacion?> CancelarAsync(int idReserva, string motivo, string metodoReembolso, int? idUsuario,
                                             int? idClienteSolicitante, CancellationToken ct);
 
-    //res.sp_MantenimientoReservas: expira pendientes, marca no-show y abonos vencidos. Devuelve (estado, cantidad)
+    //res.sp_MantenimientoReservas: expira pendientes y abonos vencidos; no confirma ausencias (018). Devuelve (estado, cantidad)
     Task<List<(string NuevoEstado, int Cantidad)>> EjecutarMantenimientoAsync(CancellationToken ct);
 }
 

@@ -1,0 +1,52 @@
+{
+  "Tipo": "Ensayo LocalDB aislado, no actualización de Azure",
+  "FechaUtc": "2026-12-12T01:32:50Z",
+  "VersionEnsayo": 18,
+  "VersionAzureObservada": 12,
+  "AzureModificado": false,
+  "TablasOrigen": 65,
+  "RegistrosOrigen": 568,
+  "DatosOriginalesConservados": true,
+  "Habitaciones": 240,
+  "RestriccionesInvalidas": 0,
+  "PoliticaV2Activa": false,
+  "SondaRolApiSinSelectDirecto": true,
+  "Migraciones": [
+    {
+      "Version": 13,
+      "Correcto": true,
+      "Archivo": "013_CheckIn_Pago_Completo.sql",
+      "Sha256": "9C38CE14A9226E6E7DA03A51DF84D1EA0CA997FD1CFFE28F0540F7698FC302ED"
+    },
+    {
+      "Version": 14,
+      "Correcto": true,
+      "Archivo": "014_Cancelaciones_Devoluciones.sql",
+      "Sha256": "2F2ADC9D7C2043116728CD5D11E19C9053EAE91510E4510092385FA2977BAA88"
+    },
+    {
+      "Version": 15,
+      "Correcto": true,
+      "Archivo": "015_Facturacion_Datos_Fiscales.sql",
+      "Sha256": "CA0A769C3D597446A6B95E17E8094353209D727F218EABD8A0311D6E6F6E1664"
+    },
+    {
+      "Version": 16,
+      "Correcto": true,
+      "Archivo": "016_Centro_Notificaciones.sql",
+      "Sha256": "5461E8F362D5B9B4DF962574F2EA131AF47E10FB1660FB5D433B38B85B192F0F"
+    },
+    {
+      "Version": 17,
+      "Correcto": true,
+      "Archivo": "017_Entrega_Notificaciones_Cocina.sql",
+      "Sha256": "A74897E5DCD63E4AE3A797A1BC9719CC81AC8D2CA2DC0338AEE9EBE9E17BAFBC"
+    },
+    {
+      "Version": 18,
+      "Correcto": true,
+      "Archivo": "018_Estados_Operativos.sql",
+      "Sha256": "DD9C68234E7CA4D385597872BB0D00F171E92217A10FC5927137E841E73B21B6"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+using Hotel.LogicaNegocio.Validaciones;
 using System.Data;
 using Dapper;
 using Hotel.AccesoDatos.Contexto;
@@ -89,7 +90,10 @@ public sealed class RepositorioPlanilla(HotelDbContext db, EjecutorSp sp) : IRep
             .ExecuteUpdateAsync(s => s.SetProperty(e => e.IdPuesto, d.IdPuesto).SetProperty(e => e.TipoSalario, d.TipoSalario)
                                       .SetProperty(e => e.MontoSalario, d.MontoSalario).SetProperty(e => e.CuentaIBAN, d.CuentaIBAN), ct) > 0;
 
-    public async Task<bool> ActualizarContactoAsync(int idEmpleado, DatosContacto d, CancellationToken ct) =>
+    public async Task<bool> ActualizarContactoAsync(int idEmpleado, DatosContacto d, CancellationToken ct)
+    {
+        d = d with { Nombre = DatosEntrada.Texto(d.Nombre), Apellidos = DatosEntrada.Texto(d.Apellidos), Telefono = DatosEntrada.Telefono(d.Telefono) };
+        return
         await db.Persona
             .Where(p => p.IdPersona == idEmpleado && p.Empleado != null)
             .ExecuteUpdateAsync(s => s
@@ -97,6 +101,7 @@ public sealed class RepositorioPlanilla(HotelDbContext db, EjecutorSp sp) : IRep
                 .SetProperty(p => p.Apellidos, d.Apellidos.Trim())
                 .SetProperty(p => p.Correo, d.Correo.Trim().ToLowerInvariant())
                 .SetProperty(p => p.Telefono, string.IsNullOrWhiteSpace(d.Telefono) ? null : d.Telefono.Trim()), ct) > 0;
+    }
 
     public async Task<bool> CambiarEstadoAsync(int idEmpleado, bool activo, DateOnly? fechaSalida, CancellationToken ct) =>
         await db.Empleado.Where(e => e.IdEmpleado == idEmpleado)

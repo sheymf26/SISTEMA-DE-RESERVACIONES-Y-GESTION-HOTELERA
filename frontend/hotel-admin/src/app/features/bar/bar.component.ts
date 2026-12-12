@@ -1,3 +1,4 @@
+import { integerError, textError } from '../../shared/validation';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -145,12 +146,15 @@ export class BarComponent implements OnInit, OnDestroy {
 
   addItem(): void {
     const product = this.products().find((p) => p.idProducto === this.product);
-    if (!product || this.quantity < 1) return;
+    if (!product) return this.form.fail('Elige un producto disponible.');
+    const currentQuantity = this.cart().find(i => i.product.idProducto === product.idProducto)?.cantidad ?? 0;
+    const error = integerError(this.quantity, 'Cantidad', 1, 50) ?? integerError(currentQuantity + this.quantity, 'Cantidad total del producto', 1, 50);
+    if (error) return this.form.fail(error);
     this.cart.update((items) => {
       const current = items.find((i) => i.product.idProducto === product.idProducto);
       return current
-        ? items.map((i) => (i === current ? { ...i, cantidad: Math.min(50, i.cantidad + this.quantity) } : i))
-        : [...items, { product, cantidad: Math.min(50, this.quantity) }];
+        ? items.map((i) => (i === current ? { ...i, cantidad: i.cantidad + this.quantity } : i))
+        : [...items, { product, cantidad: this.quantity }];
     });
     this.product = null;
     this.quantity = 1;
@@ -161,7 +165,11 @@ export class BarComponent implements OnInit, OnDestroy {
   }
 
   async submitOrder(): Promise<void> {
+    const error = textError(this.notes, 'las notas', 300, false) ?? (this.cart().some(i => integerError(i.cantidad, 'Cantidad', 1, 50)) ? 'Cada cantidad debe ser un entero entre 1 y 50.' : null);
+    if (error) return this.form.fail(error);
+    if (this.cart().length > 30) return this.form.fail('El pedido admite como máximo 30 productos.');
     if (!this.stay) return this.form.fail('Elige la estadía del huésped.');
+    if (this.place.trim().length > 100) return this.form.fail('La ubicación admite como máximo 100 caracteres.');
     if (this.destination !== 'HABITACION' && !this.place.trim())
       return this.form.fail(this.destination === 'RESTAURANTE' ? 'Indica la mesa.' : 'Indica el lugar en la piscina.');
     if (!this.cart().length) return this.form.fail('Agrega al menos una bebida.');

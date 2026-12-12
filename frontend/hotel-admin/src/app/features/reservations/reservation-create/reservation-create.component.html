@@ -16,6 +16,7 @@
         <button type="button" (click)="client.set(null)">Cambiar</button>
       </div>
     } @else if (registering()) {
+        <p class="muted">Nombres sin números; cédula de 9 dígitos, DIMEX de 11–12 o pasaporte de 5–20 letras/números. Teléfono opcional con código de país. Se aceptan separadores legibles.</p>
       <form class="grid" (ngSubmit)="register()">
         <label
           >Tipo de identificación
@@ -43,7 +44,7 @@
         </label>
         <label
           >Teléfono
-          <input name="telefono" [(ngModel)]="newClient.telefono" maxlength="20" />
+          <input type="tel" name="telefono" [(ngModel)]="newClient.telefono" maxlength="30" />
         </label>
         <div class="actions span">
           <button type="button" (click)="registering.set(false)">Volver a la búsqueda</button>
@@ -224,6 +225,8 @@
       </label>
     </div>
   </section>
+  <app-cancellation-policy (changed)="policyAcceptance.set($event)" />
+  <app-fiscal-details [clientId]="client()?.idCliente ?? null" (changed)="billingPreference.set($event)" />
 </fieldset>
 
 @if (error()) {
@@ -231,7 +234,7 @@
 }
 <div class="actions">
   <button type="button" (click)="cancel.emit()" [disabled]="busy()">Cancelar</button>
-  <button class="primary" type="button" (click)="save()" [disabled]="busy() || !valid()">
+  <button class="primary" type="button" (click)="save()" [disabled]="busy() || !valid() || !policyAcceptance()?.acepta || !billingPreference()">
     {{ busy() ? 'Guardando…' : 'Crear reservación' }}
   </button>
 </div>

@@ -14,6 +14,7 @@ var aprovisionarJefe = args.Contains("--aprovisionar-jefe", StringComparer.Ordin
 var interactivo = args.Contains("--interactivo", StringComparer.Ordinal);
 var builder = WebApplication.CreateBuilder(args.Where(a => a is not ("--aprovisionar-jefe" or "--interactivo")).ToArray());
 var origenes = builder.AgregarDespliegue();
+var soloSondas = CierreOperativo.SoloSondas(builder.Configuration);
 if (builder.Environment.IsProduction())
     builder.Logging.AddJsonConsole(o => { o.UseUtcTimestamp = true; o.TimestampFormat = "O"; });
 
@@ -40,13 +41,16 @@ builder.Services.AddExceptionHandler<ManejadorErroresNegocio>();
 builder.Services.AddExceptionHandler<ManejadorErroresSql>();
 
 //Tareas en segundo plano: expirar reservas pendientes, no-show y abonos vencidos
-builder.Services.AddHostedService<MantenimientoReservasService>();
+if (!soloSondas) builder.Services.AddHostedService<MantenimientoReservasService>();
+if (!soloSondas) builder.Services.AddHostedService<ProgramacionNotificacionesService>();
+builder.Services.AddSingleton<Hotel.Api.Notificaciones.CambiosNotificaciones>();
+builder.Services.AddScoped<Hotel.Api.Notificaciones.EntregaNotificaciones>();
 //Envío de comprobantes a Hacienda (simulado)
-builder.Services.AddHostedService<EnvioHaciendaService>();
+if (!soloSondas) builder.Services.AddHostedService<EnvioHaciendaService>();
 //Envío de la cola de correos (dbo.ColaCorreo): SMTP en producción, archivos .eml en desarrollo
 builder.Services.Configure<OpcionesCorreo>(builder.Configuration.GetSection(OpcionesCorreo.Seccion));
 builder.Services.AddScoped<IEnviadorCorreo, EnviadorCorreoSmtp>();
-builder.Services.AddHostedService<EnvioCorreosService>();
+if (!soloSondas) builder.Services.AddHostedService<EnvioCorreosService>();
 
 //Límite de peticiones por IP en login, registro y recuperación de contraseña (además del bloqueo por intentos fallidos)
 builder.Services.AgregarLimiteAutenticacion(builder.Configuration);
@@ -83,6 +87,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 if (builder.Configuration.GetValue<bool>("Proxy:Habilitado")) app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
+app.UsarCierreOperativo(soloSondas);
 
 if (app.Environment.IsDevelopment())
 {
@@ -99,6 +104,13 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<ControlOrigenSesion>();
+app.Use(async (http, next) => {
+    await next(http);
+    if (http.Request.Path.StartsWithSegments("/api") &&
+        !HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method) && !HttpMethods.IsOptions(http.Request.Method) &&
+        http.Response.StatusCode is >= 200 and < 300)
+        http.RequestServices.GetRequiredService<Hotel.Api.Notificaciones.CambiosNotificaciones>().Avisar();
+});
 
 app.MapHealthChecks("/health", new HealthCheckOptions
 {

@@ -1,0 +1,22 @@
+# Archivo histórico: nunca incorporar respaldos, datos ni credenciales.
+bin/
+obj/
+**/bin/
+**/obj/
+*.bak
+*.bacpac
+*.dacpac
+*.mdf
+*.ldf
+*.ndf
+credencial*.xml
+*.pfx
+*.p12
+*.pem
+*.key
+.env
+.env.*
+*secrets*.json
+origen-inventario.json
+exportacion-aprobada.json
+plan-*.sql

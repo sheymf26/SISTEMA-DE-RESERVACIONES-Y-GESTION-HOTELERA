@@ -1,3 +1,4 @@
+using Hotel.LogicaNegocio.Validaciones;
 using System.ComponentModel.DataAnnotations;
 
 namespace Hotel.LogicaNegocio.Seguridad;
@@ -10,19 +11,19 @@ public sealed record RespuestaPerfil(
     int IdUsuario, string NombreUsuario, string Nombre, string Apellidos, string Correo,
     string? Telefono, bool Activo, bool DebeCambiarPassword, IReadOnlyList<RolSesion> Roles, string? FotoUrl);
 public sealed record EditarPerfil(
-    [Required, StringLength(60)] string Nombre,
-    [Required, StringLength(100)] string Apellidos,
-    [Required, EmailAddress, StringLength(150)] string Correo,
-    [StringLength(20)] string? Telefono);
+    [Required, StringLength(60), NombrePersonal] string Nombre,
+    [Required, StringLength(100), NombrePersonal] string Apellidos,
+    [Required, CorreoContacto, StringLength(150)] string Correo,
+    [StringLength(30), TelefonoContacto] string? Telefono);
 public sealed record CambiarNombreUsuario(
     [Required, RegularExpression(FormatoSeguridad.NombreUsuario)] string NombreUsuario);
 public sealed record DatosPersonaInicial(
     [RegularExpression("^(CEDULA|DIMEX|PASAPORTE)$")] string? TipoIdentificacion,
     [Required, StringLength(30)] string Identificacion,
-    [Required, StringLength(60)] string Nombre,
-    [Required, StringLength(100)] string Apellidos,
-    [Required, EmailAddress, StringLength(150)] string Correo,
-    [StringLength(20)] string? Telefono = null);
+    [Required, StringLength(60), NombrePersonal] string Nombre,
+    [Required, StringLength(100), NombrePersonal] string Apellidos,
+    [Required, CorreoContacto, StringLength(150)] string Correo,
+    [StringLength(30), TelefonoContacto] string? Telefono = null);
 public sealed record SolicitudAprovisionarJefe(
     [Required, RegularExpression(FormatoSeguridad.NombreUsuario)] string NombreUsuario,
     [Required, StringLength(128, MinimumLength = 7)] string Password,

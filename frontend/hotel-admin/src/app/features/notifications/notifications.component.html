@@ -1,0 +1,54 @@
+<section class="notifications">
+  <div class="heading"><div><h1>Centro de notificaciones</h1><p>Avisos de tus responsabilidades y recordatorios personales. Horario de Costa Rica.</p></div><button (click)="load()" [disabled]="busy()">Actualizar</button></div>
+  @if (api.disconnected()) { <p role="status" class="error">Sin sincronizar. Los contadores muestran la última información recibida; se intentará recuperar la conexión.</p> }
+  <div class="cards" aria-label="Filtros rápidos">
+    @for (card of cards; track card.view) { <button [class.selected]="view() === card.view" [attr.aria-pressed]="view() === card.view" (click)="setView(card.view)"><strong>{{ api.summary()?.[card.key] ?? '—' }}</strong>{{ card.label }}</button> }
+  </div>
+  <p class="muted">Marcar un aviso como leído no acepta pedidos, resuelve aprobaciones ni completa tareas.</p>
+  <div class="workspace">
+    <aside>
+      <section class="panel calendar" aria-label="Calendario de notificaciones">
+        <div class="month"><button aria-label="Mes anterior" (click)="changeMonth(-1)">‹</button><h2>{{ monthLabel() }}</h2><button aria-label="Mes siguiente" (click)="changeMonth(1)">›</button></div>
+        <div class="grid">@for (name of ['L', 'M', 'X', 'J', 'V', 'S', 'D']; track $index) { <span class="weekday" aria-hidden="true">{{ name }}</span> }
+          @for (day of grid(); track $index) {
+            @if (day) { <button [class.selected]="selectedDay() === day" [class.important]="(dayInfo(day)?.importantes ?? 0) > 0" [attr.aria-pressed]="selectedDay() === day" [attr.aria-label]="day + ': ' + (dayInfo(day)?.cantidad ?? 0) + ' avisos, ' + (dayInfo(day)?.programadas ?? 0) + ' programados'" (click)="selectDay(day)"><span>{{ +day.slice(8) }}</span>@if (dayInfo(day); as info) { <small>{{ info.cantidad }} @if (info.programadas) { ◷ }</small> }</button> } @else { <span></span> }
+          }
+        </div><p class="muted">Borde rojo: importante · ◷: evento futuro.<br>El calendario usa la fecha programada cuando existe.</p>
+      </section>
+      <form class="panel reminder" (ngSubmit)="createReminder()">
+        <h2>Recordatorio personal</h2><p class="muted">Solo tú lo recibirás. Se guarda aunque cierres la sesión.</p>
+        <label>Título<input name="title" [(ngModel)]="title" maxlength="160" required></label>
+        <label>Descripción<textarea name="description" [(ngModel)]="description" maxlength="600" required></textarea></label>
+        <label>Fecha y hora (Costa Rica)<input type="datetime-local" name="scheduled" [(ngModel)]="scheduled" required></label>
+        <label>Prioridad<select name="reminderPriority" [(ngModel)]="reminderPriority"><option value="IMPORTANTE">Importante</option><option value="MEDIA">Media</option><option value="NO_IMPORTANTE">No importante</option></select></label>
+        <button type="submit" [disabled]="action.busy()">Guardar recordatorio</button>
+      </form>
+    </aside>
+    <section class="panel results" [attr.aria-busy]="busy()">
+      <div class="filters">
+        <label>Vista<select [ngModel]="view()" (ngModelChange)="setView($event)"><option value="TODAS">Todas</option>@for(card of cards; track card.view) { <option [value]="card.view">{{ card.label }}</option> }<option value="FUTURAS">Programadas</option></select></label>
+        <label>Prioridad<select [(ngModel)]="priority" (change)="filter()"><option value="">Todas</option><option value="IMPORTANTE">Importante</option><option value="MEDIA">Media</option><option value="NO_IMPORTANTE">No importante</option></select></label>
+        <label>Tipo<select [(ngModel)]="type" (change)="filter()"><option value="">Todos</option>@for (t of ['RESERVA','LLEGADA','LLEGADA_ATRASADA','PEDIDO','APROBACION','MANTENIMIENTO','LIMPIEZA','BAR','PARQUEO','FINANCIERA','RECORDATORIO']; track t) { <option [value]="t">{{ humanize(t) }}</option> }</select></label>
+        <label>Departamento<select [(ngModel)]="department" (change)="filter()"><option value="">Todos</option>@for(d of ['Recepción','Cocina','Servicio','Administración','Mantenimiento','Limpieza','Bar','Parqueo','Contabilidad','Personal']; track d) { <option [value]="d">{{ d }}</option> }</select></label>
+      </div>
+      <div class="list-heading"><span>{{ total() }} avisos @if(selectedDay()) { · {{ selectedDay() }} <button (click)="selectedDay.set(''); filter()">Quitar fecha</button> }</span><button (click)="readAll()" [disabled]="action.busy() || !api.unread()">Marcar todas como leídas</button></div>
+      @if(error()) { <p role="alert" class="error">{{ error() }}</p> }
+      @if(action.error()) { <p role="alert" class="error">{{ action.error() }}</p> }
+      @if(action.notice()) { <p role="status">{{ action.notice() }}</p> }
+      @for (item of items(); track item.idNotificacion) {
+        <article [class.unread]="!item.fechaLecturaUtc" [class.important]="item.prioridad === 'IMPORTANTE'" [class.medium]="item.prioridad === 'MEDIA'" [class.low]="item.prioridad === 'NO_IMPORTANTE'">
+          <div class="badges"><span>{{ humanize(item.prioridad) }}</span><span>{{ item.departamento }} · {{ humanize(item.tipo) }}</span><span>{{ item.fechaLecturaUtc ? 'Leída' : 'Sin leer' }}</span></div>
+          <h3>{{ item.titulo }}</h3><p>{{ item.descripcion }}</p>
+          <small>Creada: {{ utcDate(item.fechaCreacionUtc) | date:'dd/MM/yyyy HH:mm':'-0600' }}</small>
+          @if(item.fechaProgramadaUtc) { <small>Programada: {{ utcDate(item.fechaProgramadaUtc) | date:'dd/MM/yyyy HH:mm':'-0600' }}</small> }
+          @if(item.fechaCancelacionUtc) { <p>Evento cancelado. Se conserva para historial.</p> }
+          <div class="actions">@if(link(item); as route) { <a [routerLink]="route">Abrir módulo</a> }
+            @if(!item.fechaLecturaUtc && item.disponible) { <button (click)="read(item)" [disabled]="action.busy()">Marcar como leída</button> }
+            @if(item.tipo === 'RECORDATORIO' && !item.fechaCancelacionUtc) { <button (click)="cancel(item)" [disabled]="action.busy()">Cancelar recordatorio</button> }
+          </div>
+        </article>
+      } @empty { @if(!busy() && !error()) { <p>No hay avisos para estos filtros.</p> } }
+      <div class="pagination"><button [disabled]="page() <= 1 || busy()" (click)="load(page() - 1)">Anterior</button><span>Página {{ page() }}</span><button [disabled]="page() * 20 >= total() || busy()" (click)="load(page() + 1)">Siguiente</button></div>
+    </section>
+  </div>
+</section>

@@ -14,6 +14,14 @@ try
     if(config.InitialCatalog!="HotelDB"||!config.DataSource.Contains("hotel-sql-progra-2026.database.windows.net",StringComparison.OrdinalIgnoreCase)||config.TrustServerCertificate||config.Encrypt==SqlConnectionEncryptOption.Optional)throw new InvalidOperationException();
     stage="conexion";
     await using var sql=new SqlConnection(value);await sql.OpenAsync();
+    stage="esquema";
+    if (!int.TryParse(Environment.GetEnvironmentVariable("HOTEL_ESQUEMA_REQUERIDO"), out var required) || required < 11 || required > 999999)
+        throw new InvalidOperationException();
+    await using (var check=new SqlCommand("res.sp_VerificarEsquemaAplicacion",sql) { CommandType=System.Data.CommandType.StoredProcedure })
+    {
+        check.Parameters.AddWithValue("@VersionRequerida",required);
+        if(Convert.ToInt32(await check.ExecuteScalarAsync())!=required) throw new InvalidDataException();
+    }
     stage="lectura_habitaciones";
     await using var db=new HotelDbContext(new DbContextOptionsBuilder<HotelDbContext>().UseSqlServer(sql).Options);
     // Materializa una habitación para comprobar columnas/tipos del modelo nuevo.

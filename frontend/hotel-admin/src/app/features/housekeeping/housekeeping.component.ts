@@ -1,3 +1,4 @@
+import { textError } from '../../shared/validation';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -88,6 +89,8 @@ export class HousekeepingComponent implements OnInit {
   }
 
   async finish(): Promise<void> {
+    const error = textError(this.notes, 'las observaciones', 300, false);
+    if (error) return this.form.fail(error);
     const room = this.current();
     if (!room) return;
     let state = '';
@@ -108,7 +111,8 @@ export class HousekeepingComponent implements OnInit {
   async reportProblem(): Promise<void> {
     const room = this.current();
     if (!room) return;
-    if (!this.notes.trim()) return this.form.fail('Describe el problema.');
+    const error = textError(this.notes, 'la descripción del problema', 500);
+    if (error) return this.form.fail(error);
     let code = '';
     const ok = await this.form.run(async () => {
       const result = await firstValueFrom(

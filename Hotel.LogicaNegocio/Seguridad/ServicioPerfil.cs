@@ -1,3 +1,4 @@
+using Hotel.LogicaNegocio.Validaciones;
 using Hotel.LogicaNegocio.Abstracciones;
 using Hotel.LogicaNegocio.Errores;
 
@@ -19,8 +20,8 @@ public sealed class ServicioPerfil(IRepositorioPerfil repo, IUsuarioActual usuar
     {
         await repo.EditarAsync(Id, datos with
         {
-            Nombre = datos.Nombre.Trim(), Apellidos = datos.Apellidos.Trim(),
-            Correo = datos.Correo.Trim().ToLowerInvariant(), Telefono = datos.Telefono?.Trim()
+            Nombre = DatosEntrada.Texto(datos.Nombre), Apellidos = DatosEntrada.Texto(datos.Apellidos),
+            Correo = datos.Correo.Trim().ToLowerInvariant(), Telefono = DatosEntrada.Telefono(datos.Telefono)
         }, ct);
         return await ObtenerAsync(ct);
     }

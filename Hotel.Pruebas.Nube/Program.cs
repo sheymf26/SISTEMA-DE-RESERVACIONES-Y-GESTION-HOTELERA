@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
@@ -8,12 +9,20 @@ using System.Text;
 using System.Text.Json;
 using Hotel.Api.Seguridad;
 using Hotel.LogicaNegocio.Seguridad;
+using Hotel.LogicaNegocio.Validaciones;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
-var comprobaciones = 0;
+if (args.Contains("--mantenimiento")) { await PruebasMantenimiento.EjecutarAsync(); return; }
+if (args.Contains("--mantenimiento-localdb")) { await PruebasMantenimiento.EjecutarSqlLocalAsync(); return; }
+var comprobaciones = ValidacionesFormularios.Ejecutar();
 void Verificar(bool valido, string texto)
 {
     if (!valido) throw new InvalidOperationException(texto);
@@ -48,6 +57,61 @@ Verificar(cookie.HttpOnly && cookie.Secure && cookie.Path == "/api/auth" && cook
     setCookie.Contains("samesite=none", StringComparison.OrdinalIgnoreCase), "La cookie entre sitios conserva Secure, HttpOnly y ruta limitada");
 Verificar(new OpcionesSesionWeb().CrearCookie(null).SameSite == SameSiteMode.Strict,
     "La sesión de desarrollo conserva SameSite=Strict");
+var iban = new IbanCostaRicaAttribute();
+Verificar(iban.IsValid("CR05 0152 0200 1026 2840 66") && !iban.IsValid("CR06 0152 0200 1026 2840 66") &&
+    !iban.IsValid("CR0501520200102628406A"), "El IBAN costarricense valida estructura y dígitos de control");
+var empleadoIbanInvalido = new DatosEmpleado(1, "MENSUAL", 100m, DateOnly.FromDateTime(DateTime.Today), "CR06015202001026284066");
+var pagoExcesivo = new Hotel.LogicaNegocio.Reservas.SolicitudPago("ABONO", "EFECTIVO", 10_000_000_000m);
+var serviciosValidacion = new ServiceCollection();
+serviciosValidacion.AddLogging();
+serviciosValidacion.AddMvcCore().AddDataAnnotations();
+using (var proveedor = serviciosValidacion.BuildServiceProvider())
+{
+    var contexto = new ActionContext(new DefaultHttpContext { RequestServices = proveedor }, new RouteData(), new ActionDescriptor());
+    proveedor.GetRequiredService<IObjectModelValidator>().Validate(contexto, null, "", pagoExcesivo);
+    Verificar(!contexto.ModelState.IsValid && contexto.ModelState.Values.SelectMany(v => v.Errors)
+        .Any(e => e.ErrorMessage.Contains("límite numérico", StringComparison.Ordinal)),
+        "MVC rechaza el pago excesivo con mensaje específico y sin error de metadatos");
+    contexto.ModelState.Clear();
+    proveedor.GetRequiredService<IObjectModelValidator>().Validate(contexto, null, "", empleadoIbanInvalido);
+    Verificar(!contexto.ModelState.IsValid, "MVC rechaza el IBAN inválido del contrato de empleado");
+    contexto.ModelState.Clear();
+    proveedor.GetRequiredService<IObjectModelValidator>().Validate(contexto, null, "",
+        new Hotel.LogicaNegocio.Aprobaciones.SolicitudDevolucionExcepcional(-1, "EFECTIVO", "Prueba"));
+    Verificar(!contexto.ModelState.IsValid, "MVC rechaza devolución excepcional negativa");
+    contexto.ModelState.Clear();
+    proveedor.GetRequiredService<IObjectModelValidator>().Validate(contexto, null, "",
+        new Hotel.LogicaNegocio.Reservas.SolicitudProcesoDevolucion("Prueba: usar máximo pendiente"));
+    Verificar(contexto.ModelState.IsValid, "MVC permite omitir el monto para usar el máximo pendiente calculado por SQL");
+    var fiscal = new Hotel.LogicaNegocio.Facturacion.DatosPerfilFiscal("Óscar 李", "CEDULA", "8-1234-5678", "551001",
+        "1", "101", "10101", "+506", "2222-3333", "fiscal@example.invalid");
+    contexto.ModelState.Clear();
+    proveedor.GetRequiredService<IObjectModelValidator>().Validate(contexto, null, "", fiscal);
+    Verificar(contexto.ModelState.IsValid, "MVC admite cédula física con prefijo 8, Unicode y formatos normalizables");
+    foreach (var caso in new[] {
+        fiscal with { Identificacion = "123" }, fiscal with { NombreRazonSocial = "Persona 24" },
+        fiscal with { Correo = "correo incorrecto" }, fiscal with { Telefono = "123" }, fiscal with { CodigoActividad = "000000" } })
+    {
+        contexto.ModelState.Clear();
+        proveedor.GetRequiredService<IObjectModelValidator>().Validate(contexto, null, "", caso);
+        Verificar(!contexto.ModelState.IsValid, "MVC rechaza datos fiscales incompletos o inválidos antes de escribir SQL");
+    }
+    contexto.ModelState.Clear(); proveedor.GetRequiredService<IObjectModelValidator>().Validate(contexto, null, "",
+        new Hotel.LogicaNegocio.Recepcion.SolicitudNoShow("Comprobación de ausencia registrada", 1000, 50));
+    Verificar(contexto.ModelState.IsValid, "MVC acepta la confirmación de ausencia con el resumen revisado");
+    foreach (var caso in new[] {
+        new Hotel.LogicaNegocio.Recepcion.SolicitudNoShow("Comprobación de ausencia registrada", null, 50),
+        new Hotel.LogicaNegocio.Recepcion.SolicitudNoShow("Corto", 1000, 50),
+        new Hotel.LogicaNegocio.Recepcion.SolicitudNoShow("Comprobación de ausencia registrada", 1000, 101) })
+    {
+        contexto.ModelState.Clear(); proveedor.GetRequiredService<IObjectModelValidator>().Validate(contexto, null, "", caso);
+        Verificar(!contexto.ModelState.IsValid, "MVC exige motivo, resumen revisado y porcentaje válido para ausencia");
+    }
+    contexto.ModelState.Clear();
+    proveedor.GetRequiredService<IObjectModelValidator>().Validate(contexto, null, "",
+        fiscal with { TipoIdentificacion = "JURIDICA", Identificacion = "3-101-A00001", NombreRazonSocial = "Empresa 24 東京" });
+    Verificar(contexto.ModelState.IsValid, "MVC distingue la razón social jurídica del nombre de una persona física");
+}
 
 await using (var api = new ApiTemporal(clave))
 {
@@ -65,12 +129,29 @@ await using (var api = new ApiTemporal(clave))
         !(await heredado.Content.ReadAsStringAsync()).Contains("baseDatos"), "El endpoint anterior se conserva sin divulgar nombres de base ni detalles internos");
     using var protegido = await api.EnviarAsync("/api/habitaciones");
     Verificar(protegido.StatusCode == HttpStatusCode.Unauthorized, "Habitaciones continúa rechazando el acceso anónimo");
+    foreach (var rutaFiscal in new[] { "/api/clientes/1/datos-fiscales", "/api/mis-datos-fiscales" })
+    {
+        using var fiscalProtegido = await api.EnviarAsync(rutaFiscal);
+        Verificar(fiscalProtegido.StatusCode == HttpStatusCode.Unauthorized, $"Los datos fiscales exigen autenticación: {rutaFiscal}");
+    }
+    using var territorioInvalido = await api.EnviarAsync("/api/territorio-fiscal?provincia=9");
+    foreach (var rutaAvisos in new[] { "/api/notificaciones", "/api/notificaciones/resumen", "/api/notificaciones/estado", "/api/notificaciones/flujo", "/api/notificaciones/calendario?mes=2026-12-01" })
+    {
+        using var avisos = await api.EnviarAsync(rutaAvisos);
+        Verificar(avisos.StatusCode == HttpStatusCode.Unauthorized, $"Los avisos privados exigen autenticación: {rutaAvisos}");
+    }
+    Verificar(territorioInvalido.StatusCode == HttpStatusCode.BadRequest, "La API rechaza códigos territoriales inválidos sin consultar SQL");
     foreach (var ruta in new[] { "/api/reportes/resumen", "/api/recepcion/panel?fecha=2026-12-06",
                                 "/api/categorias-menu?incluirInactivas=true", "/api/productos-menu?incluirNoDisponibles=true" })
     {
         using var modulo = await api.EnviarAsync(ruta);
         Verificar(modulo.StatusCode == HttpStatusCode.Unauthorized,
             $"GET {ruta}: la ruta existe y exige autenticación (401, no 404)");
+    }
+    foreach (var ruta in new[] { "/api/reservas/1/cancelacion", "/api/reservas/1/devolucion-cancelacion", "/api/recepcion/reservas/1/checkin", "/api/recepcion/reservas/1/no-show" })
+    {
+        using var financiero = await api.EnviarAsync(ruta, HttpMethod.Post, json: "{}");
+        Verificar(financiero.StatusCode == HttpStatusCode.Unauthorized, $"POST {ruta}: exige autenticación antes de operar");
     }
     using var invalido = await api.EnviarAsync("/api/perfil", bearer: "token-no-valido");
     Verificar(invalido.StatusCode == HttpStatusCode.Unauthorized, "Un JWT inválido no permite consultar Mi perfil");

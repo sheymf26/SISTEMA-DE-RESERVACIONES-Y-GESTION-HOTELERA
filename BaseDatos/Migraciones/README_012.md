@@ -1,5 +1,7 @@
 # Migración 012: ampliación de módulos
 
+> Estado vigente: Azure se reconfirmó en **012** mediante conexión protegida. Se incorporaron las correcciones de `f6fd9d6` sin volver a ejecutar esta migración. El resto del documento conserva las instrucciones y resultados históricos de su preparación. Ver [cierre de preparación](../../deploy/PREPARACION_FINAL_PUBLICACION.md).
+
 Parqueo, Limpieza, Mantenimiento, Coctelería, Aprobaciones, Configuración general y Cotizaciones.
 
 **Estado:** preparada y probada en una copia local de desarrollo (`HotelDB_Dev012`). **No se ha aplicado en Azure SQL.**
@@ -61,6 +63,10 @@ Al final, el script compara conteos y huellas de esos datos y no confirma si alg
    ```
 
    `-G` es para autenticación de Microsoft Entra; usar la que corresponda. `-b` detiene el script en el primer error.
+
+   Sin `sqlcmd`, en SSMS: activar **Query > SQLCMD Mode** y agregar `:on error exit` como primera línea antes de pulsar F5. Así SSMS se detiene en el primer error como `-b`; sin ese modo seguiría con los lotes siguientes.
+
+   **Intercalación:** Azure usa `SQL_Latin1_General_CP1_CI_AS` como intercalación de la base y `Modern_Spanish_CI_AS` en todas las columnas. Por eso 012 declara `COLLATE Modern_Spanish_CI_AS` en cada columna de texto nueva. Se probó sobre una copia exacta de Azure (`.bacpac` importado): 012 completa, `Verificar_012.sql` en OK, 111 pruebas de `Pruebas_012_Desarrollo.sql` sin fallos, y el backend publicado y el nuevo sin errores 500.
 5. Ejecutar `Verificar_012.sql` de nuevo: todo en OK y los mismos conteos del paso 3.
 6. Probar el sistema publicado. **El backend actual sigue funcionando con 012** (comprobado: 18 de 18 pruebas). Mientras no se publique el backend nuevo, hay dos diferencias intencionales:
    - Cambiar un salario sin ser el Jefe General responde 400 con el mensaje de la base.

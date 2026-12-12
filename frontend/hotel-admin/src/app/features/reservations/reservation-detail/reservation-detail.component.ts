@@ -1,3 +1,4 @@
+import { textError, integerError, decimalError, nameError, identificationError, normalizeId, cleanText } from '../../../shared/validation';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -10,6 +11,8 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { OperationalStatusComponent } from '../../reception/operational-status.component';
+import { watchOperationalChanges } from '../../reception/operational-refresh';
 import { Observable, firstValueFrom } from 'rxjs';
 import {
   ApiSessionService,
@@ -33,6 +36,10 @@ import {
   isoDate,
 } from '../models/reservation-api';
 import { announceApproval } from '../../../shared/approval/approval';
+import { positiveMoneyError } from '../../../shared/money';
+import { utcInstant } from '../../../shared/format';
+import { FiscalDetailsComponent } from '../../billing/fiscal-details.component';
+import { FiscalApiService, InvoicePreference } from '../../billing/fiscal-api.service';
 import { ExceptionResult, ReservationsApiService } from '../reservations-api.service';
 
 // Panel de acción abierto dentro del detalle (solo uno a la vez)
@@ -40,6 +47,8 @@ type Action =
   | { kind: 'pay' }
   | { kind: 'discount' }
   | { kind: 'cancel'; quote: CancellationQuote }
+  | { kind: 'refund' }
+  | { kind: 'billing' }
   | { kind: 'void'; payment: Payment }
   | { kind: 'occupancy'; line: ReservationLine }
   | { kind: 'change'; line: ReservationLine; rooms: AvailableRoom[] }
@@ -51,21 +60,25 @@ type Action =
 @Component({
   selector: 'app-reservation-detail',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe, DatePipe],
+  imports: [FormsModule, CurrencyPipe, DatePipe, FiscalDetailsComponent, OperationalStatusComponent],
   templateUrl: './reservation-detail.component.html',
   styleUrl: './reservation-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReservationDetailComponent implements OnInit {
   private readonly api = inject(ReservationsApiService);
+  private readonly fiscal = inject(FiscalApiService);
+  readonly billingPreference = signal<InvoicePreference | null>(null);
   readonly session = inject(ApiSessionService);
   readonly reservationId = input.required<number>();
   readonly changed = output<void>();
   readonly busyChange = output<boolean>();
   readonly labels = RESERVATION_STATUS_LABELS;
+  readonly utcInstant = utcInstant;
   readonly paymentLabels = PAYMENT_TYPE_LABELS;
   readonly methods = PAYMENT_METHODS;
   readonly payTypes: PaymentType[] = ['ANTICIPO', 'ABONO', 'PAGO_FINAL'];
+  constructor() { watchOperationalChanges(() => void this.reload(), () => this.action() !== null || this.busy() || this.loading()); }
   readonly idTypes = ID_TYPES;
   readonly reservation = signal<ReservationDetail | null>(null);
   readonly action = signal<Action | null>(null);
@@ -82,6 +95,8 @@ export class ReservationDetailComponent implements OnInit {
   payReference = '';
   reason = '';
   refundMethod: PaymentMethod = 'TRANSFERENCIA';
+  refundAmount = 0;
+  refundState = 'PROCESADA';
   discountId: number | null = null;
   discountCode = '';
   adults = 1;
@@ -139,6 +154,11 @@ export class ReservationDetailComponent implements OnInit {
     this.payReference = '';
     this.open({ kind: 'pay' });
   }
+  openAbsenceRefund(): void {
+    const r = this.reservation(); if (r?.estado !== 'NO_SHOW' || !r.operacion || r.operacion.saldoAFavor <= 0) return;
+    this.payType = 'REEMBOLSO'; this.payAmount = r.operacion.saldoAFavor; this.payMethod = 'TRANSFERENCIA'; this.payReference = 'REGISTRO INTERNO DE AUSENCIA';
+    this.open({ kind: 'pay' });
+  }
 
   openDiscount(): void {
     this.discountId = null;
@@ -158,6 +178,19 @@ export class ReservationDetailComponent implements OnInit {
       this.refundMethod = 'TRANSFERENCIA';
       this.open({ kind: 'cancel', quote });
     }, false);
+  }
+
+  openRefund(): void {
+    const d = this.reservation()?.devolucionCancelacion;
+    if (!d || !['PENDIENTE', 'FALLIDA'].includes(d.estado)) return;
+    this.refundAmount = d.maximoReembolsable;
+    this.refundState = 'PROCESADA';
+    this.reason = '';
+    this.open({ kind: 'refund' });
+  }
+  openBilling(): void {
+    this.billingPreference.set(this.reservation()?.preferenciaFacturacion ?? { modalidad: 'NORMAL', idPerfilFiscal: null });
+    this.open({ kind: 'billing' });
   }
 
   // Descuento a la medida, cancelación con menos penalización o devolución mayor al saldo a favor
@@ -213,9 +246,12 @@ export class ReservationDetailComponent implements OnInit {
     const a = this.action();
     const id = this.reservationId();
     if (!a) return;
+    const maxReason = a.kind === 'cancel' ? 300 : ['void', 'change'].includes(a.kind) ? 200 : 500;
+    const error = textError(this.reason, 'el motivo', maxReason, false) ?? textError(this.payReference, 'la referencia de pago', 50, false);
+    if (error) return this.error.set(error);
     switch (a.kind) {
       case 'pay':
-        if (!(this.payAmount > 0)) return this.error.set('Indica un monto mayor que cero.');
+        { const errorMonto = positiveMoneyError(this.payAmount); if (errorMonto) return this.error.set(errorMonto); }
         return this.apply(
           this.api.pay(id, {
             tipoMovimiento: this.payType,
@@ -242,6 +278,7 @@ export class ReservationDetailComponent implements OnInit {
           'Pago anulado.',
         );
       case 'occupancy':
+        { const error = integerError(this.adults, 'Adultos', 1, 8) ?? integerError(this.children, 'Niños', 0, 7); if (error) return this.error.set(error); }
         return this.apply(
           this.api.occupancy(id, a.line.idReservaHabitacion, this.adults, this.children),
           'Ocupación actualizada.',
@@ -259,7 +296,32 @@ export class ReservationDetailComponent implements OnInit {
           await this.afterChange('Reservación cancelada.');
         });
         return;
+      case 'refund': {
+        if (!this.reason.trim()) return this.error.set('Indica el motivo y la evidencia del registro interno.');
+        if (this.refundState === 'PROCESADA') {
+          const message = positiveMoneyError(this.refundAmount);
+          if (message) return this.error.set(message);
+          if (this.refundAmount > (this.reservation()?.devolucionCancelacion?.maximoReembolsable ?? 0))
+            return this.error.set('El monto solicitado supera el máximo reembolsable.');
+        }
+        return this.run(async () => {
+          await firstValueFrom(this.api.processCancellationRefund(id, {
+            monto: this.refundState === 'PROCESADA' ? this.refundAmount : null,
+            motivo: this.reason.trim(), estado: this.refundState,
+          }));
+          await this.afterChange('Estado de devolución actualizado. Registro financiero interno; no realiza una transferencia bancaria.');
+        });
+      }
+      case 'billing': {
+        const preference = this.billingPreference();
+        if (!preference) return this.error.set('Guarda los datos fiscales antes de confirmar.');
+        return this.run(async () => {
+          await firstValueFrom(this.fiscal.preference(id, preference));
+          await this.afterChange('Preferencia de facturación guardada.');
+        });
+      }
       case 'xdiscount':
+        { const error = positiveMoneyError(this.xValue); if (error) return this.error.set(error); }
         if (!(this.xValue > 0) || (this.xType === 'PORCENTAJE' && this.xValue > 100))
           return this.error.set('Indica un valor válido (porcentaje hasta 100).');
         if (!this.reason.trim()) return this.error.set('Indica el motivo.');
@@ -268,6 +330,7 @@ export class ReservationDetailComponent implements OnInit {
           'Descuento extraordinario aplicado.',
         );
       case 'xcancel':
+        { const error = decimalError(this.xPenalty, 'Porcentaje', 0, 100); if (error) return this.error.set(error); }
         if (!(this.xPenalty >= 0 && this.xPenalty <= 100)) return this.error.set('El porcentaje debe estar entre 0 y 100.');
         if (!this.reason.trim()) return this.error.set('Indica el motivo.');
         return this.exception(
@@ -275,18 +338,19 @@ export class ReservationDetailComponent implements OnInit {
           'Reservación cancelada con la penalización indicada.',
         );
       case 'xrefund':
-        if (!(this.xAmount > 0)) return this.error.set('Indica un monto mayor que cero.');
+        { const errorMonto = positiveMoneyError(this.xAmount); if (errorMonto) return this.error.set(errorMonto); }
         if (!this.reason.trim()) return this.error.set('Indica el motivo.');
         return this.exception(
           this.api.exceptionalRefund(id, { monto: this.xAmount, metodo: this.xMethod, motivo: this.reason.trim() }),
           'Devolución registrada. Si ese monto ya estaba facturado, emite la nota de crédito en Facturación.',
         );
       case 'guest': {
-        if (!this.guest.nombreCompleto.trim()) return this.error.set('Indica el nombre del huésped.');
+        const error = nameError(this.guest.nombreCompleto, 'el nombre del huésped', 120) ?? identificationError(this.guest.tipoIdentificacion, this.guest.identificacion, true);
+        if (error) return this.error.set(error);
         const data: GuestData = {
           ...this.guest,
-          nombreCompleto: this.guest.nombreCompleto.trim(),
-          identificacion: this.guest.identificacion?.trim() || null,
+          nombreCompleto: cleanText(this.guest.nombreCompleto),
+          identificacion: normalizeId(this.guest.identificacion) || null,
           tipoIdentificacion: this.guest.identificacion?.trim() ? this.guest.tipoIdentificacion : null,
         };
         const line = a.line.idReservaHabitacion;

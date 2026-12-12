@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Hotel.LogicaNegocio.Abstracciones;
 using Hotel.LogicaNegocio.Errores;
+using Hotel.LogicaNegocio.Validaciones;
 
 namespace Hotel.LogicaNegocio.Aprobaciones;
 
@@ -22,8 +23,7 @@ public sealed record SolicitudExcepcion(
 
 public sealed record SolicitudDescuentoExtraordinario(
     [Required, RegularExpression("^(PORCENTAJE|MONTO)$", ErrorMessage = "Tipo: PORCENTAJE o MONTO.")] string Tipo,
-    [Range(typeof(decimal), "0.01", "9999999999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
-           ErrorMessage = "El valor debe ser mayor a cero.")] decimal Valor,
+    [MontoPositivo] decimal Valor,
     [Required(ErrorMessage = "Indique el motivo."), StringLength(500)] string Motivo,
     [RegularExpression("^(HOSPEDAJE|TODO|SERVICIO_HABITACION)$")] string AplicaA = "HOSPEDAJE");
 
@@ -33,8 +33,7 @@ public sealed record SolicitudCancelacionExcepcional(
     [Required(ErrorMessage = "Indique el motivo."), StringLength(500)] string Motivo);
 
 public sealed record SolicitudDevolucionExcepcional(
-    [Range(typeof(decimal), "0.01", "9999999999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
-           ErrorMessage = "El monto debe ser mayor a cero.")] decimal Monto,
+    [MontoPositivo] decimal Monto,
     [Required, RegularExpression("^(SINPE|TRANSFERENCIA|TARJETA|EFECTIVO)$",
         ErrorMessage = "Método: SINPE, TRANSFERENCIA, TARJETA o EFECTIVO.")] string Metodo,
     [Required(ErrorMessage = "Indique el motivo."), StringLength(500)] string Motivo);

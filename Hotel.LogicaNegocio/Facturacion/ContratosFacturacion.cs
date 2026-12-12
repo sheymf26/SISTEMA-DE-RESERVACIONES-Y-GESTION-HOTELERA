@@ -38,7 +38,11 @@ public sealed record LineaFacturaDto(
 public sealed record FacturaResumen(
     int IdFactura, string NumeroFactura, string TipoDocumento, string Consecutivo, string Clave, string TipoFactura,
     int IdReserva, string CodigoReserva, int IdCliente, string ReceptorNombre, string ReceptorIdentificacion,
-    DateTime FechaEmision, decimal Total, string Estado, string EstadoHacienda);
+    DateTime FechaEmision, decimal Total, string Estado, string EstadoHacienda)
+{
+    public string Modalidad { get; init; } = "ELECTRONICA_SIMULADA";
+    public string IdentificadorPublico { get; init; } = "";
+}
 
 public sealed record PaginaFacturas(int Total, int Pagina, int Tamano, List<FacturaResumen> Items);
 
@@ -52,7 +56,10 @@ public sealed record FacturaDto(
     ComprobanteReferencia? Referencia, string? RazonReferencia, ComprobanteReferencia? NotaCredito,
     string? MotivoAnulacion, DateTime? FechaAnulacion,
     string EstadoHacienda, string? MensajeHacienda, DateTime? FechaEnvioHacienda, DateTime? FechaRespuestaHacienda,
-    bool TieneXml, List<LineaFacturaDto> Lineas);
+    bool TieneXml, List<LineaFacturaDto> Lineas)
+{
+    public DatosComprobanteDto? DatosComprobante { get; init; }
+}
 
 public sealed class NotaCreditoEmitida
 {
@@ -71,7 +78,10 @@ public sealed record ComprobanteHacienda(
     string ReceptorNombre, string ReceptorTipoId, string ReceptorIdentificacion, string ReceptorCorreo,
     decimal Subtotal, decimal Descuento, decimal Impuesto, decimal Total, string EstadoHacienda,
     string? ClaveReferencia, string? TipoDocumentoReferencia, DateTime? FechaReferencia, string? RazonReferencia,
-    List<LineaFacturaDto> Lineas);
+    List<LineaFacturaDto> Lineas)
+{
+    public DatosComprobanteDto? DatosComprobante { get; init; }
+}
 
 //Resultado de procesar un comprobante ante Hacienda (simulado)
 public sealed record ResultadoHacienda(int IdFactura, string Consecutivo, string EstadoHacienda, string Mensaje);

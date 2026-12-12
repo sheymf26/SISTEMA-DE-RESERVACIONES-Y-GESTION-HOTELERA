@@ -3,11 +3,12 @@ using Hotel.LogicaNegocio.Reservas;
 namespace Hotel.Api.Servicios;
 
 //Ejecuta res.sp_MantenimientoReservas cada cierto tiempo (por defecto cada minuto):
-//expira reservas pendientes sin anticipo, marca no-show, factura su penalización y marca abonos vencidos.
+//expira reservas pendientes sin anticipo y marca abonos vencidos. La ausencia requiere confirmación de Recepción (018).
 //La búsqueda y la creación de reservas también lo ejecutan, así que esto solo mantiene la BD al día entre tanto
 public sealed class MantenimientoReservasService(
     IServiceScopeFactory scopes,
     IConfiguration configuracion,
+    Hotel.Api.Notificaciones.CambiosNotificaciones cambios,
     ILogger<MantenimientoReservasService> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -32,7 +33,10 @@ public sealed class MantenimientoReservasService(
                 await using var scope = scopes.CreateAsyncScope();
                 var repo = scope.ServiceProvider.GetRequiredService<IRepositorioReservas>();
                 foreach (var (estado, cantidad) in await repo.EjecutarMantenimientoAsync(ct))
+                {
                     log.LogInformation("Mantenimiento de reservas: {Cantidad} reservación(es) pasaron a {Estado}", cantidad, estado);
+                    if (cantidad > 0) cambios.Avisar();
+                }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {

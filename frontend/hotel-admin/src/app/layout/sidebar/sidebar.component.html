@@ -14,6 +14,7 @@
           ariaCurrentWhenActive="page" (click)="navigated.emit()">
           <app-icon [name]="module.icon" />
           <span>{{ module.label }}</span>
+          @if (notifications.count(module.path); as pending) { <small [attr.aria-label]="pending + ' operaciones pendientes'">({{ pending }})</small> }
         </a>
       }
     </section>

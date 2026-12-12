@@ -6,9 +6,17 @@ namespace Hotel.AccesoDatos.Contexto;
 public partial class HotelDbContext
 {
     public DbSet<HabitacionFoto> HabitacionFoto => Set<HabitacionFoto>();
+    public DbSet<Hotel.LogicaNegocio.Recepcion.EstadoOperativoReserva> EstadosOperativos => Set<Hotel.LogicaNegocio.Recepcion.EstadoOperativoReserva>();
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Hotel.LogicaNegocio.Recepcion.EstadoOperativoReserva>(e => {
+            e.HasNoKey().ToView("vEstadosOperativosReserva", "res");
+            e.Property(x => x.SaldoPorCobrar).HasPrecision(12, 2);
+            e.Property(x => x.SaldoAFavor).HasPrecision(12, 2);
+            e.Property(x => x.PorcentajeNoShow).HasPrecision(5, 2);
+            e.Property(x => x.RetencionNoShow).HasPrecision(12, 2);
+        });
         // Persona puede sincronizar columnas conservadas del esquema anterior mediante un trigger.
         modelBuilder.Entity<Persona>().ToTable("Persona", "dbo", tabla => tabla.UseSqlOutputClause(false));
         modelBuilder.Entity<HabitacionFoto>(entity =>

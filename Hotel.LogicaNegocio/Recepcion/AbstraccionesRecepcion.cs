@@ -4,7 +4,8 @@ namespace Hotel.LogicaNegocio.Recepcion;
 //el panel se lee por EF sobre res, hab y dbo.Persona
 public interface IRepositorioRecepcion
 {
-    Task<PanelRecepcion> ObtenerPanelAsync(DateOnly fecha, CancellationToken ct);
+    Task<PanelRecepcion> ObtenerPanelAsync(DateOnly? fecha, CancellationToken ct);
+    Task NoShowAsync(int idReserva, string motivo, int idUsuario, CancellationToken ct, decimal? montoPagadoEsperado = null, decimal? porcentajeEsperado = null);
 
     Task CheckInAsync(int idReserva, int idUsuario, CancellationToken ct);
     Task<ResultadoCheckOut?> CheckOutAsync(int idReserva, int idUsuario, CancellationToken ct);

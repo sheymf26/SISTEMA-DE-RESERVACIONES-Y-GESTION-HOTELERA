@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { queryParams } from '../../shared/format';
 import { ReservationDetail } from '../reservations/models/reservation-api';
+import type { OperationalState } from './operational-status.component';
 
 export interface StayRoom {
   idReservaHabitacion: number;
@@ -12,6 +13,7 @@ export interface StayRoom {
   ninos: number;
 }
 export interface Stay {
+  operacion?: OperationalState | null;
   idReserva: number;
   codigoReserva: string;
   estado: string;
@@ -26,6 +28,7 @@ export interface Stay {
   saldoTotal: number;
 }
 export interface ReceptionPanel {
+  consultaUtc?: string;
   fecha: string;
   llegadas: Stay[];
   salidas: Stay[];
@@ -68,13 +71,16 @@ export class ReceptionApiService {
   private readonly http = inject(HttpClient);
   private readonly url = '/api/recepcion';
 
-  panel(fecha: string) {
+  panel(fecha?: string) {
     return this.http.get<ReceptionPanel>(`${this.url}/panel`, {
       params: queryParams({ fecha }),
     });
   }
   checkIn(id: number) {
     return this.http.post<ReservationDetail>(`${this.url}/reservas/${id}/checkin`, {});
+  }
+  noShow(id: number, motivo: string, montoPagadoEsperado: number, porcentajeEsperado: number) {
+    return this.http.post<ReservationDetail>(`${this.url}/reservas/${id}/no-show`, { motivo, montoPagadoEsperado, porcentajeEsperado });
   }
   checkOut(id: number) {
     return this.http.post<CheckOutResult>(`${this.url}/reservas/${id}/checkout`, {});

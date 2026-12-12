@@ -1,9 +1,11 @@
+using Hotel.LogicaNegocio.Validaciones;
 using System.Data;
 using Dapper;
 using Hotel.AccesoDatos.Contexto;
 using Hotel.AccesoDatos.Procedimientos;
 using Hotel.Dominio.Entidades;
 using Hotel.LogicaNegocio.Reservas;
+using Hotel.LogicaNegocio.Facturacion;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hotel.AccesoDatos.Repositorios;
@@ -24,7 +26,8 @@ public sealed class RepositorioReservas(HotelDbContext db, EjecutorSp sp) : IRep
         }, ct)).ToList();
 
     public async Task<int> CrearAsync(int idCliente, DateOnly entrada, DateOnly salida, string canal, string habitacionesJson,
-                                      string? codigoDescuento, string? observaciones, int idUsuario, CancellationToken ct)
+                                      string? codigoDescuento, string? observaciones, int idUsuario, int? versionPoliticaAceptada, bool aceptaPolitica, CancellationToken ct,
+                                      SolicitudPreferenciaFactura? facturacion = null)
     {
         var parametros = new DynamicParameters(new
         {
@@ -35,7 +38,11 @@ public sealed class RepositorioReservas(HotelDbContext db, EjecutorSp sp) : IRep
             Habitaciones = habitacionesJson,
             CodigoDescuento = codigoDescuento,
             Observaciones = observaciones,
-            IdUsuario = idUsuario
+            IdUsuario = idUsuario,
+            VersionPoliticaAceptada = versionPoliticaAceptada,
+            AceptaPolitica = aceptaPolitica,
+            ModalidadComprobante = facturacion?.Modalidad ?? "NORMAL",
+            IdPerfilFiscal = facturacion?.IdPerfilFiscal
         });
         parametros.Add("IdReserva", dbType: DbType.Int32, direction: ParameterDirection.Output);
         await sp.EjecutarAsync("res.sp_CrearReserva", parametros, ct);
@@ -59,7 +66,9 @@ public sealed class RepositorioReservas(HotelDbContext db, EjecutorSp sp) : IRep
                 r.FechaEntrada, r.FechaSalida, EF.Functions.DateDiffDay(r.FechaEntrada, r.FechaSalida),
                 r.IdDescuentoNavigation == null ? null : r.IdDescuentoNavigation.Nombre,
                 r.Subtotal, r.MontoDescuento, r.MontoImpuesto, r.Total,
-                r.PorcentajeAnticipo, r.AnticipoRequerido, r.MontoPagado, r.SaldoAnticipo ?? 0, r.SaldoTotal ?? 0,
+                r.PorcentajeAnticipo, r.AnticipoRequerido, r.MontoPagado,
+                r.Estado == "CANCELADA" || r.Estado == "NO_SHOW" || r.Estado == "EXPIRADA" ? 0 : r.SaldoAnticipo ?? 0,
+                r.Estado == "CANCELADA" || r.Estado == "NO_SHOW" || r.Estado == "EXPIRADA" ? 0 : r.SaldoTotal ?? 0,
                 r.FechaExpiracion, r.Observaciones, r.FechaCreacion,
                 r.ReservaHabitacion
                     .OrderBy(l => l.IdReservaHabitacion)
@@ -85,7 +94,7 @@ public sealed class RepositorioReservas(HotelDbContext db, EjecutorSp sp) : IRep
                 r.Cancelacion == null ? null : new CancelacionDto(
                     r.Cancelacion.FechaCancelacion, r.Cancelacion.HorasAntelacion, r.Cancelacion.PorcentajeAplicado,
                     r.Cancelacion.EraClienteFrecuente, r.Cancelacion.MontoPagado, r.Cancelacion.MontoRetenido,
-                    r.Cancelacion.MontoReembolso, r.Cancelacion.Motivo)))
+                    r.Cancelacion.MontoReembolso, r.Cancelacion.Motivo)) { Operacion = db.EstadosOperativos.FirstOrDefault(o => o.IdReserva == r.IdReserva) })
             .FirstOrDefaultAsync(ct);
 
     public Task<int?> ObtenerClienteDeReservaAsync(int idReserva, CancellationToken ct) =>
@@ -132,7 +141,7 @@ public sealed class RepositorioReservas(HotelDbContext db, EjecutorSp sp) : IRep
                     .Select(l => l.IdHabitacionNavigation.Codigo)
                     .Distinct()
                     .ToList(),
-                r.Total, r.MontoPagado, r.SaldoTotal ?? 0, r.FechaExpiracion, r.FechaCreacion))
+                r.Total, r.MontoPagado, r.Estado == "CANCELADA" || r.Estado == "NO_SHOW" || r.Estado == "EXPIRADA" ? 0 : r.SaldoTotal ?? 0, r.FechaExpiracion, r.FechaCreacion) { Operacion = db.EstadosOperativos.FirstOrDefault(o => o.IdReserva == r.IdReserva) })
             .ToListAsync(ct);
 
         return new PaginaReservas(total, f.Pagina, f.Tamano, items);
@@ -211,10 +220,28 @@ public sealed class RepositorioReservas(HotelDbContext db, EjecutorSp sp) : IRep
 
     //Cancelación
 
+    public async Task<PoliticaCancelacionVigente> PoliticaVigenteAsync(CancellationToken ct) =>
+        await sp.ConsultarUnoAsync<PoliticaCancelacionVigente>("res.sp_PoliticaCancelacionActual", null, ct)
+        ?? throw new InvalidOperationException("La política vigente no está configurada.");
+
+    public Task<CondicionesPoliticaReserva?> CondicionesPoliticaAsync(int idReserva, CancellationToken ct) =>
+        sp.ConsultarUnoAsync<CondicionesPoliticaReserva>("res.sp_CondicionesPoliticaReserva", new { IdReserva = idReserva }, ct);
+
+    public Task<PreferenciaFacturaReservaDto?> PreferenciaFacturacionAsync(int idReserva, CancellationToken ct) =>
+        sp.ConsultarUnoAsync<PreferenciaFacturaReservaDto>("fac.sp_PreferenciaReserva", new { IdReserva = idReserva }, ct);
+
+    public Task<DevolucionCancelacionDto?> ObtenerDevolucionAsync(int idReserva, CancellationToken ct) =>
+        sp.ConsultarUnoAsync<DevolucionCancelacionDto>("res.sp_ConsultarDevolucionCancelacion", new { IdReserva = idReserva }, ct);
+
+    public async Task<DevolucionCancelacionDto> ProcesarDevolucionAsync(int idReserva, SolicitudProcesoDevolucion s, int idUsuario, CancellationToken ct) =>
+        await sp.ConsultarUnoAsync<DevolucionCancelacionDto>("res.sp_ProcesarDevolucionCancelacion",
+            new { IdReserva = idReserva, IdUsuario = idUsuario, s.Monto, s.Motivo, s.Estado }, ct)
+        ?? throw new InvalidOperationException("El procesamiento no devolvió el estado de devolución.");
+
     public Task<CalculoCancelacion?> SimularCancelacionAsync(int idReserva, CancellationToken ct) =>
         sp.ConsultarUnoAsync<CalculoCancelacion>("res.sp_SimularCancelacion", new { IdReserva = idReserva }, ct);
 
-    //Retiene según la política, registra el reembolso y factura la penalización en una sola transacción del SP
+    //Registra cancelación, devolución pendiente y factura de penalización en una transacción.
     public Task<CalculoCancelacion?> CancelarAsync(int idReserva, string motivo, string metodoReembolso, int? idUsuario,
                                                    int? idClienteSolicitante, CancellationToken ct) =>
         sp.ConsultarUnoAsync<CalculoCancelacion>("res.sp_CancelarReserva", new
@@ -232,9 +259,9 @@ public sealed class RepositorioReservas(HotelDbContext db, EjecutorSp sp) : IRep
 
     private static void Copiar(DatosHuesped d, Huesped h)
     {
-        h.NombreCompleto = d.NombreCompleto.Trim();
+        h.NombreCompleto = DatosEntrada.Texto(d.NombreCompleto);
         h.TipoIdentificacion = d.TipoIdentificacion;
-        h.Identificacion = string.IsNullOrWhiteSpace(d.Identificacion) ? null : d.Identificacion.Trim().ToUpperInvariant();
+        h.Identificacion = string.IsNullOrWhiteSpace(d.Identificacion) ? null : DatosEntrada.Identificacion(d.Identificacion);
         h.EsMenor = d.EsMenor;
     }
 }

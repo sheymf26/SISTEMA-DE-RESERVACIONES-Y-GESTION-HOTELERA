@@ -30,10 +30,10 @@ describe('Carga y estados vacíos de los módulos', () => {
     expect(fixture.nativeElement.textContent).toContain('0 de 240 habitaciones');
     expect(fixture.componentInstance.action.error()).toBe('');
   });
-  it('Recepción acepta un día sin llegadas, salidas ni hospedados y envía DateOnly', async()=>{
+  it('Recepción usa el día del servidor y acepta una agenda vacía', async()=>{
     const fixture=TestBed.createComponent(ReceptionComponent);fixture.detectChanges();
     const request=http.expectOne(r=>r.url==='/api/recepcion/panel');
-    const date=request.request.params.get('fecha');expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(request.request.params.get('fecha')).toBeNull();const date='2026-12-11';
     request.flush({fecha:date,llegadas:[],salidas:[],hospedados:[]});
     await vi.waitFor(()=>expect(fixture.componentInstance.action.busy()).toBe(false));
     await fixture.whenStable();fixture.detectChanges();

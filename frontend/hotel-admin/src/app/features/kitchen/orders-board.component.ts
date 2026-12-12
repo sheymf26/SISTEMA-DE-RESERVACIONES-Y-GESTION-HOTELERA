@@ -1,3 +1,4 @@
+import { integerError, textError } from '../../shared/validation';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -5,8 +6,10 @@ import {
   OnDestroy,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -16,6 +19,7 @@ import { ApiAction, humanize, tone } from '../../shared/action';
 import { DialogComponent } from '../../shared/dialog/dialog.component';
 import { CrcPipe, today } from '../../shared/format';
 import { ReceptionApiService } from '../reception/reception-api.service';
+import { NotificationsApiService } from '../notifications/notifications-api.service';
 import {
   Board,
   KitchenApiService,
@@ -34,7 +38,7 @@ interface Column {
 // Etapas que mueve cada tablero (los SP vuelven a exigir COCINA:E o SERVICIO_HABITACION:E)
 const COLUMNS: Record<Board, Column[]> = {
   cocina: [
-    { status: 'PENDIENTE', title: 'Nuevos', next: { status: 'CONFIRMADO', label: 'Confirmar' } },
+    { status: 'PENDIENTE', title: 'Sin aceptar', next: { status: 'CONFIRMADO', label: 'Aceptar pedido' } },
     { status: 'CONFIRMADO', title: 'Confirmados', next: { status: 'EN_PREPARACION', label: 'Preparar' } },
     { status: 'EN_PREPARACION', title: 'En preparación', next: { status: 'EMPAQUETADO', label: 'Empaquetar' } },
     { status: 'EMPAQUETADO', title: 'Listos para llevar' },
@@ -62,6 +66,7 @@ interface RoomOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrdersBoardComponent implements OnInit, OnDestroy {
+  readonly notifications = inject(NotificationsApiService);
   private readonly api = inject(KitchenApiService);
   private readonly reception = inject(ReceptionApiService);
   private readonly session = inject(ApiSessionService);
@@ -92,6 +97,15 @@ export class OrdersBoardComponent implements OnInit, OnDestroy {
   quantity = 1;
   notes = '';
   private timer?: ReturnType<typeof setInterval>;
+  private disposed = false;
+  private queued = false;
+  private dataGeneration = 0;
+  constructor() {
+    effect(() => {
+      const revision = this.notifications.kitchenRevision();
+      if (revision) untracked(() => void this.load(true));
+    });
+  }
 
   ngOnInit(): void {
     void this.load();
@@ -100,19 +114,36 @@ export class OrdersBoardComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearInterval(this.timer);
+    this.disposed = true;
   }
 
   async load(silent = false): Promise<void> {
-    if (silent && (this.list.busy() || this.form.busy())) return;
+    if (this.disposed) return;
+    if (this.list.busy()) { this.queued = true; return; }
+    const generation = this.dataGeneration;
     await this.list.run(async () => {
       const states = this.columns.filter((c) => c.status !== 'ENTREGADO').map((c) => c.status).join(',');
-      const requests = [firstValueFrom(this.api.orders(this.board, states))];
+      const requests = [this.allOrders(states)];
       if (this.board === 'servicio')
-        requests.push(firstValueFrom(this.api.orders(this.board, 'ENTREGADO', today())));
+        requests.push(this.allOrders('ENTREGADO', today()));
       const pages = await Promise.all(requests);
-      this.orders.set(pages.flatMap((p) => p.items));
+      if (this.disposed) return;
+      if (generation !== this.dataGeneration) { this.queued = true; return; }
+      this.orders.set([...new Map(pages.flat().map(order => [order.idPedido, order])).values()]);
       this.updated.set(new Date());
     });
+    if (this.queued && !this.disposed) { this.queued = false; void this.load(true); }
+  }
+  private async allOrders(states: string, date: string | null = null): Promise<OrderTracking[]> {
+    const first = await firstValueFrom(this.api.orders(this.board, states, date, 1));
+    const rows = [...first.items];
+    for (let page = 2; rows.length < first.total; page++) {
+      if (this.disposed) return [];
+      const next = await firstValueFrom(this.api.orders(this.board, states, date, page));
+      rows.push(...next.items);
+      if (next.items.length === 0) break;
+    }
+    return rows;
   }
 
   byStatus(status: OrderStatus): OrderTracking[] {
@@ -124,10 +155,14 @@ export class OrdersBoardComponent implements OnInit, OnDestroy {
   async advance(order: OrderTracking, status: OrderStatus): Promise<void> {
     await this.form.run(async () => {
       const result = await firstValueFrom(this.api.setStatus(this.board, order.idPedido, status));
+      if (this.disposed) return;
+      this.dataGeneration++;
       this.orders.update((list) => list.map((o) => (o.idPedido === order.idPedido ? result.seguimiento : o)));
       if (this.selected()?.seguimiento.idPedido === order.idPedido) this.selected.set(result);
     });
     if (this.form.error() && !this.selected()) this.list.fail(this.form.error());
+    // Tanto el ganador como quien recibió 409 recuperan inmediatamente el estado confirmado.
+    void this.load(true);
   }
 
   async open(order: OrderTracking): Promise<void> {
@@ -143,6 +178,8 @@ export class OrdersBoardComponent implements OnInit, OnDestroy {
     if (!this.reason.trim()) return this.form.fail('Indica el motivo de la cancelación.');
     const ok = await this.form.run(async () => {
       const result = await firstValueFrom(this.api.cancel(order.seguimiento.idPedido, this.reason.trim()));
+      if (this.disposed) return;
+      this.dataGeneration++;
       this.selected.set(result);
       this.orders.update((list) => list.filter((o) => o.idPedido !== order.seguimiento.idPedido));
     }, 'Pedido cancelado; las existencias se devolvieron al inventario.');
@@ -178,18 +215,20 @@ export class OrdersBoardComponent implements OnInit, OnDestroy {
         ),
       );
     });
-    if (this.form.error())
-      this.form.fail('No se pudieron cargar las habitaciones hospedadas: se necesita permiso de Recepción para verlas.');
+
   }
 
   addItem(): void {
     const product = this.products().find((p) => p.idProducto === this.product);
-    if (!product || this.quantity < 1) return;
+    if (!product) return this.form.fail('Elige un producto disponible.');
+    const currentQuantity = this.cart().find(i => i.product.idProducto === product.idProducto)?.cantidad ?? 0;
+    const error = integerError(this.quantity, 'Cantidad', 1, 50) ?? integerError(currentQuantity + this.quantity, 'Cantidad total del producto', 1, 50);
+    if (error) return this.form.fail(error);
     this.cart.update((items) => {
       const current = items.find((i) => i.product.idProducto === product.idProducto);
       return current
-        ? items.map((i) => (i === current ? { ...i, cantidad: Math.min(50, i.cantidad + this.quantity) } : i))
-        : [...items, { product, cantidad: Math.min(50, this.quantity) }];
+        ? items.map((i) => (i === current ? { ...i, cantidad: i.cantidad + this.quantity } : i))
+        : [...items, { product, cantidad: this.quantity }];
     });
     this.product = null;
     this.quantity = 1;
@@ -200,6 +239,9 @@ export class OrdersBoardComponent implements OnInit, OnDestroy {
   }
 
   async submitOrder(): Promise<void> {
+    const error = textError(this.notes, 'las notas', 300, false) ?? (this.cart().some(i => integerError(i.cantidad, 'Cantidad', 1, 50)) ? 'Cada cantidad debe ser un entero entre 1 y 50.' : null);
+    if (error) return this.form.fail(error);
+    if (this.cart().length > 30) return this.form.fail('El pedido admite como máximo 30 productos.');
     if (!this.room || !this.cart().length) return this.form.fail('Elige la habitación y al menos un producto.');
     const ok = await this.form.run(() =>
       firstValueFrom(

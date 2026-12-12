@@ -125,10 +125,13 @@ export class QuotesApiService {
     return this.http.post<QuoteDetail>(`/api/cotizaciones/${id}/rechazo`, { motivo });
   }
   // Devuelve la reservación PENDIENTE: se confirma al pagar el anticipo
-  convert(id: number, idCliente: number | null) {
+  convert(id: number, idCliente: number | null, policy: { version: number; acepta: boolean }, facturacion: { modalidad: string; idPerfilFiscal: number | null }) {
     return this.http.post<{ idReserva: number; codigoReserva: string }>(`/api/cotizaciones/${id}/conversion`, {
       idCliente,
       canal: 'RECEPCION',
+      versionPoliticaAceptada: policy.version,
+      aceptaPolitica: policy.acepta,
+      facturacion,
     });
   }
 }

@@ -9,6 +9,9 @@
     <span class="module-name">{{ section() }}</span>
   </div>
   <div class="account">
+    <a class="notification-bell" routerLink="/notificaciones" [attr.aria-label]="'Notificaciones sin leer: ' + (notifications.summary() ? notifications.unread() : 'sin consultar')" [title]="notifications.disconnected() ? 'Contador sin sincronizar' : 'Centro de notificaciones'">
+      <app-icon name="bell" /><span>{{ notifications.summary() ? notifications.unread() : '—' }}</span>
+    </a>
     <div class="user">
       <span>{{ session.user()?.firstName }}</span>
       <small>{{ session.user()?.roleLabel }}</small>

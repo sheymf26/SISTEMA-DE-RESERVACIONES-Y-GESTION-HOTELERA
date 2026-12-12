@@ -1,3 +1,4 @@
+import { textError, passwordError } from '../../shared/validation';
 import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -34,7 +35,9 @@ export class PasswordRecoveryComponent {
   confirmation = '';
 
   async request(): Promise<void> {
-    if (this.submitting() || !this.login.trim()) return;
+    if (this.submitting()) return;
+    const error = textError(this.login, 'el usuario o correo', 150);
+    if (error) return this.error.set(error);
     await this.send(() =>
       firstValueFrom(this.http.post('/api/auth/recuperar-password', { login: this.login.trim() })),
     );
@@ -42,8 +45,9 @@ export class PasswordRecoveryComponent {
 
   async change(): Promise<void> {
     if (this.submitting()) return;
-    if (this.password.length < 8 || !/[A-Za-z]/.test(this.password) || !/\d/.test(this.password))
-      return this.error.set('La contraseña debe tener al menos 8 caracteres e incluir letras y números.');
+    const error = passwordError(this.password);
+    if (error) return this.error.set(error);
+    if (!this.token || this.token.length > 100) return this.error.set('El enlace de recuperación no es válido; solicita otro.');
     if (this.password !== this.confirmation) return this.error.set('Las contraseñas no coinciden.');
     await this.send(() =>
       firstValueFrom(

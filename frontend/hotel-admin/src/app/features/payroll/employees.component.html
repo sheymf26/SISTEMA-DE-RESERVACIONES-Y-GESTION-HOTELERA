@@ -88,7 +88,7 @@
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="4" class="muted">No hay puestos registrados.</td></tr>
+          @if (!list.busy() && !list.error()) { <tr><td colspan="4" class="muted">No hay puestos registrados.</td></tr> }
         }
       </tbody>
     </table>
@@ -97,6 +97,7 @@
 
 @if (creating()) {
   <app-dialog title="Registrar empleado" width="720px" [busy]="form.busy()" (closed)="creating.set(false)">
+        <p class="muted">Nombres sin números; cédula de 9 dígitos, DIMEX de 11–12 o pasaporte de 5–20 letras/números. Teléfono opcional con código de país. Se aceptan separadores legibles.</p>
     <form (ngSubmit)="register()">
       <h3>Datos personales</h3>
       <fieldset class="grid" [disabled]="form.busy()">
@@ -111,7 +112,7 @@
         <label>Nombre <input name="nombre" [(ngModel)]="person.nombre" maxlength="60" required /></label>
         <label>Apellidos <input name="apellidos" [(ngModel)]="person.apellidos" maxlength="100" required /></label>
         <label>Correo <input type="email" name="correo" [(ngModel)]="person.correo" maxlength="150" required /></label>
-        <label>Teléfono <input name="telefono" [(ngModel)]="person.telefono" maxlength="20" /></label>
+        <label>Teléfono <input type="tel" name="telefono" [(ngModel)]="person.telefono" maxlength="30" /></label>
       </fieldset>
       <p class="muted">Si la persona ya existe (por ejemplo, como cliente) se reutilizan sus datos.</p>
       <h3>Datos laborales</h3>
@@ -133,7 +134,7 @@
           <input type="number" name="monto" [(ngModel)]="job.montoSalario" min="0.01" step="0.01" required />
         </label>
         <label>Fecha de ingreso <input type="date" name="ingreso" [(ngModel)]="job.fechaIngreso" required /></label>
-        <label class="span">Cuenta IBAN <input name="iban" [(ngModel)]="job.cuentaIBAN" maxlength="34" placeholder="CR00 0000 0000 0000 0000 00" /></label>
+        <label class="span">Cuenta IBAN <input name="iban" [(ngModel)]="job.cuentaIBAN" (blur)="formatIbanInput()" maxlength="34" placeholder="CR00 0000 0000 0000 0000 00" /></label>
       </fieldset>
       @if (form.error()) {
         <p role="alert">{{ form.error() }}</p>
@@ -176,7 +177,7 @@
           </select>
         </label>
         <label>Monto (₡) <input type="number" name="monto" [(ngModel)]="job.montoSalario" min="0.01" step="0.01" /></label>
-        <label>Cuenta IBAN <input name="iban" [(ngModel)]="job.cuentaIBAN" maxlength="34" /></label>
+        <label>Cuenta IBAN <input name="iban" [(ngModel)]="job.cuentaIBAN" (blur)="formatIbanInput()" maxlength="34" /></label>
         @if (salaryChanged()) {
           <label class="span">Motivo del cambio de salario
             <textarea name="salaryReason" [(ngModel)]="salaryReason" maxlength="500"
@@ -194,7 +195,7 @@
         <label>Nombre <input name="nombre" [(ngModel)]="person.nombre" maxlength="60" /></label>
         <label>Apellidos <input name="apellidos" [(ngModel)]="person.apellidos" maxlength="100" /></label>
         <label>Correo <input type="email" name="correo" [(ngModel)]="person.correo" maxlength="150" /></label>
-        <label>Teléfono <input name="telefono" [(ngModel)]="person.telefono" maxlength="20" /></label>
+        <label>Teléfono <input type="tel" name="telefono" [(ngModel)]="person.telefono" maxlength="30" /></label>
       </fieldset>
       @if (canEdit()) {
         <div class="actions"><button class="primary" type="submit" [disabled]="form.busy()">Guardar contacto</button></div>

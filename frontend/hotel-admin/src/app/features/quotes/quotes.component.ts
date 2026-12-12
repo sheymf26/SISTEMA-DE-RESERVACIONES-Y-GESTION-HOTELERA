@@ -1,3 +1,4 @@
+import { dateRangeError, textError, integerError, phoneError, emailError, normalizePhone } from '../../shared/validation';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
@@ -9,6 +10,9 @@ import { ApiAction, humanize, tone } from '../../shared/action';
 import { DialogComponent } from '../../shared/dialog/dialog.component';
 import { CrcPipe, addDays, today } from '../../shared/format';
 import { PagerComponent } from '../../shared/pager/pager.component';
+import { CancellationPolicyComponent, PolicyAcceptance } from '../../shared/cancellation-policy.component';
+import { FiscalDetailsComponent } from '../billing/fiscal-details.component';
+import { InvoicePreference } from '../billing/fiscal-api.service';
 import { Client } from '../reservations/models/reservation-api';
 import { ReservationsApiService } from '../reservations/reservations-api.service';
 import { SettingsApiService } from '../settings/settings-api.service';
@@ -39,12 +43,14 @@ const PAGE_SIZE = 15;
 @Component({
   selector: 'app-quotes',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe, NgTemplateOutlet, CrcPipe, DialogComponent, PagerComponent],
+  imports: [FormsModule, DatePipe, DecimalPipe, NgTemplateOutlet, CrcPipe, DialogComponent, PagerComponent, CancellationPolicyComponent, FiscalDetailsComponent],
   templateUrl: './quotes.component.html',
   styleUrl: './quotes.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuotesComponent implements OnInit, OnDestroy {
+  readonly policyAcceptance = signal<PolicyAcceptance | null>(null);
+  readonly billingPreference = signal<InvoicePreference | null>(null);
   private readonly api = inject(QuotesApiService);
   private readonly reservations = inject(ReservationsApiService);
   private readonly settings = inject(SettingsApiService);
@@ -144,13 +150,13 @@ export class QuotesComponent implements OnInit, OnDestroy {
       if (!this.roomTypes().length || !this.services().length) {
         const [types, menu] = await Promise.all([
           firstValueFrom(this.http.get<RoomType[]>('/api/catalogo/tipos-habitacion')),
-          firstValueFrom(this.http.get<{ nombre: string; productos: Omit<Service, 'categoria'>[] }[]>('/api/menu')).catch(() => []),
+          firstValueFrom(this.http.get<{ nombre: string; productos: Omit<Service, 'categoria'>[] }[]>('/api/menu')),
         ]);
         this.roomTypes.set(types);
         this.services.set(menu.flatMap((c) => c.productos.map((p) => ({ ...p, categoria: c.nombre }))));
       }
       if (q?.idCliente && this.canSearchClients()) {
-        this.client = await firstValueFrom(this.reservations.client(q.idCliente)).catch(() => null);
+        this.client = await firstValueFrom(this.reservations.client(q.idCliente));
         if (this.client) this.clients.set([this.client]);
       }
     });
@@ -187,6 +193,8 @@ export class QuotesComponent implements OnInit, OnDestroy {
   // Cálculo en vivo: espera a que se deje de escribir y descarta respuestas viejas
   changed(): void {
     clearTimeout(this.timer);
+    this.calcVersion++;
+    this.preview.set(null);
     this.timer = setTimeout(() => void this.calculate(), 450);
   }
 
@@ -235,6 +243,8 @@ export class QuotesComponent implements OnInit, OnDestroy {
   }
 
   startConvert(): void {
+    this.policyAcceptance.set(null);
+    this.billingPreference.set(null);
     this.form.reset();
     this.clientSearch = '';
     this.clients.set([]);
@@ -248,9 +258,13 @@ export class QuotesComponent implements OnInit, OnDestroy {
     if (!q) return;
     const idCliente = q.idCliente ?? this.client?.idCliente ?? null;
     if (!idCliente) return this.form.fail('Elige el cliente registrado al que quedará la reservación.');
+    const policy = this.policyAcceptance();
+    if (!policy?.acepta) return this.form.fail('Confirma que has comunicado la política al huésped.');
+    const facturacion = this.billingPreference();
+    if (!facturacion) return this.form.fail('Elige el comprobante y guarda sus datos fiscales cuando corresponda.');
     let reservation = 0;
     const ok = await this.form.run(async () => {
-      reservation = (await firstValueFrom(this.api.convert(q.idCotizacion, q.idCliente ? null : idCliente))).idReserva;
+      reservation = (await firstValueFrom(this.api.convert(q.idCotizacion, q.idCliente ? null : idCliente, policy, facturacion))).idReserva;
     });
     if (ok) {
       this.detail.set(null);
@@ -287,23 +301,30 @@ export class QuotesComponent implements OnInit, OnDestroy {
       if (validate) this.form.fail(message);
       return null;
     };
-    if (!this.entry || !this.exit || this.exit <= this.entry) return fail('La salida debe ser posterior a la entrada.');
-    const rooms = this.rooms.filter((r) => r.idTipoHabitacion);
+    const dateError = dateRangeError(this.entry, this.exit);
+    if (dateError) return fail(dateError);
+    const rooms = this.rooms;
+    if (rooms.length > 20 || rooms.some(r => integerError(r.idTipoHabitacion, 'Tipo de habitación', 1, 2147483647) || integerError(r.cantidad, 'Habitaciones', 1, 20) || integerError(r.adultos, 'Adultos', 1, 8) || integerError(r.ninos, 'Niños', 0, 7) || r.adultos + r.ninos > (this.roomTypes().find(t => t.idTipoHabitacion === r.idTipoHabitacion)?.capacidadMaxima ?? 8))) return fail('Revisa tipos, cantidades enteras y capacidad de las habitaciones.');
+    if (this.extras.length > 30 || this.extras.some(e => integerError(e.idProducto, 'Servicio', 1, 2147483647) || integerError(e.cantidad, 'Cantidad de servicio', 1, 500))) return fail('Elige cada servicio y una cantidad entera entre 1 y 500.');
     if (!rooms.length) return fail('Agrega al menos un tipo de habitación.');
     const registered = this.clientMode === 'registered';
     if (validate && registered && !this.client) return fail('Busca y elige el cliente, o cotiza como cliente nuevo.');
     if (validate && !registered && !this.prospect.nombre.trim()) return fail('Indica el nombre del cliente.');
     if (validate && !registered && !this.prospect.telefono.trim() && !this.prospect.correo.trim())
       return fail('Indica un teléfono o un correo para enviar la cotización.');
-    const extras = this.extras.filter((e) => e.idProducto && e.cantidad > 0);
+    const contact = textError(this.prospect.nombre, 'el nombre del cliente o empresa', 160, validate && !registered) ?? phoneError(this.prospect.telefono) ?? emailError(this.prospect.correo, false);
+    if (!registered && contact) return fail(contact);
+    const error = textError(this.notes, 'las observaciones', 500, false) ?? textError(this.code, 'el código', 30, false);
+    if (error) return fail(error);
+    const extras = this.extras;
     return {
       fechaEntrada: this.entry,
       fechaSalida: this.exit,
       habitaciones: rooms.map((r) => ({ idTipoHabitacion: r.idTipoHabitacion!, cantidad: r.cantidad, adultos: r.adultos, ninos: r.ninos })),
       idCliente: registered ? (this.client?.idCliente ?? null) : null,
       nombreCliente: registered ? null : this.prospect.nombre.trim() || null,
-      telefono: registered ? null : this.prospect.telefono.trim() || null,
-      correo: registered ? null : this.prospect.correo.trim() || null,
+      telefono: registered ? null : normalizePhone(this.prospect.telefono),
+      correo: registered ? null : this.prospect.correo.trim().toLowerCase() || null,
       servicios: extras.length ? extras.map((e) => ({ idProducto: e.idProducto!, cantidad: e.cantidad })) : null,
       codigoDescuento: this.code.trim().toUpperCase() || null,
       observaciones: this.notes.trim() || null,

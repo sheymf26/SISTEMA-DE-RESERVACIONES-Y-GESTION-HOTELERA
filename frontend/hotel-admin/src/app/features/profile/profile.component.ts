@@ -1,3 +1,5 @@
+import { passwordError } from '../../shared/validation';
+import { contactError, normalizeContact } from '../../shared/validation';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -63,10 +65,15 @@ export class ProfileComponent implements OnInit {
   }
 
   async savePersonal(): Promise<void> {
+    const error = contactError(this.personal);
+    if (error) { this.notice.set(''); this.error.set(error); return; }
+    this.personal = normalizeContact(this.personal);
     await this.save(() => firstValueFrom(this.api.edit(this.personal)));
   }
 
   async saveUsername(): Promise<void> {
+    this.username = this.username.trim();
+    if (!/^[A-Za-z0-9._-]{4,50}$/.test(this.username)) { this.notice.set(''); this.error.set('El usuario debe tener de 4 a 50 letras, números, puntos o guiones.'); return; }
     await this.save(() => firstValueFrom(this.api.username(this.username)));
   }
 
@@ -92,6 +99,8 @@ export class ProfileComponent implements OnInit {
     if (this.busy()) return;
     this.error.set('');
     this.notice.set('');
+    const error = passwordError(this.nextPassword);
+    if (error) { this.error.set(error); return; }
     if (this.nextPassword !== this.confirmation) {
       this.error.set('La confirmación de contraseña no coincide.');
       return;

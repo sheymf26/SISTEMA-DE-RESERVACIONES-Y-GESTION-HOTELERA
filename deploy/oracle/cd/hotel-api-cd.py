@@ -20,7 +20,7 @@ def probe_result(stderr):
         except (ValueError,TypeError):continue
         if not isinstance(data,dict):continue
         stage=data.get('etapa')
-        if stage not in ('configuracion','conexion','lectura_habitaciones'):stage='sonda_docker'
+        if stage not in ('configuracion','conexion','esquema','lectura_habitaciones'):stage='sonda_docker'
         kind=data.get('tipo')
         if not isinstance(kind,str) or not re.fullmatch('[A-Za-z][A-Za-z0-9.]{0,79}',kind):kind=None
         sql=data.get('numero_sql')
@@ -68,6 +68,18 @@ def event(data):
     with open(ROOT/'historial.jsonl','a') as f:f.write(json.dumps(data)+'\n')
     print(json.dumps(data),flush=True)
 
+def maintenance_state():
+    path=ROOT/'mantenimiento.json'
+    if not path.exists():return None
+    try:
+        value=json.loads(path.read_text())
+        if value.get('activo') is not True or value.get('objetivo')!=18:raise ValueError()
+        return value
+    except Exception:raise DeployError('Estado de mantenimiento inválido; conservar cierre y revisar') from None
+
+def quiet(container):
+    return 'Despliegue__SoloSondas=true' in container['Config'].get('Env',[])
+
 def healthy(public=True,attempts=30):
     urls=['http://127.0.0.1:8080/health','http://127.0.0.1:8080/health/ready']
     if public:urls += [PUBLIC+'/health',PUBLIC+'/health/ready']
@@ -88,27 +100,65 @@ def safe_env():
         if pairs.get(name+'__Habilitado','').lower()!='false':raise DeployError('Conservar tareas automáticas deshabilitadas hasta autorización separada')
     return hashlib.sha256(ENV.read_bytes()).hexdigest()
 
-def run_args(image,name='hotel-api'):
-    return ['run','-d','--name',name,'--restart','unless-stopped','--publish','127.0.0.1:8080:8080',
+def run_args(image,name='hotel-api',maintenance=None):
+    closed=bool(maintenance_state()) if maintenance is None else maintenance
+    args=['run','-d','--name',name,'--restart','unless-stopped','--publish','127.0.0.1:8080:8080',
             '--memory','384m','--memory-swap','384m','--cpus','0.5','--pids-limit','128',
             '--user','1654:1654','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges:true',
             '--tmpfs','/tmp:rw,noexec,nosuid,size=64m','--mount','type=bind,src=/var/lib/hotel-api/data,dst=/data',
-            '--env-file',str(ENV),'--log-driver','local','--log-opt','max-size=5m','--log-opt','max-file=3',image]
+            '--env-file',str(ENV),'--log-driver','local','--log-opt','max-size=5m','--log-opt','max-file=3',
+            '--env','Despliegue__SoloSondas='+str(closed).lower()]
+    if closed:
+        args+=['--env','HOTEL_ESQUEMA_REQUERIDO=18']
+        for worker in ('Mantenimiento','Hacienda','Correo','Notificaciones'):
+            args+=['--env',worker+'__Habilitado=false']
+    return args+[image]
+
+def preflight(image,required):
+    # Solo SELECT: comprueba también el historial REAL, no solo el marcador administrativo.
+    docker('run','--rm','--memory','192m','--memory-swap','192m','--cpus','0.5','--pids-limit','128',
+           '--user','1654:1654','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges:true',
+           '--tmpfs','/tmp:rw,noexec,nosuid,size=32m','--env-file',str(ENV),
+           '--env','HOTEL_ESQUEMA_REQUERIDO='+str(required),'--entrypoint','dotnet',image,
+           '/app/comprobacion/VerificarDespliegue.dll',timeout=150,probe=True)
 
 def restore(journal):
     names=docker('ps','-a','--format','{{.Names}}').splitlines()
     old=journal['old']
+    if maintenance_state():
+        # El esquema puede haber avanzado: una imagen antigua NO puede volver a escribir.
+        if 'hotel-api' in names:
+            docker('update','--restart','no','hotel-api')
+            docker('stop','--time','120','hotel-api',timeout=150)
+            if old in names:docker('rename','hotel-api','hotel-api-cd-fallido-'+uuid.uuid4().hex[:12])
+        if old in names:
+            docker('update','--restart','no',old)
+            docker('stop','--time','120',old,timeout=150)
+            docker('rename',old,'hotel-api')
+        elif 'hotel-api' not in names:raise DeployError('Falta contenedor de recuperación; mantenimiento conservado')
+        (ROOT/'active.json').unlink(missing_ok=True)
+        event({'resultado':'recuperacion_contenida','mantenimiento':True,'running':False})
+        return
+    floor=ROOT/'recuperacion-minima.json'
+    if floor.exists():
+        minimum=json.loads(floor.read_text())
+        candidate=inspect(old if old in names else 'hotel-api')
+        labels=candidate['Config'].get('Labels') or {}
+        if (not str(labels.get('hotel.esquema.minimo','')).isdigit() or
+            int(labels['hotel.esquema.minimo'])<minimum['esquema'] or
+            labels.get('hotel.mantenimiento.protocolo')!=minimum['protocolo'] or quiet(candidate)):
+            raise DeployError('Imagen de recuperación incompatible; no se inició ni se detuvo la versión actual')
     # Si todavía no se renombró, el contenedor original sigue siendo hotel-api.
     if old not in names:
         if 'hotel-api' not in names:raise DeployError('Falta contenedor de restauración')
-        docker('start','hotel-api')
+        docker('update','--restart','unless-stopped','hotel-api');docker('start','hotel-api')
         if not healthy():raise DeployError('Contenedor original no está saludable')
         (ROOT/'active.json').unlink(missing_ok=True)
         event({'resultado':'original_conservado','sha':sha(inspect('hotel-api'))});return
     if 'hotel-api' in names:
         docker('stop','--time','20','hotel-api')
         docker('rename','hotel-api','hotel-api-cd-fallido-'+uuid.uuid4().hex[:12])
-    docker('rename',old,'hotel-api');docker('start','hotel-api')
+    docker('rename',old,'hotel-api');docker('update','--restart','unless-stopped','hotel-api');docker('start','hotel-api')
     if not healthy():raise DeployError('Contenedor anterior restaurado pero sondas no disponibles')
     (ROOT/'active.json').unlink(missing_ok=True)
     event({'resultado':'restaurado','sha':sha(inspect('hotel-api'))})
@@ -132,12 +182,13 @@ def deploy(commit,digest):
     if not re.fullmatch('[0-9]{1,6}',required):raise DeployError('Imagen sin contrato de esquema válido')
     verified=int((ROOT/'esquema-verificado.txt').read_text().strip())
     if int(required)<11 or int(required)>verified:raise DeployError('Imagen requiere un esquema no verificado. Revisar migraciones manualmente; no se ejecutó SQL')
+    maintenance=maintenance_state()
+    if maintenance and (maintenance.get('fase')!='drenado' or int(required)!=maintenance['objetivo'] or
+                        info['Config'].get('Labels',{}).get('hotel.mantenimiento.protocolo')!='1'):
+        raise DeployError('Mantenimiento requiere drenaje confirmado, esquema objetivo y protocolo de cierre')
     secret_hash=safe_env()
     # Sonda aislada y acotada: misma conexión privada, solo SELECT, sin ejecutar API.
-    docker('run','--rm','--memory','192m','--memory-swap','192m','--cpus','0.5','--pids-limit','128',
-           '--user','1654:1654','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges:true',
-           '--tmpfs','/tmp:rw,noexec,nosuid,size=32m','--env-file',str(ENV),'--entrypoint','dotnet',image,
-           '/app/comprobacion/VerificarDespliegue.dll',timeout=150,probe=True)
+    preflight(image,int(required))
     if safe_env()!=secret_hash:raise DeployError('Configuración privada cambió durante la comprobación')
     previous=inspect('hotel-api')
     if previous['HostConfig']['PortBindings']!={'8080/tcp':[{'HostIp':'127.0.0.1','HostPort':'8080'}]}:raise DeployError('Puertos del contenedor actual inesperados')
@@ -151,6 +202,10 @@ def deploy(commit,digest):
         if not healthy():raise DeployError('Fallaron health/ready locales o públicos')
         current=inspect('hotel-api')
         if sha(current)!=commit or safe_env()!=secret_hash:raise DeployError('No coincide versión o configuración')
+        if maintenance:
+            if not quiet(current):raise DeployError('El contenedor no confirmó modo solo sondas')
+            maintenance['backend_verificado']=commit
+            record(ROOT/'mantenimiento.json',maintenance)
         record(ROOT/'previous.json',journal)
         (ROOT/'active.json').unlink()
         event({'resultado':'publicado','sha':commit,'anterior':old,'health':200,'ready':200})
@@ -165,7 +220,9 @@ def main():
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         args=sys.argv[1:]
         if args==['status']:
-            c=inspect('hotel-api');print(json.dumps({'sha':sha(c),'running':c['State']['Running'],'interrumpido':(ROOT/'active.json').exists()}));return
+            c=inspect('hotel-api');m=maintenance_state()
+            print(json.dumps({'sha':sha(c),'running':c['State']['Running'],'interrumpido':(ROOT/'active.json').exists(),
+                              'mantenimiento':bool(m),'drenado':bool(m and m.get('fase')=='drenado')}));return
         if args==['rollback']:
             source=ROOT/('active.json' if (ROOT/'active.json').exists() else 'previous.json')
             restore(json.loads(source.read_text()));source.unlink(missing_ok=True);return

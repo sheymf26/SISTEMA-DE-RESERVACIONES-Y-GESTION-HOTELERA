@@ -1,3 +1,5 @@
+import { positiveMoneyError, nonNegativeMoneyError } from '../../../shared/money';
+import { textError } from '../../../shared/validation';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -98,7 +100,8 @@ export class RoomRatesComponent implements OnInit {
   }
 
   async save(t: RoomType): Promise<void> {
-    if (!(this.night > 0) || this.extra < 0) return this.action.fail('Indica precios válidos.');
+    const error = positiveMoneyError(this.night) ?? nonNegativeMoneyError(this.extra) ?? textError(this.reason, 'el motivo', 500, false);
+    if (error) return this.action.fail(error);
     // El PUT reemplaza el tipo completo: se envían sus datos actuales con las tarifas nuevas
     const ok = await this.action.run(
       () =>

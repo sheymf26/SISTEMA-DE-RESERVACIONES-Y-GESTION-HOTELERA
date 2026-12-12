@@ -1,3 +1,4 @@
+using Hotel.LogicaNegocio.Validaciones;
 using System.ComponentModel.DataAnnotations;
 
 namespace Hotel.LogicaNegocio.Habitaciones;
@@ -13,12 +14,19 @@ public sealed record DatosTipoHabitacion(
     [Range(1, 4, ErrorMessage = "La cantidad de camas debe estar entre 1 y 4.")] byte CantidadCamas,
     [Required, RegularExpression("^(INDIVIDUAL|MATRIMONIAL|QUEEN|KING)$",
         ErrorMessage = "El tipo de cama debe ser INDIVIDUAL, MATRIMONIAL, QUEEN o KING.")] string TipoCama,
-    decimal PrecioNoche,
-    decimal PrecioPersonaExtra,
+    [MontoPositivo] decimal PrecioNoche,
+    [MontoPositivo(PermiteCero = true)] decimal PrecioPersonaExtra,
     decimal? MetrosCuadrados = null,
     [RegularExpression(@"^\d{13}$", ErrorMessage = "El código CABYS tiene 13 dígitos.")] string? CodigoCabys = null,
     [StringLength(300)] string? Descripcion = null,
-    [StringLength(500)] string? MotivoCambio = null);   // motivo para el Jefe General si la tarifa cambia más del 15 %
+    [StringLength(500)] string? MotivoCambio = null) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext context)
+    {
+        if (CapacidadMaxima < CapacidadBase) yield return new("La capacidad máxima no puede ser menor a la base.", [nameof(CapacidadMaxima)]);
+        if (MetrosCuadrados is { } area && (area <= 0 || area > 9999.99m || decimal.Round(area, 2) != area)) yield return new("El área debe estar entre 0,01 y 9999,99, con hasta dos decimales.", [nameof(MetrosCuadrados)]);
+    }
+}   // motivo para el Jefe General si la tarifa cambia más del 15 %
 
 public sealed record DatosAmenidad(
     [Required(ErrorMessage = "Indique el código."), RegularExpression("^[A-Za-z0-9_]{2,30}$",
@@ -30,12 +38,19 @@ public sealed record DatosTemporada(
     [Required(ErrorMessage = "Indique el nombre."), StringLength(60)] string Nombre,
     [Required, RegularExpression("^(ALTA|BAJA)$", ErrorMessage = "El tipo debe ser ALTA o BAJA.")] string Tipo,
     DateOnly FechaInicio,
-    DateOnly FechaFin,
-    decimal PorcentajeAjuste);
+    [FechaPosterior(nameof(FechaInicio), PermiteIgual = true)] DateOnly FechaFin,
+    decimal PorcentajeAjuste) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext context)
+    {
+        if (PorcentajeAjuste < -90 || PorcentajeAjuste > 200 || decimal.Round(PorcentajeAjuste, 2) != PorcentajeAjuste || (Tipo == "ALTA" && PorcentajeAjuste <= 0) || (Tipo == "BAJA" && PorcentajeAjuste >= 0))
+            yield return new("Temporada alta requiere ajuste positivo (hasta 200 %) y baja negativo (desde -90 %), con hasta dos decimales.", [nameof(PorcentajeAjuste)]);
+    }
+}
 
 public sealed record SolicitudBloqueo(
     DateOnly FechaDesde,
-    DateOnly FechaHasta,
+    [FechaPosterior(nameof(FechaDesde), PermiteIgual = true)] DateOnly FechaHasta,
     [Required(ErrorMessage = "Indique el motivo."), StringLength(200)] string Motivo);
 
 public sealed record SolicitudEstadoHabitacion(

@@ -9,12 +9,14 @@
 </div>
 <p class="intro">
   {{ board === 'cocina'
-    ? 'Pedidos de servicio a la habitación: confírmalos, prepáralos y empaquétalos para el mesero.'
+    ? 'Acepta los pedidos para asignártelos; después prepáralos y empaquétalos para el mesero. Leer un aviso no acepta el pedido.'
     : 'Pedidos empaquetados por cocina: llévalos a la habitación y marca la entrega.' }}
   @if (updated(); as time) {
-    <span class="muted">Actualizado {{ time | date: 'HH:mm:ss' }} · se refresca cada 30 s.</span>
+    <span class="muted">Actualizado {{ time | date: 'HH:mm:ss' }} · cambios por conexión compartida y comprobación de respaldo cada 30 s.</span>
   }
 </p>
+@if (notifications.disconnected()) { <p class="message error" role="status">Sin conexión de avisos. El estado puede estar desactualizado; se recuperará al reconectar.</p> }
+@if (form.error() && !selected()) { <p class="message error" role="alert">{{ form.error() }}</p> }
 
 @if (list.error()) {
   <div class="message error" role="alert">

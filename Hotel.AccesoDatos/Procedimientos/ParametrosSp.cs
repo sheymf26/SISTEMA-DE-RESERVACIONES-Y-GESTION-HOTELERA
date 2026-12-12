@@ -1,3 +1,4 @@
+using Hotel.LogicaNegocio.Validaciones;
 using Dapper;
 using Hotel.LogicaNegocio.Seguridad;
 
@@ -10,10 +11,10 @@ internal static class ParametrosSp
     public static DynamicParameters Persona(DatosPersona p) => new(new
     {
         p.TipoIdentificacion,
-        Identificacion = p.Identificacion.Trim().ToUpperInvariant(),
-        Nombre = p.Nombre.Trim(),
-        Apellidos = p.Apellidos.Trim(),
+        Identificacion = DatosEntrada.Identificacion(p.Identificacion),
+        Nombre = DatosEntrada.Texto(p.Nombre),
+        Apellidos = DatosEntrada.Texto(p.Apellidos),
         Correo = p.Correo.Trim().ToLowerInvariant(),
-        Telefono = string.IsNullOrWhiteSpace(p.Telefono) ? null : p.Telefono.Trim()
+        Telefono = DatosEntrada.Telefono(p.Telefono)
     });
 }

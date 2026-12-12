@@ -1,0 +1,765 @@
+{
+  "laboratorio": "HotelLaboratorio",
+  "AzureUtilizado": false,
+  "OracleUtilizado": false,
+  "casos": {
+    "instalacion_y_backend_real": {
+      "resultado": "aprobado",
+      "requisitos": [
+        1
+      ],
+      "duracionMs": 171870,
+      "evidencia": {
+        "instaladorReal": true,
+        "scriptsSinAlterar": true,
+        "serviciosHotelRegistrados": [
+          "Hotel.Api.Servicios.EnvioCorreosService",
+          "Hotel.Api.Servicios.EnvioHaciendaService",
+          "Hotel.Api.Servicios.MantenimientoReservasService",
+          "Hotel.Api.Servicios.ProgramacionNotificacionesService"
+        ],
+        "apiReal": true,
+        "esquemaSoloFixture": 12
+      }
+    },
+    "activacion_y_drenaje": {
+      "resultado": "aprobado",
+      "requisitos": [
+        1,
+        5
+      ],
+      "duracionMs": 8781,
+      "evidencia": {
+        "solicitudAdmitidaFinalizada": true,
+        "salidaContenedor": 0,
+        "duracionCierreSegundos": 8.36,
+        "reinicioAnterior": "no"
+      }
+    },
+    "cierre_caddy_tls_redirecciones": {
+      "resultado": "aprobado",
+      "requisitos": [
+        2,
+        3,
+        4
+      ],
+      "duracionMs": 1989,
+      "evidencia": {
+        "rutasPorVerbos": 80,
+        "redireccion": 308,
+        "sondasSinBackend": 502,
+        "tlsValidado": true
+      }
+    },
+    "confirmacion_drenaje": {
+      "resultado": "aprobado",
+      "requisitos": [
+        5
+      ],
+      "duracionMs": 1641,
+      "evidencia": {
+        "drenajeSQLSinteticoVerificado": true,
+        "evidenciasInvalidasRechazadas": 5,
+        "requiereConfirmacionExplicita": true
+      }
+    },
+    "fallo_publicacion_recuperacion": {
+      "resultado": "aprobado",
+      "requisitos": [
+        13
+      ],
+      "duracionMs": 96957,
+      "evidencia": {
+        "falloReadinessInyectado": true,
+        "imagenAnteriorConservadaDetenida": true,
+        "recuperacionContenidaReal": true
+      }
+    },
+    "sustitucion_real_cerrada": {
+      "resultado": "aprobado",
+      "requisitos": [
+        7,
+        11
+      ],
+      "duracionMs": 11366,
+      "evidencia": {
+        "archivoDockerCargado": true,
+        "imagenSustituida": true,
+        "soloSondas": true,
+        "memoriaApiMiB": 384,
+        "memoriaSondaMiB": 192
+      }
+    },
+    "sondas_y_cuatro_trabajos": {
+      "resultado": "aprobado",
+      "requisitos": [
+        4,
+        6,
+        7
+      ],
+      "duracionMs": 35864,
+      "evidencia": {
+        "trabajosHotelRegistrados": 0,
+        "comparacionConModoAbierto": 4,
+        "sinEscriturasDurante31s": true,
+        "health": 200,
+        "readySQLDisponible": 200,
+        "readySQLInterrumpido": 503,
+        "esperaMaximaSegundos": 6,
+        "sondaConcurrenteFallaSinAcumular": true
+      }
+    },
+    "correccion_readiness_publicada_cerrada": {
+      "resultado": "aprobado",
+      "requisitos": [
+        4,
+        7
+      ],
+      "duracionMs": 11453,
+      "evidencia": {
+        "archivoDockerCargado": true,
+        "imagenSustituida": true,
+        "soloSondas": true,
+        "memoriaApiMiB": 384,
+        "memoriaSondaMiB": 192
+      }
+    },
+    "persistencia_docker": {
+      "resultado": "aprobado",
+      "requisitos": [
+        8
+      ],
+      "duracionMs": 19362,
+      "evidencia": {
+        "mantenimientoPersistente": true,
+        "anteriorDetenido": true,
+        "nuevoSoloSondas": true
+      }
+    },
+    "persistencia_caddy": {
+      "resultado": "aprobado",
+      "requisitos": [
+        9
+      ],
+      "duracionMs": 1393,
+      "evidencia": {
+        "cierreDesdeArchivoPersistente": true,
+        "health": 200,
+        "ready": 200
+      }
+    },
+    "persistencia_wsl": {
+      "resultado": "aprobado",
+      "requisitos": [
+        10
+      ],
+      "duracionMs": 9191,
+      "evidencia": {
+        "nonceYContenedorConservados": true,
+        "cierreYRedPersistentes": true,
+        "egresoHostYBridgeBloqueadoTrasCambios": true
+      }
+    },
+    "actions_no_puede_reabrir": {
+      "resultado": "aprobado",
+      "requisitos": [
+        12
+      ],
+      "duracionMs": 13162,
+      "evidencia": {
+        "forcedCommandRechazaDesactivar": true,
+        "sudoersRechazaAdministrador": true,
+        "rootObligatorio": true,
+        "sinAccesoDockerEstadoOSecretos": true,
+        "rollbackPermitidoNoReabreNiIniciaAntigua": true
+      }
+    },
+    "reapertura_invalida": {
+      "resultado": "aprobado",
+      "requisitos": [
+        14
+      ],
+      "duracionMs": 2771,
+      "evidencia": {
+        "sinConfirmacionRechazado": true,
+        "shaIncorrectoRechazado": true,
+        "hostingIncorrectoRechazado": true,
+        "sqlInsuficienteRechazadoAunqueMarcador18": true,
+        "contenedorNoReemplazado": true
+      }
+    },
+    "reapertura_autorizada": {
+      "resultado": "aprobado",
+      "requisitos": [
+        14
+      ],
+      "duracionMs": 10069,
+      "evidencia": {
+        "reaperturaRootConEvidencia": true,
+        "autenticacionConservada": 401,
+        "recuperacion018Detenida": true,
+        "idempotente": true
+      }
+    },
+    "recuperacion_compatible": {
+      "resultado": "aprobado",
+      "requisitos": [
+        13,
+        14
+      ],
+      "duracionMs": 7042,
+      "evidencia": {
+        "rollbackAntiguoRechazado": true,
+        "rollbackCompatibleReal": true,
+        "habitacionesSinteticas": 240,
+        "solicitudesPendientes": 0
+      }
+    }
+  },
+  "eventos": [
+    {
+      "level": "info",
+      "ts": 1797049807.6342387,
+      "msg": "using config from file",
+      "file": "Caddyfile.mantenimiento"
+    },
+    {
+      "level": "info",
+      "ts": 1797049807.635771,
+      "msg": "adapted config to JSON",
+      "adapter": "caddyfile"
+    },
+    {
+      "level": "warn",
+      "ts": 1797049807.6358256,
+      "msg": "Caddyfile input is not formatted; run 'caddy fmt --overwrite' to fix inconsistencies",
+      "adapter": "caddyfile",
+      "file": "Caddyfile.mantenimiento",
+      "line": 2
+    },
+    {
+      "level": "info",
+      "ts": 1797049807.6365964,
+      "logger": "tls.cache.maintenance",
+      "msg": "started background certificate maintenance",
+      "cache": "0x1e3b21c6ce00"
+    },
+    {
+      "level": "info",
+      "ts": 1797049807.6397,
+      "logger": "http.auto_https",
+      "msg": "server is listening only on the HTTPS port but has no TLS connection policies; adding one to enable TLS",
+      "server_name": "srv0",
+      "https_port": 443
+    },
+    {
+      "level": "info",
+      "ts": 1797049807.6397557,
+      "logger": "http.auto_https",
+      "msg": "enabling automatic HTTP->HTTPS redirects",
+      "server_name": "srv0"
+    },
+    {
+      "level": "info",
+      "ts": 1797049807.6403334,
+      "logger": "http",
+      "msg": "servers shutting down with eternal grace period"
+    },
+    {
+      "level": "info",
+      "ts": 1797049807.6404526,
+      "logger": "tls.cache.maintenance",
+      "msg": "stopped background certificate maintenance",
+      "cache": "0x1e3b21c6ce00"
+    },
+    {
+      "level": "info",
+      "ts": 1797049807.6783288,
+      "msg": "using config from file",
+      "file": "/etc/caddy/Caddyfile"
+    },
+    {
+      "level": "info",
+      "ts": 1797049807.6791654,
+      "msg": "adapted config to JSON",
+      "adapter": "caddyfile"
+    },
+    {
+      "level": "warn",
+      "ts": 1797049807.6792016,
+      "msg": "Caddyfile input is not formatted; run 'caddy fmt --overwrite' to fix inconsistencies",
+      "adapter": "caddyfile",
+      "file": "/etc/caddy/Caddyfile",
+      "line": 2
+    },
+    {
+      "level": "info",
+      "ts": 1797049807.6798713,
+      "logger": "tls.cache.maintenance",
+      "msg": "started background certificate maintenance",
+      "cache": "0xd81139ad480"
+    },
+    {
+      "level": "info",
+      "ts": 1797049807.6800292,
+      "logger": "http.auto_https",
+      "msg": "server is listening only on the HTTPS port but has no TLS connection policies; adding one to enable TLS",
+      "server_name": "srv0",
+      "https_port": 443
+    },
+    {
+      "level": "info",
+      "ts": 1797049807.6800752,
+      "logger": "http.auto_https",
+      "msg": "enabling automatic HTTP->HTTPS redirects",
+      "server_name": "srv0"
+    },
+    {
+      "level": "info",
+      "ts": 1797049807.680438,
+      "logger": "tls.cache.maintenance",
+      "msg": "stopped background certificate maintenance",
+      "cache": "0xd81139ad480"
+    },
+    {
+      "level": "info",
+      "ts": 1797049807.6804757,
+      "logger": "http",
+      "msg": "servers shutting down with eternal grace period"
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.4477959,
+      "msg": "using config from file",
+      "file": "Caddyfile.mantenimiento"
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.448946,
+      "msg": "adapted config to JSON",
+      "adapter": "caddyfile"
+    },
+    {
+      "level": "warn",
+      "ts": 1797049837.4489794,
+      "msg": "Caddyfile input is not formatted; run 'caddy fmt --overwrite' to fix inconsistencies",
+      "adapter": "caddyfile",
+      "file": "Caddyfile.mantenimiento",
+      "line": 2
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.4498122,
+      "logger": "tls.cache.maintenance",
+      "msg": "started background certificate maintenance",
+      "cache": "0x24b0b299d880"
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.4498885,
+      "logger": "http.auto_https",
+      "msg": "server is listening only on the HTTPS port but has no TLS connection policies; adding one to enable TLS",
+      "server_name": "srv0",
+      "https_port": 443
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.4499044,
+      "logger": "http.auto_https",
+      "msg": "enabling automatic HTTP->HTTPS redirects",
+      "server_name": "srv0"
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.450237,
+      "logger": "http",
+      "msg": "servers shutting down with eternal grace period"
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.4503226,
+      "logger": "tls.cache.maintenance",
+      "msg": "stopped background certificate maintenance",
+      "cache": "0x24b0b299d880"
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.5009372,
+      "msg": "using config from file",
+      "file": "/etc/caddy/Caddyfile"
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.502454,
+      "msg": "adapted config to JSON",
+      "adapter": "caddyfile"
+    },
+    {
+      "level": "warn",
+      "ts": 1797049837.5024989,
+      "msg": "Caddyfile input is not formatted; run 'caddy fmt --overwrite' to fix inconsistencies",
+      "adapter": "caddyfile",
+      "file": "/etc/caddy/Caddyfile",
+      "line": 2
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.5032566,
+      "logger": "tls.cache.maintenance",
+      "msg": "started background certificate maintenance",
+      "cache": "0x3cd54cdb9e00"
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.5033877,
+      "logger": "http.auto_https",
+      "msg": "server is listening only on the HTTPS port but has no TLS connection policies; adding one to enable TLS",
+      "server_name": "srv0",
+      "https_port": 443
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.503405,
+      "logger": "http.auto_https",
+      "msg": "enabling automatic HTTP->HTTPS redirects",
+      "server_name": "srv0"
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.5035975,
+      "logger": "tls.cache.maintenance",
+      "msg": "stopped background certificate maintenance",
+      "cache": "0x3cd54cdb9e00"
+    },
+    {
+      "level": "info",
+      "ts": 1797049837.5036376,
+      "logger": "http",
+      "msg": "servers shutting down with eternal grace period"
+    },
+    {
+      "mantenimiento": true,
+      "fase": "detenido_pendiente_sql",
+      "nonce": "590cb712045549b69bdc40ae65d962e7",
+      "running": false,
+      "solo_sondas": false,
+      "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "resultado": "error",
+      "tipo": "DeployError",
+      "detalle": "Informe de drenaje caducado o de otro destino/intervención",
+      "etapa": null,
+      "codigo_salida": null,
+      "tipo_excepcion": null,
+      "numero_sql": null,
+      "duracion_ms": null,
+      "duracion_sonda_ms": null
+    },
+    {
+      "resultado": "error",
+      "tipo": "DeployError",
+      "detalle": "Hay conexiones/operaciones ajenas o no se puede acreditar visibilidad SQL",
+      "etapa": null,
+      "codigo_salida": null,
+      "tipo_excepcion": null,
+      "numero_sql": null,
+      "duracion_ms": null,
+      "duracion_sonda_ms": null
+    },
+    {
+      "resultado": "error",
+      "tipo": "DeployError",
+      "detalle": "Hay conexiones/operaciones ajenas o no se puede acreditar visibilidad SQL",
+      "etapa": null,
+      "codigo_salida": null,
+      "tipo_excepcion": null,
+      "numero_sql": null,
+      "duracion_ms": null,
+      "duracion_sonda_ms": null
+    },
+    {
+      "resultado": "error",
+      "tipo": "DeployError",
+      "detalle": "Hay conexiones/operaciones ajenas o no se puede acreditar visibilidad SQL",
+      "etapa": null,
+      "codigo_salida": null,
+      "tipo_excepcion": null,
+      "numero_sql": null,
+      "duracion_ms": null,
+      "duracion_sonda_ms": null
+    },
+    {
+      "resultado": "error",
+      "tipo": "DeployError",
+      "detalle": "Informe de drenaje caducado o de otro destino/intervención",
+      "etapa": null,
+      "codigo_salida": null,
+      "tipo_excepcion": null,
+      "numero_sql": null,
+      "duracion_ms": null,
+      "duracion_sonda_ms": null
+    },
+    {
+      "resultado": "error",
+      "tipo": "DeployError",
+      "detalle": "Comando administrativo no permitido",
+      "etapa": null,
+      "codigo_salida": null,
+      "tipo_excepcion": null,
+      "numero_sql": null,
+      "duracion_ms": null,
+      "duracion_sonda_ms": null
+    },
+    {
+      "mantenimiento": true,
+      "fase": "drenado",
+      "nonce": "590cb712045549b69bdc40ae65d962e7",
+      "running": false,
+      "solo_sondas": false,
+      "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "resultado": "error",
+      "tipo": "DeployError",
+      "detalle": "Sonda de lectura previa falló",
+      "etapa": "sonda_docker",
+      "codigo_salida": 140,
+      "tipo_excepcion": null,
+      "numero_sql": null,
+      "duracion_ms": 480,
+      "duracion_sonda_ms": null
+    },
+    {
+      "resultado": "sonda_ok",
+      "duracion_ms": 2936
+    },
+    {
+      "resultado": "recuperacion_contenida",
+      "mantenimiento": true,
+      "running": false,
+      "utc": "2026-12-11T22:36:59.924084-06:00"
+    },
+    {
+      "resultado": "error",
+      "tipo": "DeployError",
+      "detalle": "Fallaron health/ready locales o públicos",
+      "etapa": null,
+      "codigo_salida": null,
+      "tipo_excepcion": null,
+      "numero_sql": null,
+      "duracion_ms": null,
+      "duracion_sonda_ms": null
+    },
+    {
+      "resultado": "sonda_ok",
+      "duracion_ms": 3350
+    },
+    {
+      "resultado": "publicado",
+      "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "anterior": "hotel-api-cd-anterior-f469c745c556",
+      "health": 200,
+      "ready": 200,
+      "utc": "2026-12-11T22:37:12.47179-06:00"
+    },
+    {
+      "resultado": "sonda_ok",
+      "duracion_ms": 3306
+    },
+    {
+      "resultado": "publicado",
+      "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "anterior": "hotel-api-cd-anterior-407ae437652b",
+      "health": 200,
+      "ready": 200,
+      "utc": "2026-12-11T22:40:10.563264-06:00"
+    },
+    {
+      "resultado": "error",
+      "tipo": "PermissionError",
+      "detalle": "Consultar estado privado en servidor"
+    },
+    {
+      "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "running": true,
+      "interrumpido": false,
+      "mantenimiento": true,
+      "drenado": true
+    },
+    {
+      "resultado": "recuperacion_contenida",
+      "mantenimiento": true,
+      "running": false,
+      "utc": "2026-12-11T22:44:12.17782-06:00"
+    },
+    {
+      "resultado": "sonda_ok",
+      "duracion_ms": 3343
+    },
+    {
+      "resultado": "publicado",
+      "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "anterior": "hotel-api-cd-anterior-2073656b110d",
+      "health": 200,
+      "ready": 200,
+      "utc": "2026-12-11T22:44:24.501413-06:00"
+    },
+    {
+      "resultado": "error",
+      "tipo": "DeployError",
+      "detalle": "Comando administrativo no permitido",
+      "etapa": null,
+      "codigo_salida": null,
+      "tipo_excepcion": null,
+      "numero_sql": null,
+      "duracion_ms": null,
+      "duracion_sonda_ms": null
+    },
+    {
+      "resultado": "error",
+      "tipo": "DeployError",
+      "detalle": "Faltan backend verificado o recuperación del despliegue",
+      "etapa": null,
+      "codigo_salida": null,
+      "tipo_excepcion": null,
+      "numero_sql": null,
+      "duracion_ms": null,
+      "duracion_sonda_ms": null
+    },
+    {
+      "resultado": "error",
+      "tipo": "DeployError",
+      "detalle": "Frontend o URL de API no coinciden",
+      "etapa": null,
+      "codigo_salida": null,
+      "tipo_excepcion": null,
+      "numero_sql": null,
+      "duracion_ms": null,
+      "duracion_sonda_ms": null
+    },
+    {
+      "resultado": "error",
+      "tipo": "DeployError",
+      "detalle": "Sonda de lectura previa falló",
+      "etapa": "esquema",
+      "codigo_salida": 1,
+      "tipo_excepcion": "InvalidDataException",
+      "numero_sql": null,
+      "duracion_ms": 1014,
+      "duracion_sonda_ms": 561
+    },
+    {
+      "resultado": "sonda_ok",
+      "duracion_ms": 3165
+    },
+    {
+      "resultado": "mantenimiento_finalizado",
+      "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "utc": "2026-12-11T22:44:37.096885-06:00"
+    },
+    {
+      "mantenimiento": false,
+      "fase": "abierto",
+      "nonce": null,
+      "running": true,
+      "solo_sondas": false,
+      "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "mantenimiento": false,
+      "fase": "abierto",
+      "nonce": null,
+      "running": true,
+      "solo_sondas": false,
+      "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "resultado": "error",
+      "tipo": "DeployError",
+      "detalle": "Imagen de recuperación incompatible; no se inició ni se detuvo la versión actual",
+      "etapa": null,
+      "codigo_salida": null,
+      "tipo_excepcion": null,
+      "numero_sql": null,
+      "duracion_ms": null,
+      "duracion_sonda_ms": null
+    },
+    {
+      "resultado": "restaurado",
+      "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "utc": "2026-12-11T22:44:44.1584-06:00"
+    }
+  ],
+  "fechaUtc": "2026-12-11T22:44:44.440573-06:00",
+  "requisitosAprobados": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "matrizCompleta": true,
+  "FuentesFinales": [
+    {
+      "Archivo": "Hotel.Api/Estado/EstadoSqlServer.cs",
+      "Sha256": "2DFBC521169D9D0CC23A90C20C5864BF845D84EB8545EE5D53C785C7A7427BD3"
+    },
+    {
+      "Archivo": "Hotel.Api/Program.cs",
+      "Sha256": "18C7888C44511927A9F79DE0DBEAA5C306958D6E4DCF3B1D08DC9BD5725FD469"
+    },
+    {
+      "Archivo": "Hotel.Api/Despliegue/CierreOperativo.cs",
+      "Sha256": "0378A34C0410507FA309849AFFCBF87FE567CBB26992B69F94A07F724C570B0C"
+    },
+    {
+      "Archivo": "deploy/oracle/cd/hotel-api-cd.py",
+      "Sha256": "3D663B0BD0065B3AF4A662F90E0BFBF93362907FBCC55AEDBDF07C1C63171479"
+    },
+    {
+      "Archivo": "deploy/oracle/cd/hotel-api-mantenimiento.py",
+      "Sha256": "B031D92B2F3E0655E97FBFE9367EE931FA2ACFDFDF9C49A7CDF72A9FB878565D"
+    },
+    {
+      "Archivo": "deploy/oracle/cd/ssh-entry.py",
+      "Sha256": "6BE60588FAA5600880C9D2F6501ECAC0D3BEE3B080BB139F1D7307D11095CC19"
+    },
+    {
+      "Archivo": "deploy/ci/linux/preparar.py",
+      "Sha256": "81474CA6C1C796033FE278822B171392ABA4A2AAB28F1965D9F63214496275B7"
+    },
+    {
+      "Archivo": "deploy/ci/linux/matriz.py",
+      "Sha256": "044C3F88F9870F68470AA5D84DAD524E87FA7DCE26050ACE18668DD050E8D29D"
+    },
+    {
+      "Archivo": "deploy/ci/linux/Observador/Observador.cs",
+      "Sha256": "F20544E2024A73D08C401E0036703A11697181FE2D191629DB3A2AFA76362B6A"
+    }
+  ],
+  "Alcance": "Linux local; backend real con observador exclusivo; SQL, certificados, cuentas, datos y Hosting sinteticos; sin Oracle, Azure, GitHub Actions remoto ni Firebase reales.",
+  "ContratoRepositorio": "12",
+  "ApiDllEjecutadaSha256": "30227383da209d9fa691285a91fca6e0f165112016e818e43cfbc3b4f229eb7a",
+  "CorreccionesComprobadas": [
+    "Readiness: espera HTTP limitada y una sola consulta SQL pendiente; comprobada con SQL pausado y recuperado.",
+    "Fixture: acceso TLS de SQL con propietario correcto y ROWVERSION excluido del INSERT.",
+    "Fixture: excepciones limitadas SQL/DNS entre bridges para el filtro raw de Docker 29; egreso externo bloqueado.",
+    "Fixture: dependencia del observador accesible tambien a la sonda; sin cambios del desplegador.",
+    "Fixture: alias /etc/hosts persistentes tras reiniciar WSL."
+  ],
+  "NoVerificadoEnEsteEnsayo": [
+    "Azure SQL real, escritores externos y recuperación vigente de producción.",
+    "Oracle, sus reinicios o recursos reales de 952 MiB.",
+    "GitHub Actions remoto y Firebase real; se probó su identidad y contrato de acceso dentro del laboratorio."
+  ]
+}

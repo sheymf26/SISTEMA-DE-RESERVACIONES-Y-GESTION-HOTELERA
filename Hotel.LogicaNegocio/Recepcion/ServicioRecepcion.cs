@@ -16,7 +16,12 @@ public sealed class ServicioRecepcion(
                              ?? throw new ExcepcionNegocio(TipoError.NoAutorizado, "Debe iniciar sesión.");
 
     public Task<PanelRecepcion> ObtenerPanelAsync(FiltroPanelRecepcion filtro, CancellationToken ct) =>
-        repo.ObtenerPanelAsync(filtro.Fecha ?? DateOnly.FromDateTime(DateTime.Now), ct);
+        repo.ObtenerPanelAsync(filtro.Fecha, ct);
+    public async Task<ReservaDetalle> NoShowAsync(int idReserva, SolicitudNoShow s, CancellationToken ct)
+    {
+        await repo.NoShowAsync(idReserva, s.Motivo.Trim(), IdUsuario, ct, s.MontoPagadoEsperado, s.PorcentajeEsperado);
+        return await reservas.ObtenerDetalleAsync(idReserva, ct) ?? throw ReservaNoExiste();
+    }
 
     //La habitación pasa a OCUPADA; después se emiten las tarjetas
     public async Task<ReservaDetalle> CheckInAsync(int idReserva, CancellationToken ct)

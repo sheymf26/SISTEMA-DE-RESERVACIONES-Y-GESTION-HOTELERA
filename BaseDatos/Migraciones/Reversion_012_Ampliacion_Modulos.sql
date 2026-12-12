@@ -74,7 +74,7 @@ BEGIN
     SET NOCOUNT ON; SET XACT_ABORT ON;
     DECLARE @Ahora DATETIME2(0) = SYSDATETIME(), @Estado VARCHAR(12), @IdCliente INT, @IdFactura INT,
             @Retenido DECIMAL(12,2), @Desc VARCHAR(200);
-    DECLARE @Calc TABLE (HorasAntelacion INT, IdPolitica INT, Politica VARCHAR(80), PorcentajePenalizacion DECIMAL(5,2),
+    DECLARE @Calc TABLE (HorasAntelacion INT, IdPolitica INT, Politica VARCHAR(80) COLLATE Modern_Spanish_CI_AS, PorcentajePenalizacion DECIMAL(5,2),
                          EsFrecuente BIT, PorcentajeAplicado DECIMAL(5,2), MontoPagado DECIMAL(12,2),
                          MontoRetenido DECIMAL(12,2), MontoReembolso DECIMAL(12,2));
     IF @IdClienteSolicitante IS NULL EXEC seg.sp_ExigirPermiso @IdUsuario, 'RESERVAS', 'A';

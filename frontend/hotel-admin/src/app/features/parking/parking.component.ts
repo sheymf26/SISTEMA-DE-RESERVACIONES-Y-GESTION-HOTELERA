@@ -1,3 +1,4 @@
+import { textError } from '../../shared/validation';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -124,7 +125,8 @@ export class ParkingComponent implements OnInit {
   }
 
   async register(): Promise<void> {
-    if (!this.plate.trim()) return this.form.fail('Indica la placa.');
+    const error = textError(this.plate, 'la placa', 20) ?? textError(this.notes, 'las observaciones', 300, false);
+    if (error) return this.form.fail(error);
     if (!this.reservation) return this.form.fail('Busca y elige la reservación del huésped.');
     if (!this.spaceId) return this.form.fail('Elige un espacio libre.');
     const ok = await this.form.run(
@@ -159,7 +161,8 @@ export class ParkingComponent implements OnInit {
 
   async reportIncident(): Promise<void> {
     if (!this.spaceId) return this.form.fail('Elige el espacio.');
-    if (!this.notes.trim()) return this.form.fail('Describe el incidente.');
+    const error = textError(this.notes, 'la descripción del incidente', 500);
+    if (error) return this.form.fail(error);
     const space = this.spaces().find((s) => s.idEspacio === this.spaceId);
     const ok = await this.form.run(() =>
       firstValueFrom(
@@ -197,7 +200,9 @@ export class ParkingComponent implements OnInit {
   }
 
   async createSpace(): Promise<void> {
-    if (!this.spaceCode.trim()) return this.form.fail('Indica el código del espacio.');
+    const error = textError(this.spaceCode, 'el código del espacio', 10) ?? textError(this.spaceZone, 'la zona', 40, false);
+    if (error) return this.form.fail(error);
+    if (!/^[A-Za-z0-9-]+$/.test(this.spaceCode.trim())) return this.form.fail('El código solo admite letras, números y guiones.');
     const ok = await this.form.run(async () => {
       await firstValueFrom(
         this.api.saveSpace(null, {

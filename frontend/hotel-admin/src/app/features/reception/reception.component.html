@@ -5,7 +5,7 @@
     <input type="date" [ngModel]="date()" (ngModelChange)="pick($event)" aria-label="Fecha del panel" />
     <button type="button" (click)="move(1)" aria-label="Día siguiente">›</button>
     @if (!isToday()) {
-      <button type="button" (click)="pick(todayValue)">Hoy</button>
+      <button type="button" (click)="pick(todayValue())">Hoy</button>
     }
     <button type="button" (click)="load()" [disabled]="action.busy()">Actualizar</button>
   </div>
@@ -14,6 +14,7 @@
   Llegadas, salidas y huéspedes hospedados del
   {{ date() | date: "EEEE d 'de' MMMM" }}{{ isToday() ? ' (hoy)' : '' }}.
 </p>
+<p class="muted">La fecha filtra la agenda. Los estados y pagos son actuales; este panel no reconstruye una estadía histórica. Horario de Costa Rica.</p>
 
 @if (action.error()) {
   <div class="message error" role="alert">
@@ -46,6 +47,7 @@
               </div>
               <span class="badge" [class]="stay.estado">{{ statusLabel(stay.estado) }}</span>
             </header>
+            <app-operational-status [state]="stay.operacion" [detailed]="true" />
             <div>
               {{ stay.fechaEntrada | date: 'dd/MM' }} → {{ stay.fechaSalida | date: 'dd/MM/yyyy' }}
               · {{ people(stay) }} personas
@@ -63,7 +65,7 @@
               <p class="alert-line">Debió salir el {{ stay.fechaSalida | date: 'dd/MM' }}.</p>
             }
             <footer>
-              <app-stay-actions [stay]="stay" (changed)="load()" />
+              <app-stay-actions [stay]="stay" (changed)="load()" (interaction)="interacting.set($event)" />
             </footer>
           </article>
         } @empty {

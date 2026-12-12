@@ -14,6 +14,7 @@ import { ApiAction, humanize, tone } from '../../shared/action';
 import { DialogComponent } from '../../shared/dialog/dialog.component';
 import { CrcPipe, saveBlob } from '../../shared/format';
 import { PagerComponent } from '../../shared/pager/pager.component';
+import { invoiceDocument, invoiceId, invoiceLabel, invoiceMode } from './invoice-print';
 import {
   BillingApiService,
   DOCUMENT_LABELS,
@@ -40,6 +41,7 @@ export class BillingComponent implements OnInit {
   readonly list = new ApiAction();
   readonly detail = new ApiAction();
   readonly documents = DOCUMENT_LABELS;
+  readonly invoiceId = invoiceId; readonly invoiceLabel = invoiceLabel; readonly invoiceMode = invoiceMode;
   readonly size = SIZE;
   readonly humanize = humanize;
   readonly tone = tone;
@@ -103,8 +105,16 @@ export class BillingComponent implements OnInit {
     if (!inv) return;
     await this.detail.run(async () => {
       const blob = await firstValueFrom(this.api.xml(inv.idFactura, response));
-      saveBlob(blob, `${inv.clave}${response ? '-respuesta' : ''}.xml`);
+      saveBlob(blob, `${invoiceId(inv)}${response ? '-respuesta' : ''}.xml`);
     });
+  }
+  print(): void {
+    const f = this.invoice(); if (!f) return;
+    const win = window.open('', '_blank');
+    if (!win) return this.detail.fail('Permite las ventanas emergentes para imprimir el comprobante.');
+    win.opener = null;
+    win.document.open(); win.document.write(invoiceDocument(f)); win.document.close();
+    win.document.getElementById('print-invoice')?.addEventListener('click', () => win.print());
   }
 
   async send(): Promise<void> {
@@ -113,7 +123,7 @@ export class BillingComponent implements OnInit {
     let message = '';
     await this.detail.run(async () => {
       const result = await firstValueFrom(this.api.sendToHacienda(inv.idFactura));
-      message = `Hacienda: ${humanize(result.estadoHacienda)}. ${result.mensaje}`;
+      message = `Simulación tributaria: ${humanize(result.estadoHacienda)}. ${result.mensaje}`;
       this.invoice.set(await firstValueFrom(this.api.get(inv.idFactura)));
       this.dirty = true;
     });

@@ -1,3 +1,5 @@
+import { contactError, identificationError, normalizeContact, normalizeId, dateRangeError, integerError, textError } from '../../../shared/validation';
+import { today } from '../../../shared/format';
 import { CurrencyPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -24,6 +26,9 @@ import {
   isoDate,
 } from '../models/reservation-api';
 import { ReservationsApiService } from '../reservations-api.service';
+import { CancellationPolicyComponent, PolicyAcceptance } from '../../../shared/cancellation-policy.component';
+import { FiscalDetailsComponent } from '../../billing/fiscal-details.component';
+import { InvoicePreference } from '../../billing/fiscal-api.service';
 
 // Habitación agregada al borrador; idHabitacion null = la BD asigna una del tipo
 interface DraftRoom {
@@ -37,7 +42,7 @@ interface DraftRoom {
 @Component({
   selector: 'app-reservation-create',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe],
+  imports: [FormsModule, CurrencyPipe, CancellationPolicyComponent, FiscalDetailsComponent],
   templateUrl: './reservation-create.component.html',
   styleUrl: './reservation-create.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,7 +54,7 @@ export class ReservationCreateComponent implements OnDestroy {
   readonly busyChange = output<boolean>();
   readonly cancel = output<void>();
   readonly idTypes = ID_TYPES;
-  readonly today = isoDate(new Date());
+  readonly today = today();
 
   // Cliente
   clientText = '';
@@ -70,6 +75,8 @@ export class ReservationCreateComponent implements OnDestroy {
 
   discountCode = '';
   notes = '';
+  readonly policyAcceptance = signal<PolicyAcceptance | null>(null);
+  readonly billingPreference = signal<InvoicePreference | null>(null);
   readonly busy = signal(false);
   readonly error = signal('');
   readonly estimate = computed(() =>
@@ -105,22 +112,24 @@ export class ReservationCreateComponent implements OnDestroy {
   }
 
   async register(): Promise<void> {
-    const c = this.newClient;
-    if (!c.identificacion.trim() || !c.nombre.trim() || !c.apellidos.trim() || !c.correo.trim()) {
-      this.error.set('Completa identificación, nombre, apellidos y correo del cliente.');
+    const c = normalizeContact(this.newClient);
+    const error = contactError(c) ?? identificationError(c.tipoIdentificacion, c.identificacion);
+    if (error) {
+      this.error.set(error);
       return;
     }
     await this.run(async () => {
       const { idCliente } = await firstValueFrom(
-        this.api.registerClient({ ...c, telefono: c.telefono?.trim() || null }),
+        this.api.registerClient({ ...c, identificacion: normalizeId(c.identificacion) }),
       );
       this.pick(await firstValueFrom(this.api.client(idCliente)));
     });
   }
 
   searchAvailability(): void {
-    if (!this.entry || !this.exit || this.exit <= this.entry) {
-      this.error.set('La fecha de salida debe ser posterior a la de entrada.');
+    const error = dateRangeError(this.entry, this.exit) ?? integerError(this.people, 'Personas', 1, 8);
+    if (error) {
+      this.error.set(error);
       return;
     }
     this.request?.unsubscribe();
@@ -171,7 +180,7 @@ export class ReservationCreateComponent implements OnDestroy {
   }
 
   overCapacity(room: DraftRoom): boolean {
-    return room.adultos < 1 || room.adultos + room.ninos > room.type.capacidadMaxima;
+    return !!integerError(room.adultos, 'Adultos', 1, 8) || !!integerError(room.ninos, 'Niños', 0, 7) || room.adultos + room.ninos > room.type.capacidadMaxima;
   }
 
   readonly valid = computed(
@@ -185,7 +194,14 @@ export class ReservationCreateComponent implements OnDestroy {
   async save(): Promise<void> {
     const client = this.client();
     const range = this.searchedRange();
-    if (!this.valid() || !client || !range) return;
+    if (!this.valid() || !client || !range) { this.error.set('Elige cliente, fechas y habitaciones con ocupación válida.'); return; }
+    if (this.entry !== range.entry || this.exit !== range.exit) { this.error.set('Las fechas cambiaron; consulta otra vez la disponibilidad antes de guardar.'); return; }
+    const error = dateRangeError(range.entry, range.exit) ?? textError(this.notes, 'las observaciones', 500, false) ?? textError(this.discountCode, 'el código de descuento', 30, false);
+    if (error) { this.error.set(error); return; }
+    const policy = this.policyAcceptance();
+    if (!policy?.acepta) { this.error.set('Confirma que has comunicado la política al huésped.'); return; }
+    const facturacion = this.billingPreference();
+    if (!facturacion) { this.error.set('Elige el comprobante y guarda sus datos fiscales cuando corresponda.'); return; }
     await this.run(async () => {
       const result = await firstValueFrom(
         this.api.create({
@@ -200,6 +216,9 @@ export class ReservationCreateComponent implements OnDestroy {
           })),
           codigoDescuento: this.discountCode.trim() || null,
           observaciones: this.notes.trim() || null,
+          versionPoliticaAceptada: policy.version,
+          aceptaPolitica: policy.acepta,
+          facturacion,
         }),
       );
       this.created.emit(result);

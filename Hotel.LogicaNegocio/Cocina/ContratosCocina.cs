@@ -1,3 +1,4 @@
+using Hotel.LogicaNegocio.Validaciones;
 using System.ComponentModel.DataAnnotations;
 
 namespace Hotel.LogicaNegocio.Cocina;
@@ -14,8 +15,7 @@ public sealed record DatosProductoMenu(
     [Range(1, int.MaxValue, ErrorMessage = "Indique la categoría.")] int IdCategoria,
     [Required(ErrorMessage = "Indique el nombre del producto."), StringLength(80)] string Nombre,
     [StringLength(300)] string? Descripcion,
-    [Range(typeof(decimal), "0.01", "9999999999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
-           ErrorMessage = "El precio debe ser mayor a cero.")] decimal Precio,
+    [MontoPositivo] decimal Precio,
     [Range(1, 180, ErrorMessage = "Los minutos de preparación deben estar entre 1 y 180.")] byte MinutosPreparacion,
     [Range(0, int.MaxValue, ErrorMessage = "Las existencias no pueden ser negativas.")] int? Stock = null,   // null = sin control
     [RegularExpression("^[0-9]{13}$", ErrorMessage = "El código CABYS tiene 13 dígitos.")] string? CodigoCabys = null,

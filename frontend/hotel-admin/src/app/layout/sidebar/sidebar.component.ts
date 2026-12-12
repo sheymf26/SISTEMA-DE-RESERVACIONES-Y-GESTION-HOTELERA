@@ -12,6 +12,7 @@ import {
 } from '../../core/navigation/module-catalog';
 import { SESSION_GATEWAY } from '../../core/session/session-gateway';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { NotificationsApiService } from '../../features/notifications/notifications-api.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -22,6 +23,7 @@ import { IconComponent } from '../../shared/icon/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SidebarComponent {
+  readonly notifications = inject(NotificationsApiService);
   private readonly session = inject(SESSION_GATEWAY);
   readonly navigated = output<void>();
   readonly closeMenu = output<void>();

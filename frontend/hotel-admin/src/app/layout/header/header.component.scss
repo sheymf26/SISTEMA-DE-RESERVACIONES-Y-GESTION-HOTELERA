@@ -8,6 +8,7 @@ header {
   border-bottom: 1px solid var(--border);
   background: white;
 }
+.notification-bell { display:inline-flex; align-items:center; gap:6px; color:var(--green); text-decoration:none; padding:10px; border:1px solid var(--border); border-radius:24px; font-size:.8rem; }
 
 .section,
 .account {

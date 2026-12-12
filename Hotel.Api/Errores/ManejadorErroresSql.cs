@@ -66,6 +66,10 @@ public sealed class ManejadorErroresSql(
             var (status, titulo) = negocio.Number switch
             {
                 50100 or 50101                => (StatusCodes.Status403Forbidden, "Acceso denegado"),
+                50401                        => (StatusCodes.Status404NotFound, "No encontrado"),
+                50402                        => (StatusCodes.Status409Conflict, "Conflicto de operación"),
+                50410                        => (StatusCodes.Status409Conflict, "Pedido atendido por otro empleado"),
+                50420 or 50422 or 50423 or 50424 or 50425 or 50427 => (StatusCodes.Status409Conflict, "Operación de estadía no permitida"),
                 50110 or 50111 or 50112       => (StatusCodes.Status401Unauthorized, "Sesión no válida"),
                 50030 or 50081 or 50094 or 50113 or 50132 or 50143 or 50144 or 50177 => (StatusCodes.Status404NotFound, "No encontrado"),
                 50142 or 50145                => (StatusCodes.Status409Conflict, "Conflicto"),
@@ -79,6 +83,9 @@ public sealed class ManejadorErroresSql(
                 50263 or 50264 or 50265 or 50268 or 50277
                                               => (StatusCodes.Status409Conflict, "Aprobación requerida"),
                 50006 or 50082                => (StatusCodes.Status409Conflict, "Operación concurrente"),
+                50303 or 50309 or 50311       => (StatusCodes.Status409Conflict, "Operación no permitida"),
+                50322 or 50324 or 50326 or 50328 or 50329 => (StatusCodes.Status409Conflict, "Operación no permitida"),
+                50306                        => (StatusCodes.Status403Forbidden, "Autorización del Jefe requerida"),
                 50010 or 50011 or 50017 or 50018 => (StatusCodes.Status409Conflict, "Sin disponibilidad"),
                 >= 50900                      => (StatusCodes.Status409Conflict, "Operación no permitida"),
                 _                             => (StatusCodes.Status400BadRequest, "Regla de negocio")

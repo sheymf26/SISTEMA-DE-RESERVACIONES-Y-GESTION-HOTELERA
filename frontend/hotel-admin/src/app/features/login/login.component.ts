@@ -1,3 +1,4 @@
+import { textError } from '../../shared/validation';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -34,6 +35,9 @@ export class LoginComponent {
   async signIn(): Promise<void> {
     if (this.submitting()) return;
     this.error.set('');
+    this.username = this.username.trim();
+    const error = textError(this.username, 'el usuario o correo', 150);
+    if (error || !this.password || this.password.length > 128) { this.error.set(error ?? 'Indica una contraseña de hasta 128 caracteres.'); return; }
     this.submitting.set(true);
     try {
       const accepted = await this.session.signIn(this.username, this.password);

@@ -1,0 +1,38 @@
+OK: ROWVERSION acepta ocho bytes en Base64
+OK: Rechaza Base64 inválido
+OK: Rechaza versiones con longitud incorrecta
+OK: EF reconoce ROWVERSION como token de concurrencia
+OK: La tarifa permanece exclusivamente en el tipo
+OK: EF mapea la ampliación al esquema aprobado
+OK: La fotografía referencia a la habitación
+OK: SQL Server recibe filtros y paginación sin cargar el inventario completo
+OK: Las consultas exigen permiso del módulo
+OK: Crear exige permiso de escritura explícito
+OK: Crear nunca admite acceso anónimo
+OK: Editar exige permiso de escritura explícito
+OK: Editar nunca admite acceso anónimo
+OK: AgregarFoto exige permiso de escritura explícito
+OK: AgregarFoto nunca admite acceso anónimo
+OK: Principal exige permiso de escritura explícito
+OK: Principal nunca admite acceso anónimo
+OK: EliminarFoto exige permiso de escritura explícito
+OK: EliminarFoto nunca admite acceso anónimo
+OK: Rechaza traversal en referencias de fotografías
+OK: Rechaza rutas absolutas del cliente
+OK: Rechaza una extensión y MIME que no corresponden a la firma
+OK: La API inicia y protege las consultas sin acceder a SQL Server
+OK: HTTP GET /api/habitaciones/catalogos: 401 sin sesión
+OK: HTTP GET /api/habitaciones/1: 401 sin sesión
+OK: HTTP POST /api/habitaciones: 401 sin sesión
+OK: HTTP PUT /api/habitaciones/1: 401 sin sesión
+OK: HTTP POST /api/habitaciones/1/fotos: 401 sin sesión
+OK: HTTP PUT /api/habitaciones/1/fotos/1/principal: 401 sin sesión
+OK: HTTP DELETE /api/habitaciones/1/fotos/1: 401 sin sesión
+OK: HTTP GET /api/habitaciones/1/fotos/1/archivo: 401 sin sesión
+OK: HTTP GET /api/perfil: 401 sin sesión
+OK: HTTP PUT /api/perfil: 401 sin sesión
+OK: HTTP PUT /api/perfil/usuario: 401 sin sesión
+OK: HTTP POST /api/perfil/foto: 401 sin sesión
+OK: HTTP GET /api/perfil/foto: 401 sin sesión
+OK: La inicialización administrativa anónima queda retirada con 404
+37 comprobaciones correctas. No se modificó ninguna base de datos.

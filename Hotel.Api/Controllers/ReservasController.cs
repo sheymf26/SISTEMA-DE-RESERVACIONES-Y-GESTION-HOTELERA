@@ -94,6 +94,11 @@ public sealed class ReservasController(ServicioReservas reservas) : ControllerBa
     [Permiso(Modulos.Reservas, AccionPermiso.Anular)]
     public Task<CalculoCancelacion> Cancelar(int id, SolicitudCancelacion solicitud, CancellationToken ct) =>
         reservas.CancelarAsync(id, solicitud, ct);
+
+    [HttpPost("{id:int}/devolucion-cancelacion")]
+    [Permiso(Modulos.Facturacion, AccionPermiso.Anular)]
+    public Task<DevolucionCancelacionDto> ProcesarDevolucion(int id, SolicitudProcesoDevolucion solicitud, CancellationToken ct) =>
+        reservas.ProcesarDevolucionAsync(id, solicitud, ct);
 }
 
 //App de clientes: solo sus propias reservaciones (una ajena responde 404)
@@ -198,8 +203,11 @@ public sealed class DescuentosController(ServicioDescuentos descuentos) : Contro
 [ApiController]
 [AllowAnonymous]
 [Route("api/politicas-cancelacion")]
-public sealed class PoliticasCancelacionController(ServicioDescuentos descuentos) : ControllerBase
+public sealed class PoliticasCancelacionController(ServicioDescuentos descuentos, ServicioReservas reservas) : ControllerBase
 {
     [HttpGet]
     public Task<List<PoliticaCancelacionDto>> Listar(CancellationToken ct) => descuentos.ListarPoliticasAsync(ct);
+
+    [HttpGet("vigente")]
+    public Task<PoliticaCancelacionVigente> Vigente(CancellationToken ct) => reservas.PoliticaVigenteAsync(ct);
 }

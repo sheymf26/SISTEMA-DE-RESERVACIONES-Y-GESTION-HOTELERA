@@ -108,9 +108,9 @@ export class KitchenApiService {
     return this.http.patch<void>(`/api/productos-menu/${id}/disponibilidad`, { disponible });
   }
 
-  orders(board: Board, estado: string, fecha: string | null = null) {
+  orders(board: Board, estado: string, fecha: string | null = null, pagina = 1) {
     return this.http.get<OrderPage>(BOARD_URL[board], {
-      params: queryParams({ estado, fecha, tamano: 100 }),
+      params: queryParams({ estado, fecha, pagina, tamano: 100 }),
     });
   }
   order(board: Board, id: number) {

@@ -1,3 +1,5 @@
+import { dateRangeError, validDate, integerError, decimalError } from '../../shared/validation';
+import { nonNegativeMoneyError } from '../../shared/money';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -51,7 +53,7 @@ export class PayrollComponent implements OnInit {
   readonly canEdit = computed(() => this.session.can('puedeEditar', 'PLANILLA'));
   readonly canApprove = computed(() => this.session.can('puedeAnular', 'PLANILLA'));
   readonly pendingHours = computed(() => this.hours().filter((h) => !h.aprobado));
-  year: number | null = new Date().getFullYear();
+  year: number | null = Number(today().slice(0, 4));
   status = '';
   period = { tipoPeriodo: 'QUINCENAL', fechaInicio: '', fechaFin: '', fechaPago: '' };
   adjust = { bonificaciones: 0, impuestoRenta: 0, otrasDeducciones: 0 };
@@ -82,10 +84,9 @@ export class PayrollComponent implements OnInit {
 
   // Sugerencia: la quincena en curso (1–15 o 16–fin de mes)
   startGenerate(): void {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = now.getMonth();
-    const first = now.getDate() <= 15;
+    const [y, month, day] = today().split('-').map(Number);
+    const m = month - 1;
+    const first = day <= 15;
     const iso = (d: Date) => d.toISOString().slice(0, 10);
     this.period = {
       tipoPeriodo: 'QUINCENAL',
@@ -99,8 +100,10 @@ export class PayrollComponent implements OnInit {
 
   async generate(): Promise<void> {
     const p = this.period;
-    if (!p.fechaInicio || !p.fechaFin || !p.fechaPago || p.fechaFin < p.fechaInicio)
-      return this.form.fail('Revisa las fechas del periodo.');
+    const error = dateRangeError(p.fechaInicio, p.fechaFin, true);
+    if (error) return this.form.fail(error);
+    const payDateError = dateRangeError(p.fechaFin, p.fechaPago, true);
+    if (payDateError) return this.form.fail('La fecha de pago debe ser igual o posterior al fin del periodo.');
     const ok = await this.form.run(async () => this.payroll.set(await firstValueFrom(this.api.generate(p))));
     if (ok) {
       this.generating.set(false);
@@ -123,8 +126,8 @@ export class PayrollComponent implements OnInit {
     const p = this.payroll();
     if (!line || !p) return;
     const a = this.adjust;
-    if ([a.bonificaciones, a.impuestoRenta, a.otrasDeducciones].some((v) => !(v >= 0)))
-      return this.form.fail('Los montos no pueden ser negativos.');
+    const error = nonNegativeMoneyError(a.bonificaciones) ?? nonNegativeMoneyError(a.impuestoRenta) ?? nonNegativeMoneyError(a.otrasDeducciones);
+    if (error) return this.form.fail(error);
     const ok = await this.form.run(async () =>
       this.payroll.set(await firstValueFrom(this.api.adjust(p.resumen.idPlanilla, line.idPlanillaDetalle, a))),
     );
@@ -193,9 +196,9 @@ export class PayrollComponent implements OnInit {
 
   async saveHours(): Promise<void> {
     const e = this.entry;
-    if (!e.idEmpleado || !e.fecha) return this.form.fail('Elige el empleado y la fecha.');
-    if (!(e.horasOrdinarias >= 0 && e.horasOrdinarias <= 12)) return this.form.fail('Las horas ordinarias deben estar entre 0 y 12.');
-    if (!(e.horasExtra >= 0 && e.horasExtra <= 4)) return this.form.fail('Las horas extra deben estar entre 0 y 4.');
+    const error = integerError(e.idEmpleado, 'Empleado', 1, 2147483647) ?? decimalError(e.horasOrdinarias, 'Horas ordinarias', 0, 12) ?? decimalError(e.horasExtra, 'Horas extra', 0, 4);
+    if (error) return this.form.fail(error);
+    if (!validDate(e.fecha)) return this.form.fail('Indica una fecha válida.');
     const ok = await this.form.run(() =>
       firstValueFrom(this.api.saveHours({ ...e, idEmpleado: e.idEmpleado! })),
     );

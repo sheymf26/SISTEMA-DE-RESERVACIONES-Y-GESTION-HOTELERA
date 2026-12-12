@@ -3,12 +3,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   OnInit,
+  OnDestroy,
   inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ApiAction } from '../../shared/action';
+import { apiError } from '../../core/session/api-session.service';
 import { CrcPipe } from '../../shared/format';
 import { PagerComponent } from '../../shared/pager/pager.component';
 import {
@@ -17,6 +19,8 @@ import {
 } from '../reservations/models/reservation-api';
 import { ReservationsApiService } from '../reservations/reservations-api.service';
 import { StayActionsComponent } from './stay-actions/stay-actions.component';
+import { OperationalStatusComponent } from './operational-status.component';
+import { watchOperationalChanges } from './operational-refresh';
 
 const SIZE = 15;
 
@@ -24,12 +28,12 @@ const SIZE = 15;
 @Component({
   selector: 'app-check-in-out',
   standalone: true,
-  imports: [FormsModule, DatePipe, CrcPipe, PagerComponent, StayActionsComponent],
+  imports: [FormsModule, DatePipe, CrcPipe, PagerComponent, StayActionsComponent, OperationalStatusComponent],
   templateUrl: './check-in-out.component.html',
   styleUrl: './check-in-out.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CheckInOutComponent implements OnInit {
+export class CheckInOutComponent implements OnInit, OnDestroy {
   private readonly api = inject(ReservationsApiService);
   readonly action = new ApiAction();
   readonly labels = RESERVATION_STATUS_LABELS;
@@ -38,7 +42,12 @@ export class CheckInOutComponent implements OnInit {
   readonly total = signal(0);
   readonly page = signal(1);
   readonly mode = signal<'CONFIRMADA' | 'CHECKIN'>('CONFIRMADA');
+  readonly interacting = signal(false);
+  constructor() { watchOperationalChanges(() => void this.load(), () => this.interacting() || this.action.busy()); }
   text = '';
+  private sequence = 0;
+  private disposed = false;
+  ngOnDestroy() { this.disposed = true; this.sequence++; }
 
   ngOnInit(): void {
     void this.load();
@@ -61,7 +70,9 @@ export class CheckInOutComponent implements OnInit {
   }
 
   async load(): Promise<void> {
-    await this.action.run(async () => {
+    const sequence = ++this.sequence;
+    this.action.busy.set(true); this.action.error.set('');
+    try {
       const response = await firstValueFrom(
         this.api.list(
           { estado: this.mode(), desde: '', hasta: '', texto: this.text },
@@ -69,8 +80,10 @@ export class CheckInOutComponent implements OnInit {
           SIZE,
         ),
       );
+      if (sequence !== this.sequence || this.disposed) return;
       this.items.set(response.items);
       this.total.set(response.total);
-    });
+    } catch(e) { if(sequence === this.sequence && !this.disposed) this.action.fail(apiError(e)); }
+    finally { if(sequence === this.sequence && !this.disposed) this.action.busy.set(false); }
   }
 }

@@ -50,6 +50,7 @@ public static class ServiciosAccesoDatos
         services.AddScoped<IRepositorioAprobaciones, RepositorioAprobaciones>();
         services.AddScoped<IRepositorioConfiguracion, RepositorioConfiguracion>();
         services.AddScoped<IRepositorioCotizaciones, RepositorioCotizaciones>();
+        services.AddScoped<Hotel.LogicaNegocio.Notificaciones.IRepositorioNotificaciones, RepositorioNotificaciones>();
         return services;
     }
 }

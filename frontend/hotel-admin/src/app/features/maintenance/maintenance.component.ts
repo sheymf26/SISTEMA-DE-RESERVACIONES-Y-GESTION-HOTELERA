@@ -1,3 +1,4 @@
+import { textError, dateRangeError } from '../../shared/validation';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -179,7 +180,8 @@ export class MaintenanceComponent implements OnInit {
   }
 
   async report(): Promise<void> {
-    if (!this.text.trim()) return this.form.fail('Describe el problema.');
+    const error = textError(this.text, 'la descripción del problema', 500) ?? textError(this.place, 'la ubicación', 100, false);
+    if (error) return this.form.fail(error);
     if (!this.room && !this.place.trim()) return this.form.fail('Elige la habitación o escribe la ubicación.');
     let code = '';
     const ok = await this.form.run(async () => {
@@ -206,8 +208,8 @@ export class MaintenanceComponent implements OnInit {
     const s = this.detail()?.solicitud;
     if (!s?.idHabitacion) return;
     if (!this.text.trim()) return this.form.fail('Indica el motivo del bloqueo.');
-    if (!this.blockFrom || !this.blockTo || this.blockTo < this.blockFrom)
-      return this.form.fail('La fecha final no puede ser anterior a la inicial.');
+    const error = dateRangeError(this.blockFrom, this.blockTo, true) ?? textError(this.text, 'el motivo del bloqueo', 200);
+    if (error) return this.form.fail(error);
     await this.form.run(async () => {
       await firstValueFrom(
         this.facilities.createBlock(s.idHabitacion!, { fechaDesde: this.blockFrom, fechaHasta: this.blockTo, motivo: this.text.trim() }),
@@ -236,7 +238,8 @@ export class MaintenanceComponent implements OnInit {
   private async reportExtra(): Promise<void> {
     const origin = this.detail()?.solicitud;
     if (!origin) return;
-    if (!this.text.trim()) return this.form.fail('Describe el problema adicional.');
+    const error = textError(this.text, 'la descripción del problema adicional', 500);
+    if (error) return this.form.fail(error);
     let code = '';
     const ok = await this.form.run(async () => {
       const result = await firstValueFrom(

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import {
   AvailableType,
   CancellationQuote,
+  CancellationRefund,
   Client,
   Discount,
   GuestData,
@@ -96,6 +97,9 @@ export class ReservationsApiService {
       motivo,
       metodoReembolso,
     });
+  }
+  processCancellationRefund(id: number, value: { monto: number | null; motivo: string; estado: string }) {
+    return this.http.post<CancellationRefund>(`${this.url}/${id}/devolucion-cancelacion`, value);
   }
   // Excepciones que pasan por el Jefe General: 202 queda PENDIENTE, 200 ya aplicada (la registró el Jefe)
   exceptionalDiscount(id: number, value: { tipo: string; valor: number; aplicaA: string; motivo: string }) {

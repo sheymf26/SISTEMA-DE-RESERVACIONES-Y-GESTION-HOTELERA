@@ -1,3 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { textError, phoneError, emailError, normalizePhone, dateRangeError, decimalError, integerError, validDate } from '../../shared/validation';
+import { positiveMoneyError } from '../../shared/money';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -94,14 +97,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
   async load(): Promise<void> {
     // Cada sección usa el permiso de su propio módulo: si falta, la sección queda vacía
     const optional = <T>(enabled: boolean, work: () => Promise<T>, empty: T) =>
-      enabled ? work().catch(() => empty) : Promise.resolve(empty);
+      enabled ? work() : Promise.resolve(empty);
     await this.list.run(async () => {
       const [hotel, parameters, hours, emails, policies, products, areas, seasons, promotions] = await Promise.all([
-        firstValueFrom(this.api.hotel()).catch(() => null),
+        firstValueFrom(this.api.hotel()).catch(error => { if (error instanceof HttpErrorResponse && error.status === 404) return null; throw error; }),
         firstValueFrom(this.api.parameters()),
         firstValueFrom(this.api.hours()),
         firstValueFrom(this.api.emails()),
-        firstValueFrom(this.api.policies()).catch(() => []),
+        firstValueFrom(this.api.policies()),
         optional(this.canMenu(), () => firstValueFrom(this.kitchen.products(null)), [] as MenuProduct[]),
         optional(this.canMenu(), () => firstValueFrom(this.bar.categoryAreas()), [] as CategoryArea[]),
         optional(this.canSeasons(), () => firstValueFrom(this.api.seasons()), [] as Season[]),
@@ -122,13 +125,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
 
   // Pestaña 1: información del hotel
   async saveHotel(): Promise<void> {
-    if (!this.hotelForm.nombreHotel.trim()) return this.form.fail('Indica el nombre del hotel.');
+    const error = textError(this.hotelForm.nombreHotel, 'el nombre del hotel', 100) ?? phoneError(this.hotelForm.telefono) ?? emailError(this.hotelForm.correo, false) ?? textError(this.hotelForm.direccion, 'la dirección', 300, false);
+    if (error) return this.form.fail(error);
     await this.form.run(async () => {
       const hotel = await firstValueFrom(
         this.api.saveHotel({
           nombreHotel: this.hotelForm.nombreHotel.trim(),
-          telefono: this.hotelForm.telefono.trim() || null,
-          correo: this.hotelForm.correo.trim() || null,
+          telefono: normalizePhone(this.hotelForm.telefono),
+          correo: this.hotelForm.correo.trim().toLowerCase() || null,
           direccion: this.hotelForm.direccion.trim() || null,
         }),
       );
@@ -141,7 +145,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) return this.form.fail('El logotipo supera los 5 MB.');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size <= 0 || file.size > 5 * 1024 * 1024) return this.form.fail('Selecciona un logotipo JPG, PNG o WebP de hasta 5 MB.');
     const ok = await this.form.run(async () => this.setHotel(await firstValueFrom(this.api.uploadLogo(file))), 'Logotipo actualizado.');
     if (ok) await this.loadLogo();
   }
@@ -165,8 +169,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   async saveParameter(p: Parameter, motivo: string | null): Promise<void> {
-    const value = Number(this.drafts()[p.clave]);
-    if (Number.isNaN(value)) return this.form.fail('Escribe un número válido.');
+    const value = this.drafts()[p.clave];
+    const error = decimalError(value, 'Valor del parámetro', 0, 999999999, 4) ?? textError(motivo, 'el motivo', 500, false);
+    if (error) return this.form.fail(error);
     if ((p.valorMinimo !== null && value < p.valorMinimo) || (p.valorMaximo !== null && value > p.valorMaximo))
       return this.form.fail(`${p.descripcion}: el valor debe estar entre ${p.valorMinimo ?? 0} y ${p.valorMaximo ?? '∞'}.`);
     let message = '';
@@ -217,7 +222,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
   async saveSeason(): Promise<void> {
     const s = this.editingSeason();
     if (!s) return;
-    if (!this.season.nombre.trim() || !this.season.fechaInicio || !this.season.fechaFin) return this.form.fail('Completa nombre y fechas.');
+    const error = textError(this.season.nombre, 'el nombre de temporada', 60) ?? dateRangeError(this.season.fechaInicio, this.season.fechaFin, true) ?? decimalError(this.season.porcentajeAjuste, 'Ajuste de temporada', -90, 200);
+    if (error) return this.form.fail(error);
+    if ((this.season.tipo === 'ALTA' && this.season.porcentajeAjuste <= 0) || (this.season.tipo === 'BAJA' && this.season.porcentajeAjuste >= 0)) return this.form.fail('Temporada alta requiere ajuste positivo y temporada baja negativo.');
     const ok = await this.form.run(async () => {
       await firstValueFrom(this.api.saveSeason(s === 'new' ? null : s.idTemporada, { ...this.season, nombre: this.season.nombre.trim() }));
       this.seasons.set(await firstValueFrom(this.api.seasons()));
@@ -250,15 +257,18 @@ export class SettingsComponent implements OnInit, OnDestroy {
   async savePromotion(): Promise<void> {
     const p = this.editingPromotion();
     if (!p) return;
-    if (!this.promotion.nombre.trim() || !(this.promotion.valor > 0)) return this.form.fail('Completa el nombre y un valor mayor a cero.');
+    const d = this.promotion;
+    const error = textError(d.nombre, 'el nombre de promoción', 80) ?? positiveMoneyError(d.valor) ?? textError(d.codigo, 'el código de promoción', 30, false) ?? (d.fechaInicio && d.fechaFin ? dateRangeError(d.fechaInicio, d.fechaFin, true) : (d.fechaInicio && !validDate(d.fechaInicio) || d.fechaFin && !validDate(d.fechaFin) ? 'Indica fechas válidas.' : null)) ?? (d.minNoches != null ? integerError(d.minNoches, 'Noches mínimas', 1, 60) : null) ?? (d.usosMaximos != null ? integerError(d.usosMaximos, 'Usos máximos', 1, 2147483647) : null);
+    if (error) return this.form.fail(error);
+    if (d.tipo === 'PORCENTAJE' && d.valor > 100) return this.form.fail('El descuento porcentual no puede superar 100 %.');
     const data: PromotionData = {
       ...this.promotion,
       nombre: this.promotion.nombre.trim(),
       codigo: this.promotion.codigo?.trim().toUpperCase() || null,
       fechaInicio: this.promotion.fechaInicio || null,
       fechaFin: this.promotion.fechaFin || null,
-      minNoches: this.promotion.minNoches || null,
-      usosMaximos: this.promotion.usosMaximos || null,
+      minNoches: this.promotion.minNoches ?? null,
+      usosMaximos: this.promotion.usosMaximos ?? null,
     };
     const ok = await this.form.run(async () => {
       await firstValueFrom(this.api.savePromotion(p === 'new' ? null : p.idDescuento, data));

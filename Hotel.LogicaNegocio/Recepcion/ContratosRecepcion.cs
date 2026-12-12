@@ -25,11 +25,17 @@ public sealed record HabitacionEstadia(int IdReservaHabitacion, int IdHabitacion
 public sealed record EstadiaResumen(
     int IdReserva, string CodigoReserva, string Estado, int IdCliente, string Cliente, string? Telefono,
     DateOnly FechaEntrada, DateOnly FechaSalida, List<HabitacionEstadia> Habitaciones,
-    decimal Total, decimal MontoPagado, decimal SaldoTotal);
+    decimal Total, decimal MontoPagado, decimal SaldoTotal)
+{
+    public EstadoOperativoReserva? Operacion { get; init; }
+}
 
 //Llegadas: entran ese día (las PENDIENTE todavía deben el anticipo). Salidas: hospedados que salen ese día o ya debieron salir
 public sealed record PanelRecepcion(DateOnly Fecha, List<EstadiaResumen> Llegadas, List<EstadiaResumen> Salidas,
-                                    List<EstadiaResumen> Hospedados);
+                                    List<EstadiaResumen> Hospedados)
+{
+    public DateTime ConsultaUtc { get; init; }
+}
 
 //Última fila de hab.sp_CheckOut: la factura de la estadía y cuánto falta cobrar o devolver
 public sealed class ResultadoCheckOut

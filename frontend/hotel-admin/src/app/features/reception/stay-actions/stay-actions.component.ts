@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,6 +15,8 @@ import { ApiAction, humanize, tone } from '../../../shared/action';
 import { DialogComponent } from '../../../shared/dialog/dialog.component';
 import { CrcPipe } from '../../../shared/format';
 import { ReservationLine } from '../../reservations/models/reservation-api';
+import { ReservationDetail } from '../../reservations/models/reservation-api';
+import type { OperationalState } from '../operational-status.component';
 import { ReservationDetailComponent } from '../../reservations/reservation-detail/reservation-detail.component';
 import { ReservationsApiService } from '../../reservations/reservations-api.service';
 import {
@@ -28,15 +31,16 @@ export interface StayRef {
   idReserva: number;
   codigoReserva: string;
   estado: string;
+  operacion?: OperationalState | null;
 }
 
-type Dialog = 'checkin' | 'checkout' | 'cards' | 'detail' | null;
+type Dialog = 'checkin' | 'checkout' | 'cards' | 'detail' | 'no-show' | null;
 
 // Botones de check-in, check-out, tarjetas de acceso y detalle de una reservación
 @Component({
   selector: 'app-stay-actions',
   standalone: true,
-  imports: [DialogComponent, ReservationDetailComponent, CrcPipe, DatePipe],
+  imports: [DialogComponent, ReservationDetailComponent, CrcPipe, DatePipe, FormsModule],
   templateUrl: './stay-actions.component.html',
   styleUrl: './stay-actions.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,6 +51,9 @@ export class StayActionsComponent {
   readonly session = inject(ApiSessionService);
   readonly stay = input.required<StayRef>();
   readonly changed = output<void>();
+  readonly interaction = output<boolean>();
+  readonly absence = signal<ReservationDetail | null>(null);
+  noShowReason = '';
   readonly dialog = signal<Dialog>(null);
   readonly action = new ApiAction();
   readonly result = signal<CheckOutResult | null>(null);
@@ -67,11 +74,14 @@ export class StayActionsComponent {
     this.result.set(null);
     this.issued.set(null);
     this.dialog.set(dialog);
+    this.interaction.emit(dialog !== null);
+    if (dialog === 'no-show') { this.absence.set(null); this.noShowReason = ''; void this.refreshNoShow(); }
     if (dialog === 'cards') void this.loadCards();
   }
 
   close(): void {
     this.dialog.set(null);
+    this.interaction.emit(false);
     if (this.dirty) {
       this.dirty = false;
       this.changed.emit();
@@ -92,6 +102,14 @@ export class StayActionsComponent {
     );
     if (ok) this.dirty = true;
   }
+  async noShow(): Promise<void> {
+    if (this.noShowReason.trim().length < 10) { this.action.fail('Describa la comprobación de la ausencia (al menos 10 caracteres).'); return; }
+    const reviewed = this.absence(); const percentage = reviewed?.operacion?.porcentajeNoShow;
+    if (!reviewed?.operacion || percentage == null) { this.action.fail('Actualice el resumen de ausencia antes de confirmar.'); return; }
+    const ok = await this.action.run(async () => { await firstValueFrom(this.api.noShow(this.stay().idReserva, this.noShowReason.trim(), reviewed.montoPagado, percentage)); }, 'Ausencia confirmada. Las habitaciones fueron liberadas; no se transfirió dinero.');
+    if (ok) this.dirty = true;
+  }
+  async refreshNoShow(): Promise<void> { await this.action.run(async () => this.absence.set(await firstValueFrom(this.reservations.get(this.stay().idReserva)))); }
 
   async loadCards(): Promise<void> {
     const id = this.stay().idReserva;

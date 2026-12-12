@@ -1,0 +1,389 @@
+{
+  "FechaUtc": "2026-12-12T05:23:06.3279028Z",
+  "MantenimientoActivo": true,
+  "BackendAnteriorDetenido": true,
+  "VersionAzure": 18,
+  "MigracionesAplicadas": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+  ],
+  "DatosOriginalesConservados": true,
+  "TablasOriginales": 65,
+  "RegistrosOriginales": 568,
+  "CantidadesOriginalesConservadas": {
+    "[rh].[Empleado]": 2,
+    "[seg].[Usuario]": 2,
+    "[hab].[Habitacion]": 240,
+    "[res].[Pago]": 1,
+    "[res].[Reserva]": 1,
+    "[seg].[Rol]": 11
+  },
+  "IntegridadValida": true,
+  "PoliticaV2Activa": false,
+  "UsuariosApiVerificados": 1,
+  "CredencialesOracleConservadas": true,
+  "RespaldoRecuperable": true,
+  "Sha256Respaldo": "A5D47C82B63D0DC6D7569DA64C29B0F3CC39A0945A9E55CED7AAC01AB18A8B14",
+  "NombreRespaldo": "HotelDB-antes-013-a1ec4f4f44324530bb2fc6a06df608bf.bacpac",
+  "ContratoLocal": 18,
+  "MarcadorOracleAnterior": 12,
+  "MarcadorOracle": 18,
+  "NuevosObjetos": [
+    {
+      "Esquema": "adm",
+      "Nombre": "ControlNotificaciones",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "adm",
+      "Nombre": "fn_NotificacionesVisibles",
+      "Tipo": "IF"
+    },
+    {
+      "Esquema": "adm",
+      "Nombre": "Notificacion",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "adm",
+      "Nombre": "NotificacionUsuario",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "adm",
+      "Nombre": "sp_CalendarioNotificaciones",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "adm",
+      "Nombre": "sp_CancelarRecordatorio",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "adm",
+      "Nombre": "sp_CrearRecordatorio",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "adm",
+      "Nombre": "sp_EstadoEntregaNotificaciones",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "adm",
+      "Nombre": "sp_LeerNotificacion",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "adm",
+      "Nombre": "sp_ListarNotificaciones",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "adm",
+      "Nombre": "sp_ProgramarNotificaciones",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "adm",
+      "Nombre": "sp_ResumenNotificaciones",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "adm",
+      "Nombre": "trg_Aprobacion_Notificaciones",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "adm",
+      "Nombre": "trg_Notificacion_Destinatarios",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "coc",
+      "Nombre": "AceptacionPedido",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "coc",
+      "Nombre": "trg_Bar_Notificaciones",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "coc",
+      "Nombre": "trg_DetallePedido_Notificaciones",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "coc",
+      "Nombre": "trg_Pedido_Notificaciones",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "CantonFiscal",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "DatosComprobante",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "DistritoFiscal",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "PerfilFiscalCliente",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "PerfilFiscalVersion",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "PreferenciaFacturaReserva",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "ProvinciaFiscal",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "sp_DatosComprobante",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "sp_EmisorConfigurado",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "sp_GuardarPerfilFiscal",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "sp_GuardarPreferenciaReserva",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "sp_ListarSimulacionesPendientes",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "sp_ModalidadesFacturas",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "sp_ObtenerPerfilFiscal",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "sp_PreferenciaReserva",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "sp_TerritorioFiscal",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "trg_DatosComprobante_Inmutable",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "trg_Factura_Notificaciones",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "trg_PerfilFiscal_Inmutable",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "fac",
+      "Nombre": "vPerfilFiscal",
+      "Tipo": "V"
+    },
+    {
+      "Esquema": "hab",
+      "Nombre": "trg_EstanciaParqueo_Notificaciones",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "hab",
+      "Nombre": "trg_Habitacion_Notificaciones",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "hab",
+      "Nombre": "trg_IncidenteParqueo_Notificaciones",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "hab",
+      "Nombre": "trg_Limpieza_Notificaciones",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "hab",
+      "Nombre": "trg_Mantenimiento_Notificaciones",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "AceptacionPoliticaCancelacion",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "ActivacionPoliticaCancelacion",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "DevolucionCancelacion",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "fn_EstadosOperativosReserva",
+      "Tipo": "IF"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "fn_PorcentajeCancelacionV2",
+      "Tipo": "FN"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "OperacionEstadia",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "sp_ActivarPoliticaCancelacion",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "sp_CondicionesPoliticaReserva",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "sp_ConsultarDevolucionCancelacion",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "sp_PoliticaCancelacionActual",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "sp_ProcesarDevolucionCancelacion",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "sp_RegistrarNoShow",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "sp_VerificarEsquemaAplicacion",
+      "Tipo": "P"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "TramoPoliticaLegado",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "trg_AceptacionPolitica_Inmutable",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "trg_ActivacionPolitica_Definitiva",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "trg_Devolucion_Notificaciones",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "trg_OperacionEstadia_Inmutable",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "trg_Pago_AusenciaRetencion",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "trg_Pago_DevolucionCancelacion",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "trg_Reserva_Notificaciones",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "trg_Reserva_PoliticaActiva",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "trg_TramoPoliticaLegado_Inmutable",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "trg_VersionPolitica_Inmutable",
+      "Tipo": "TR"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "VersionPoliticaCancelacion",
+      "Tipo": "U"
+    },
+    {
+      "Esquema": "res",
+      "Nombre": "vEstadosOperativosReserva",
+      "Tipo": "V"
+    }
+  ],
+  "BackendNuevoPublicado": false,
+  "FirebasePublicado": false,
+  "CommitRealizado": false,
+  "PushRealizado": false,
+  "Rama": "Pruebas",
+  "HeadPrevio": "7391890829782a5ec4e3fae168708a98ddf784fc",
+  "DrenajeCorregidoYControlNegativoLecturaVerificado": true
+}

@@ -11,6 +11,7 @@
   <div class="workspace">
     <app-header [section]="section()" [menuOpen]="menuOpen()"
       (toggleMenu)="openMenu()" (logout)="signOut()" />
+    <app-kitchen-alerts />
     <main id="main-content" tabindex="-1">
       @if (approval(); as a) {
         <div class="approval" role="status">

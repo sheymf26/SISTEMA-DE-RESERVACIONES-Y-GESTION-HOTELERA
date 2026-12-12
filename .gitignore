@@ -498,3 +498,25 @@ Hotel.Api/appsettings.*.local.json
 !**/.env.example
 **/*service-account*.json
 **/oracle-actions-ed25519*
+
+# Configuración local de Claude Code.
+.claude/
+
+# Respaldos de bases de datos: contienen datos reales (usuarios, tokens, bitácora).
+*.bacpac
+*.bak
+
+# Scripts de prueba locales que no se comparten.
+BaseDatos/Pruebas/*TEMPORAL*
+BaseDatos/Pruebas/Definiciones_4_Procedimientos_Azure.sql
+
+# Material privado de SQL y certificados: fuera del repositorio.
+*.dacpac
+*.mdf
+*.ldf
+*.ndf
+*.pfx
+*.p12
+*.pem
+*.key
+credencial*.xml

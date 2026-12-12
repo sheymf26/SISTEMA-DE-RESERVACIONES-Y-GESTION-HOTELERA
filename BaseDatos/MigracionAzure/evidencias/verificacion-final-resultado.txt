@@ -1,0 +1,17 @@
+OK backend: EF Core conecta
+OK backend: 240 habitaciones
+OK backend: Jefe activo con identificador conservado
+OK backend: siete roles
+OK backend: productos de cocina y CABYS
+OK backend: empleado y Persona asociados
+OK backend: identificación pendiente de prueba conservada
+OK backend: cinco reportes y resumen
+OK backend: perfil del Jefe
+OK backend: aprovisionamiento existente reconocido sin ejecutarlo
+OK backend: consulta de autenticación sin iniciar sesión ni alterar credenciales
+OK backend: gestión de habitaciones y filtros
+Backend: 70 comprobaciones de lectura correctas. No se modificaron datos.
+Relaciones FK, PK, claves únicas y permisos de rol_api coinciden con el origen.
+Firewall Azure: IP Oracle autorizada=True; reglas servidor consultadas=True. Oracle no fue contactado ni modificado.
+Recurso Azure final: [{"Servidor":"hotel-sql-progra-2026","BaseActual":"HotelDB","EdicionMotor":5,"Collation":"SQL_Latin1_General_CP1_CI_AS","MaximoBytes":34359738368}] [{"edition":"GeneralPurpose","service_objective":"GP_S_Gen5_2","elastic_pool_name":null}]
+Integridad y comparación con el origen actual correctas: 437 registros.

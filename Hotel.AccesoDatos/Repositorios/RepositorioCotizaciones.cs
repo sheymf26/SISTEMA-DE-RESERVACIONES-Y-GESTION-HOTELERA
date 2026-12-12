@@ -1,3 +1,4 @@
+using Hotel.LogicaNegocio.Validaciones;
 using System.Data;
 using Dapper;
 using Hotel.AccesoDatos.Procedimientos;
@@ -41,7 +42,9 @@ public sealed class RepositorioCotizaciones(EjecutorSp sp) : IRepositorioCotizac
     //res.sp_CrearReserva devuelve sus propias filas: se ignoran y se usa el OUTPUT
     public async Task<int> ConvertirAsync(int idCotizacion, SolicitudConversion s, int idUsuario, CancellationToken ct)
     {
-        var p = new DynamicParameters(new { IdCotizacion = idCotizacion, s.IdCliente, s.Canal, IdUsuario = idUsuario });
+        var p = new DynamicParameters(new { IdCotizacion = idCotizacion, s.IdCliente, s.Canal, IdUsuario = idUsuario,
+            s.VersionPoliticaAceptada, s.AceptaPolitica, ModalidadComprobante = s.Facturacion?.Modalidad ?? "NORMAL",
+            IdPerfilFiscal = s.Facturacion?.IdPerfilFiscal });
         p.Add("IdReserva", dbType: DbType.Int32, direction: ParameterDirection.Output);
         await sp.EjecutarAsync("res.sp_ConvertirCotizacion", p, ct);
         return p.Get<int>("IdReserva");
@@ -51,8 +54,8 @@ public sealed class RepositorioCotizaciones(EjecutorSp sp) : IRepositorioCotizac
                                                 int idUsuario) =>
         new(new
         {
-            IdCotizacion = idCotizacion, d.IdCliente, NombreCliente = d.NombreCliente?.Trim(), Telefono = d.Telefono?.Trim(),
-            Correo = d.Correo?.Trim(), d.FechaEntrada, d.FechaSalida, Habitaciones = habitaciones, Servicios = servicios,
+            IdCotizacion = idCotizacion, d.IdCliente, NombreCliente = d.NombreCliente is null ? null : DatosEntrada.Texto(d.NombreCliente), Telefono = DatosEntrada.Telefono(d.Telefono),
+            Correo = string.IsNullOrWhiteSpace(d.Correo) ? null : d.Correo.Trim().ToLowerInvariant(), d.FechaEntrada, d.FechaSalida, Habitaciones = habitaciones, Servicios = servicios,
             CodigoDescuento = d.CodigoDescuento?.Trim(), Observaciones = d.Observaciones?.Trim(), SoloCalcular = soloCalcular,
             IdUsuario = idUsuario
         });

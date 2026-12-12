@@ -1,0 +1,36 @@
+<section aria-label="Datos de facturación">
+  <h4>Comprobante de la reservación</h4>
+  <label>Tipo de comprobante
+    <select [(ngModel)]="mode" [ngModelOptions]="standalone" (ngModelChange)="modeChanged()" [disabled]="busy()">
+      <option value="NORMAL">Factura normal</option><option value="ELECTRONICA_SIMULADA">Factura electrónica simulada</option>
+    </select>
+  </label>
+  @if (mode === 'ELECTRONICA_SIMULADA') {
+    <p><strong>DOCUMENTO DE SIMULACIÓN — SIN VALIDEZ TRIBUTARIA.</strong> No se envía a Hacienda.</p>
+    <fieldset [disabled]="busy() || !clientId()">
+      <div class="grid">
+        <label>Tipo de identificación <select [(ngModel)]="data.tipoIdentificacion" [ngModelOptions]="standalone" (ngModelChange)="edited()">
+          <option value="CEDULA">Persona física</option><option value="JURIDICA">Persona jurídica</option></select></label>
+        <label>Identificación <input [(ngModel)]="data.identificacion" [ngModelOptions]="standalone" (ngModelChange)="edited()" maxlength="20" /></label>
+        <label class="span">Nombre o razón social <input [(ngModel)]="data.nombreRazonSocial" [ngModelOptions]="standalone" (ngModelChange)="edited()" maxlength="160" /></label>
+        <label>Nombre comercial (opcional) <input [(ngModel)]="data.nombreComercial" [ngModelOptions]="standalone" (ngModelChange)="edited()" maxlength="100" /></label>
+        <label>Actividad económica <input [(ngModel)]="data.codigoActividad" [ngModelOptions]="standalone" (ngModelChange)="edited()" maxlength="6" inputmode="numeric" placeholder="6 dígitos" /></label>
+        <label>Provincia <select [(ngModel)]="data.provincia" [ngModelOptions]="standalone" (ngModelChange)="provinceChanged()">
+          <option value="">Selecciona</option>@for (p of provinces(); track p.codigo) { <option [value]="p.codigo">{{ p.nombre }}</option> }</select></label>
+        <label>Cantón <select [(ngModel)]="data.canton" [ngModelOptions]="standalone" (ngModelChange)="cantonChanged()" [disabled]="!data.provincia">
+          <option value="">Selecciona</option>@for (c of cantons(); track c.codigo) { <option [value]="c.codigo">{{ c.nombre }}</option> }</select></label>
+        <label>Distrito <select [(ngModel)]="data.distrito" [ngModelOptions]="standalone" (ngModelChange)="edited()" [disabled]="!data.canton">
+          <option value="">Selecciona</option>@for (d of districts(); track d.codigo) { <option [value]="d.codigo">{{ d.nombre }}</option> }</select></label>
+        <label>Otras señas (opcional) <input [(ngModel)]="data.otrasSenas" [ngModelOptions]="standalone" (ngModelChange)="edited()" maxlength="300" /></label>
+        <label>Código de país <input [(ngModel)]="data.codigoPaisTelefono" [ngModelOptions]="standalone" (ngModelChange)="edited()" maxlength="4" inputmode="tel" /></label>
+        <label>Teléfono <input [(ngModel)]="data.telefono" [ngModelOptions]="standalone" (ngModelChange)="edited()" maxlength="30" inputmode="tel" /></label>
+        <label>Correo de facturación <input type="email" [(ngModel)]="data.correo" [ngModelOptions]="standalone" (ngModelChange)="edited()" maxlength="150" /></label>
+      </div>
+      <div class="actions"><button type="button" (click)="save()">Guardar datos fiscales</button>
+        <button type="button" (click)="load()">Consultar perfil actual</button></div>
+    </fieldset>
+  }
+  @if (busy()) { <p role="status">Procesando datos fiscales…</p> }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (notice()) { <p role="status">{{ notice() }}</p> }
+</section>

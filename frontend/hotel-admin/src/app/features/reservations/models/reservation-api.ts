@@ -1,4 +1,5 @@
 // Contratos de /api/reservas, /api/disponibilidad y /api/clientes (camelCase de ASP.NET)
+import type { OperationalState } from '../../reception/operational-status.component';
 
 export type ReservationStatus =
   | 'PENDIENTE'
@@ -42,6 +43,7 @@ export type IdType = 'CEDULA' | 'DIMEX' | 'PASAPORTE';
 export const ID_TYPES: IdType[] = ['CEDULA', 'DIMEX', 'PASAPORTE'];
 
 export interface ReservationSummary {
+  operacion?: OperationalState | null;
   idReserva: number;
   codigoReserva: string;
   estado: ReservationStatus;
@@ -122,6 +124,10 @@ export interface Payment {
   fechaAnulacion: string | null;
 }
 export interface ReservationDetail {
+  operacion?: OperationalState | null;
+  preferenciaFacturacion?: { modalidad: 'NORMAL' | 'ELECTRONICA_SIMULADA'; idPerfilFiscal: number | null } | null;
+  devolucionCancelacion?: CancellationRefund | null;
+  condicionesPolitica?: { version: number; codigo: string; descripcion: string; fechaAceptacionUtc: string | null; evidencia: string | null } | null;
   idReserva: number;
   codigoReserva: string;
   estado: ReservationStatus;
@@ -167,6 +173,12 @@ export interface ReservationDetail {
 }
 
 export interface CancellationQuote {
+  versionPolitica: number;
+  totalReserva: number;
+  totalRecibido: number;
+  devolucionesAnteriores: number;
+  maximoReembolsable: number;
+  estadoDevolucion?: string;
   horasAntelacion: number;
   politica: string | null;
   porcentajePenalizacion: number;
@@ -175,6 +187,12 @@ export interface CancellationQuote {
   montoPagado: number;
   montoRetenido: number;
   montoReembolso: number;
+}
+
+export interface CancellationRefund {
+  idDevolucion: number; estado: 'PENDIENTE' | 'PROCESADA' | 'RECHAZADA' | 'FALLIDA';
+  maximoReembolsable: number; montoProcesado: number | null; metodo: PaymentMethod;
+  motivo: string | null; fechaRegistroUtc: string; fechaProcesoUtc: string | null; naturaleza: string;
 }
 
 export interface AvailableRoom {
@@ -207,6 +225,9 @@ export interface RequestedRoom {
   ninos: number;
 }
 export interface ReservationRequest {
+  facturacion: { modalidad: 'NORMAL' | 'ELECTRONICA_SIMULADA'; idPerfilFiscal: number | null };
+  versionPoliticaAceptada: number;
+  aceptaPolitica: boolean;
   fechaEntrada: string;
   fechaSalida: string;
   habitaciones: RequestedRoom[];

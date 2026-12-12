@@ -48,13 +48,17 @@ public sealed class ServicioReservas(IRepositorioReservas repo, IUsuarioActual u
 
     private async Task<ReservaDetalle> CrearAsync(SolicitudReserva s, int idCliente, string canal, CancellationToken ct)
     {
+        var contratoAnterior = !s.AceptaPolitica && s.VersionPoliticaAceptada is null;
+        if ((contratoAnterior && (await repo.PoliticaVigenteAsync(ct)).AceptacionObligatoria)
+            || (!contratoAnterior && (!s.AceptaPolitica || s.VersionPoliticaAceptada != 2)))
+            throw new ExcepcionNegocio(TipoError.Validacion, "Debe aceptar o comunicar la política de cancelaciones vigente.");
         //OPENJSON del SP distingue mayúsculas: se envía con los nombres exactos que espera
         var habitaciones = JsonSerializer.Serialize(s.Habitaciones.Select(h => new
         {
             h.IdHabitacion, h.IdTipoHabitacion, h.Adultos, h.Ninos
         }));
         var id = await repo.CrearAsync(idCliente, s.FechaEntrada, s.FechaSalida, canal, habitaciones,
-            Limpiar(s.CodigoDescuento)?.ToUpperInvariant(), Limpiar(s.Observaciones), IdUsuario, ct);
+            Limpiar(s.CodigoDescuento)?.ToUpperInvariant(), Limpiar(s.Observaciones), IdUsuario, s.VersionPoliticaAceptada, s.AceptaPolitica, ct, s.Facturacion);
         return await ObtenerAsync(id, ct);
     }
 
@@ -69,8 +73,16 @@ public sealed class ServicioReservas(IRepositorioReservas repo, IUsuarioActual u
             Pagina = filtro.Pagina, Tamano = filtro.Tamano, IdCliente = IdClienteActual
         }, ct);
 
-    public async Task<ReservaDetalle> ObtenerAsync(int idReserva, CancellationToken ct) =>
-        await repo.ObtenerDetalleAsync(idReserva, ct) ?? throw ReservaNoExiste();
+    public async Task<ReservaDetalle> ObtenerAsync(int idReserva, CancellationToken ct)
+    {
+        var reserva = await repo.ObtenerDetalleAsync(idReserva, ct) ?? throw ReservaNoExiste();
+        return reserva with
+        {
+            DevolucionCancelacion = await repo.ObtenerDevolucionAsync(idReserva, ct),
+            CondicionesPolitica = await repo.CondicionesPoliticaAsync(idReserva, ct),
+            PreferenciaFacturacion = await repo.PreferenciaFacturacionAsync(idReserva, ct)
+        };
+    }
 
     public async Task<ReservaDetalle> ObtenerPropiaAsync(int idReserva, CancellationToken ct)
     {
@@ -146,6 +158,15 @@ public sealed class ServicioReservas(IRepositorioReservas repo, IUsuarioActual u
     }
 
     //Cancelación
+
+    public Task<PoliticaCancelacionVigente> PoliticaVigenteAsync(CancellationToken ct) => repo.PoliticaVigenteAsync(ct);
+
+    public async Task<DevolucionCancelacionDto> ProcesarDevolucionAsync(int idReserva, SolicitudProcesoDevolucion s, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(s.Motivo))
+            throw new ExcepcionNegocio(TipoError.Validacion, "Indique el motivo y la evidencia del registro interno.");
+        return await repo.ProcesarDevolucionAsync(idReserva, s with { Motivo = s.Motivo.Trim() }, IdUsuario, ct);
+    }
 
     public async Task<CalculoCancelacion> SimularCancelacionAsync(int idReserva, CancellationToken ct) =>
         await repo.SimularCancelacionAsync(idReserva, ct) ?? throw ReservaNoExiste();

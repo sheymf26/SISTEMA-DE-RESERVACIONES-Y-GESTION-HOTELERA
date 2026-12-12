@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Hotel.LogicaNegocio.Seguridad;
+using Hotel.LogicaNegocio.Validaciones;
 
 namespace Hotel.LogicaNegocio.Planilla;
 
@@ -27,13 +28,12 @@ public sealed record SolicitudEmpleado([Required] DatosPersona Persona, [Require
 public sealed record DatosLaborales(
     [Range(1, int.MaxValue, ErrorMessage = "Indique el puesto.")] int IdPuesto,
     [Required, RegularExpression("^(MENSUAL|POR_HORA)$", ErrorMessage = "El tipo de salario debe ser MENSUAL o POR_HORA.")] string TipoSalario,
-    [Range(typeof(decimal), "0.01", "9999999999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
-           ErrorMessage = "El salario debe ser mayor a cero.")] decimal MontoSalario,
-    [StringLength(34)] string? CuentaIBAN = null,    // se aceptan espacios; se guardan los 22 caracteres sin ellos
+    [MontoPositivo] decimal MontoSalario,
+    [StringLength(34), IbanCostaRica] string? CuentaIBAN = null,    // se aceptan espacios; se guardan los 22 caracteres sin ellos
     [StringLength(500)] string? MotivoCambio = null); // motivo para el Jefe General si cambia el salario
 
 //La baja quita los roles del sistema y cierra sus sesiones (trigger de rh.Empleado)
-public sealed record SolicitudBajaEmpleado(DateOnly FechaSalida);
+public sealed record SolicitudBajaEmpleado([FechaValida] DateOnly FechaSalida);
 
 public sealed class FiltroHoras
 {
@@ -46,7 +46,7 @@ public sealed class FiltroHoras
 //Uno por empleado y día: si ya existe se reemplaza y vuelve a quedar sin aprobar
 public sealed record SolicitudHoras(
     [Range(1, int.MaxValue, ErrorMessage = "Indique el empleado.")] int IdEmpleado,
-    DateOnly Fecha,
+    [FechaValida] DateOnly Fecha,
     [Range(typeof(decimal), "0", "12", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
            ErrorMessage = "Las horas ordinarias deben estar entre 0 y 12.")] decimal HorasOrdinarias,
     [Range(typeof(decimal), "0", "4", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
@@ -57,8 +57,8 @@ public sealed record SolicitudAprobarHoras([Required, MinLength(1, ErrorMessage 
 public sealed record SolicitudPlanilla(
     [Required, RegularExpression("^(QUINCENAL|MENSUAL)$", ErrorMessage = "El periodo debe ser QUINCENAL o MENSUAL.")] string TipoPeriodo,
     DateOnly FechaInicio,
-    DateOnly FechaFin,
-    DateOnly FechaPago);
+    [FechaPosterior(nameof(FechaInicio), PermiteIgual = true)] DateOnly FechaFin,
+    [FechaPosterior(nameof(FechaFin), PermiteIgual = true)] DateOnly FechaPago);
 
 public sealed class FiltroPlanillas
 {
@@ -68,9 +68,9 @@ public sealed class FiltroPlanillas
 
 //Solo en BORRADOR (el trigger lo impide después de aprobada)
 public sealed record AjusteLineaPlanilla(
-    [Range(typeof(decimal), "0", "9999999999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] decimal Bonificaciones,
-    [Range(typeof(decimal), "0", "9999999999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] decimal ImpuestoRenta,
-    [Range(typeof(decimal), "0", "9999999999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] decimal OtrasDeducciones);
+    [MontoPositivo(PermiteCero = true)] decimal Bonificaciones,
+    [MontoPositivo(PermiteCero = true)] decimal ImpuestoRenta,
+    [MontoPositivo(PermiteCero = true)] decimal OtrasDeducciones);
 
 //Salida
 

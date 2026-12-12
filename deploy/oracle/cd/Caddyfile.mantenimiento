@@ -1,0 +1,22 @@
+{
+    servers {
+        protocols h1 h2
+    }
+}
+
+hotel-api-cr.duckdns.org {
+    @sondas {
+        method GET
+        path /health /health/ready
+    }
+    handle @sondas {
+        reverse_proxy 127.0.0.1:8080 {
+            header_up Host 127.0.0.1
+        }
+    }
+    handle {
+        header Cache-Control "no-store"
+        header Retry-After "60"
+        respond "{\"estado\":\"mantenimiento\"}" 503
+    }
+}

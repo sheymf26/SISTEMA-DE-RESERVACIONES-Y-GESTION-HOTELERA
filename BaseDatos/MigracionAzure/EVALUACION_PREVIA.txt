@@ -1,0 +1,35 @@
+HOTELDB: EVALUACIÓN PREVIA A ESCRIBIR EN AZURE
+
+Origen confirmado: SQL Server Express Jafet\SQLEXPRESS, HotelDB, EngineEdition 4.
+Destino confirmado por TLS validado: hotel-sql-progra-2026.database.windows.net, HotelDB, EngineEdition 5 (Azure SQL Database).
+El destino no contiene objetos de usuario. Límite de datos: 34.359.738.368 bytes (32 GB). Objetivo existente: GeneralPurpose / GP_S_Gen5_2, sin elastic pool.
+No se modificarán propiedades de modalidad, capacidad, facturación ni recursos de Azure. No se creará otra base en Azure.
+
+RESPALDO
+Respaldo completo COPY_ONLY con CHECKSUM y nombre único:
+C:\Program Files\Microsoft SQL Server\MSSQL17.SQLEXPRESS\MSSQL\Backup\HotelDB_pre010_20261205_004112_7396BF75-C082-4AAA-971E-DF63BBA2841D.bak
+RESTORE VERIFYONLY satisfactorio. Restauración real completada en HotelDB_Azure_Preparacion_20261205_A y CHECKDB satisfactorio. HotelDB original no fue modificada.
+Además se exportó y reabrió un BACPAC estricto, sin excluir objetos, en un directorio privado fuera de Git. Una importación de ensayo local conservó las 51 tablas y 437 registros por SHA256.
+
+INVENTARIO
+51 tablas, 89 procedimientos, 11 funciones (7 escalares y 4 tabulares), 3 vistas, además de triggers, índices, tipos de tabla, restricciones, roles y permisos.
+437 registros en total, incluidas 240 habitaciones, 1 usuario, 1 empleado, 7 roles y las 11 versiones de esquema. Los conteos se obtuvieron del respaldo restaurado y se contrastarán nuevamente contra el origen actual antes de escribir en Azure.
+No hay ensamblados CLR de usuario, sinónimos ni tablas optimizadas para memoria.
+
+COMPATIBILIDAD
+DacFx 170.6.60 validó esquema y exportación para las capacidades Azure más recientes sin omitir objetos.
+Cuatro módulos usan IS_SRVROLEMEMBER como comprobación complementaria de autoridad. En Azure la cuenta indicada tiene IS_MEMBER('db_owner')=1, IS_SRVROLEMEMBER('sysadmin')=0 y CONTROL sobre la base. El código usa ISNULL y permite db_owner, por lo que no se requiere eliminar ni debilitar las comprobaciones.
+Las cuatro columnas ROWVERSION son tokens técnicos generados por el motor y se regenerarán al copiar; se preserva su tipo y función. Se comparan por SHA256 todas las demás columnas, incluidas contraseñas protegidas y sellos de seguridad. No se restablecen contraseñas ni cuentas.
+
+INTERCALACIÓN: MÉTODO ELEGIDO
+Origen: Modern_Spanish_CI_AS. La base Azure existente: SQL_Latin1_General_CP1_CI_AS. Azure no permite cambiar la intercalación predeterminada después de crear la base. El plan directo no declaraba explícitamente la intercalación española de las columnas.
+Se elige migración compatible de esquema y datos: DACPAC y plan de esquema de DacFx, sin CREATE/ALTER/DROP DATABASE ni opciones de base, adaptado mediante el analizador SQL ScriptDom para conservar las intercalaciones de columnas, tipos de tabla y variables tabulares mediante 144 declaraciones explícitas. El plan no modifica el código del origen ni la base gratuita existente.
+El esquema adaptado y los datos se ensayaron en HotelDB_Azure_Ensayo_Compatible_20261205_A, una base exclusivamente local creada con la misma intercalación predeterminada que Azure. Coinciden las 51 tablas, los 154 objetos principales y los 437 registros por SHA256. Se comprobaron intercalaciones de columnas, identidades, restricciones y llaves foráneas.
+
+PROCEDIMIENTO DE APLICACIÓN
+Reconfirmar que Azure sigue vacío y que el origen actual coincide con el respaldo; comprobar la huella del plan aprobado. Ejecutar el esquema y la copia mediante SqlBulkCopy con KeepIdentity y KeepNulls en una única transacción. No disparar triggers de aplicación durante la carga. Revalidar todas las restricciones WITH CHECK, restaurar contadores IDENTITY y comparar todos los datos antes de confirmar. Ante cualquier diferencia o error, revertir la transacción completa.
+Después: comparar tablas y módulos con el origen, CHECKCONSTRAINTS, CHECKDB, lecturas de todas las entidades y vistas de EF, cocina, planilla, reportes y perfil. No iniciar sesión ni alterar datos reales para probar.
+
+SEGURIDAD
+Credencial introducida en un cuadro local de Windows, cifrada con DPAPI fuera del repositorio, protegida por ACL y utilizada como SecureString. No se incluyó contraseña en argumentos de procesos, código, scripts ni logs. No se cambió ninguna contraseña.
+Oracle y Firebase no se contactarán ni modificarán como parte de esta migración. No se realizarán commits ni push.

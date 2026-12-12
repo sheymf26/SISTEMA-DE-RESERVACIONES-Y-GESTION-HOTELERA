@@ -1,0 +1,12 @@
+{
+	servers {
+		protocols h1 h2
+	}
+}
+
+hotel-api-cr.duckdns.org {
+	reverse_proxy 127.0.0.1:8080 {
+		# El contenedor existente admite este host; el dominio público lo valida Caddy.
+		header_up Host 127.0.0.1
+	}
+}

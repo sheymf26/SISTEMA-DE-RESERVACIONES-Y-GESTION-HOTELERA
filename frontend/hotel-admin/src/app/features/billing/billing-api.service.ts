@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { queryParams } from '../../shared/format';
+import { FiscalProfile, InvoiceMode } from './fiscal-api.service';
 
 export interface InvoiceFilters {
   tipoDocumento: '' | 'FE' | 'TE' | 'NC';
@@ -25,6 +26,8 @@ export const DOCUMENT_LABELS: Record<string, string> = {
 };
 
 export interface InvoiceSummary {
+  modalidad?: InvoiceMode;
+  identificadorPublico?: string;
   idFactura: number;
   numeroFactura: string;
   tipoDocumento: string;
@@ -71,6 +74,11 @@ export interface InvoiceLine {
   totalLinea: number;
 }
 export interface Invoice extends InvoiceSummary {
+  datosComprobante?: {
+    modalidad: InvoiceMode; identificadorPublico: string; perfilFiscal: FiscalProfile | null;
+    emisor: { nombreHotel: string | null; identificacion: string | null; telefono: string | null; correo: string | null; direccion: string | null } | null;
+    pagos: { tipoMovimiento: string; metodo: string; monto: number; fecha: string }[]; fechaEmisionUtc: string | null;
+  } | null;
   codigoActividad: string;
   condicionVenta: string;
   medioPago: string | null;

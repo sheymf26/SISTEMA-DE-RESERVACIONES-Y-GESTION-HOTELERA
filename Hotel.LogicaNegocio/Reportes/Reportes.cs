@@ -1,3 +1,4 @@
+using Hotel.LogicaNegocio.Validaciones;
 using System.ComponentModel.DataAnnotations;
 using Hotel.LogicaNegocio.Abstracciones;
 using Hotel.LogicaNegocio.Errores;
@@ -9,7 +10,7 @@ namespace Hotel.LogicaNegocio.Reportes;
 public sealed class FiltroReporte
 {
     [Required(ErrorMessage = "Indique la fecha inicial.")] public DateOnly? Desde { get; init; }
-    [Required(ErrorMessage = "Indique la fecha final.")] public DateOnly? Hasta { get; init; }
+    [Required(ErrorMessage = "Indique la fecha final."), FechaPosterior(nameof(Desde), PermiteIgual = true)] public DateOnly? Hasta { get; init; }
     [RegularExpression("^(DIA|MES)$", ErrorMessage = "La agrupación debe ser DIA o MES.")] public string Agrupacion { get; init; } = "DIA";
     [Range(1, 100)] public int Top { get; init; } = 20;
 }

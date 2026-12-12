@@ -2,8 +2,8 @@
   <h1>Facturación</h1>
 </div>
 <p class="intro">
-  Comprobantes electrónicos emitidos al hacer check-out (factura, tiquete y
-  notas de crédito) y su estado ante Hacienda.
+  Facturas normales, facturas electrónicas simuladas y notas de crédito de operaciones registradas.
+  El procesamiento electrónico es una simulación interna sin conexión con Hacienda.
 </p>
 
 <form class="toolbar" (ngSubmit)="search()">
@@ -13,8 +13,8 @@
   <label>Documento
     <select name="tipo" [(ngModel)]="filters.tipoDocumento">
       <option value="">Todos</option>
-      <option value="FE">Factura</option>
-      <option value="TE">Tiquete</option>
+      <option value="FE">Factura electrónica simulada</option>
+      <option value="TE">Factura normal / tiquete</option>
       <option value="NC">Nota de crédito</option>
     </select>
   </label>
@@ -26,7 +26,7 @@
       <option value="ANULADA">Anulada</option>
     </select>
   </label>
-  <label>Hacienda
+  <label>Estado de simulación
     <select name="hacienda" [(ngModel)]="filters.estadoHacienda">
       <option value="">Todos</option>
       <option value="PENDIENTE">Pendiente</option>
@@ -61,14 +61,15 @@
         @for (f of items(); track f.idFactura) {
           <tr class="clickable" tabindex="0" (click)="open(f.idFactura)" (keydown.enter)="open(f.idFactura)">
             <td>
-              <strong>{{ f.numeroFactura }}</strong>
-              <div class="muted">{{ documents[f.tipoDocumento] }} · {{ f.consecutivo }}</div>
+              <strong>{{ invoiceId(f) }}</strong>
+              <div class="muted">{{ invoiceLabel(f) }}</div>
             </td>
             <td>{{ f.receptorNombre }}<div class="muted">{{ f.receptorIdentificacion }}</div></td>
             <td>{{ f.codigoReserva }}</td>
             <td>{{ f.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}</td>
             <td><span class="badge" [class]="tone(f.estado)">{{ humanize(f.estado) }}</span></td>
-            <td><span class="badge" [class]="tone(f.estadoHacienda)">{{ humanize(f.estadoHacienda) }}</span></td>
+            <td>@if (invoiceMode(f) === 'NORMAL') { No aplica } @else {
+              <span class="badge" [class]="tone(f.estadoHacienda)">{{ humanize(f.estadoHacienda) }} (simulado)</span> }</td>
             <td class="num" [class.negative]="f.tipoDocumento === 'NC'">
               {{ f.tipoDocumento === 'NC' ? '−' : '' }}{{ f.total | crc }}
             </td>
@@ -84,7 +85,7 @@
   [busy]="list.busy()" (pageChange)="paginate($event)" />
 
 @if (invoice(); as f) {
-  <app-dialog [title]="documents[f.tipoDocumento] + ' ' + f.numeroFactura" width="940px"
+  <app-dialog [title]="invoiceLabel(f) + ' ' + invoiceId(f)" width="940px"
     [busy]="detail.busy()" (closed)="close()">
     <div class="summary">
       <div>
@@ -92,15 +93,21 @@
         <p class="muted">
           {{ f.receptorTipoId }} {{ f.receptorIdentificacion }} · {{ f.receptorCorreo }}<br />
           Reservación {{ f.codigoReserva }} · {{ humanize(f.tipoFactura) }}<br />
-          Emitida {{ f.fechaEmision | date: 'dd/MM/yyyy HH:mm' }} · consecutivo {{ f.consecutivo }}
+          Emitida {{ f.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}
+          @if (invoiceMode(f) !== 'NORMAL') { · consecutivo de simulación {{ f.consecutivo }} }
         </p>
-        <p class="muted key">Clave {{ f.clave }}</p>
+        @if (invoiceMode(f) !== 'NORMAL') { <p class="muted key">Identificador técnico de simulación {{ f.clave }}</p> }
       </div>
       <div class="states">
         <span class="badge" [class]="tone(f.estado)">{{ humanize(f.estado) }}</span>
-        <span class="badge" [class]="tone(f.estadoHacienda)">Hacienda: {{ humanize(f.estadoHacienda) }}</span>
+        @if (invoiceMode(f) !== 'NORMAL') { <span class="badge" [class]="tone(f.estadoHacienda)">Simulación: {{ humanize(f.estadoHacienda) }}</span> }
       </div>
     </div>
+    @if (invoiceMode(f) !== 'NORMAL') { <p class="message"><strong>DOCUMENTO DE SIMULACIÓN — SIN VALIDEZ TRIBUTARIA.</strong></p> }
+    @if (f.datosComprobante?.perfilFiscal; as p) {
+      <p>Nombre comercial: {{ p.nombreComercial ?? 'No corresponde' }} · Actividad {{ p.codigoActividad }}<br>
+        {{ p.provinciaNombre }} / {{ p.cantonNombre }} / {{ p.distritoNombre }} · {{ p.otrasSenas }}<br>+{{ p.codigoPaisTelefono }} {{ p.telefono }}</p>
+    }
 
     @if (f.mensajeHacienda) {
       <p class="message">{{ f.mensajeHacienda }}</p>
@@ -153,7 +160,7 @@
     @if (voiding()) {
       <form class="void" (ngSubmit)="confirmVoid()">
         <p>
-          Hacienda no permite borrar ni editar un comprobante: se emitirá una
+          El sistema no permite borrar ni editar un comprobante: se emitirá una
           <strong>nota de crédito</strong> por el total. Después podrás volver a
           facturar la estadía.
         </p>
@@ -167,14 +174,15 @@
       </form>
     } @else {
       <div class="actions">
-        @if (f.tieneXml) {
+        <button type="button" (click)="print()" [disabled]="detail.busy()">Imprimir / Guardar PDF</button>
+        @if (f.tieneXml && invoiceMode(f) !== 'NORMAL') {
           <button type="button" (click)="download(false)" [disabled]="detail.busy()">Descargar XML</button>
         }
-        @if (f.estadoHacienda === 'ACEPTADA' || f.estadoHacienda === 'RECHAZADA') {
-          <button type="button" (click)="download(true)" [disabled]="detail.busy()">Respuesta de Hacienda</button>
+        @if (invoiceMode(f) !== 'NORMAL' && (f.estadoHacienda === 'ACEPTADA' || f.estadoHacienda === 'RECHAZADA')) {
+          <button type="button" (click)="download(true)" [disabled]="detail.busy()">Respuesta simulada</button>
         }
-        @if (canSend() && (f.estadoHacienda === 'PENDIENTE' || f.estadoHacienda === 'RECHAZADA')) {
-          <button type="button" (click)="send()" [disabled]="detail.busy()">Enviar a Hacienda</button>
+        @if (invoiceMode(f) !== 'NORMAL' && canSend() && f.estadoHacienda === 'PENDIENTE') {
+          <button type="button" (click)="send()" [disabled]="detail.busy()">Procesar simulación</button>
         }
         @if (canCreate() && f.estado === 'ANULADA' && f.tipoDocumento !== 'NC') {
           <button type="button" (click)="rebill()" [disabled]="detail.busy()">Volver a facturar la estadía</button>

@@ -25,6 +25,9 @@ public sealed class RecepcionController(ServicioRecepcion recepcion) : Controlle
     [HttpPost("reservas/{id:int}/checkin")]
     [Permiso(Modulos.Recepcion, AccionPermiso.Editar)]
     public Task<ReservaDetalle> CheckIn(int id, CancellationToken ct) => recepcion.CheckInAsync(id, ct);
+    [HttpPost("reservas/{id:int}/no-show")]
+    [Permiso(Modulos.Recepcion, AccionPermiso.Editar), Permiso(Modulos.Reservas, AccionPermiso.Anular)]
+    public Task<ReservaDetalle> NoShow(int id, SolicitudNoShow s, CancellationToken ct) => recepcion.NoShowAsync(id, s, ct);
 
     //Emite la factura de la estadía; la respuesta dice cuánto falta cobrar o cuánto se le debe al cliente
     [HttpPost("reservas/{id:int}/checkout")]

@@ -25,17 +25,19 @@ def main():
     results={'backend':False,'frontend':False}
     if module.actual():
         selected=os.environ.get('COMPONENTE','automatico')
+        # El script de shell ya ha creado los archivos privados temporales.
+        sshdir=pathlib.Path(os.environ['HOTEL_SSH_DIR'])
+        args=['ssh','-i',str(sshdir/'key'),'-o','IdentitiesOnly=yes','-o','BatchMode=yes',
+              '-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile='+str(sshdir/'known_hosts'),
+              '-o','ConnectTimeout=15','hotel-deploy@129.213.78.248','status']
+        status=json.loads(subprocess.check_output(args,text=True,timeout=30))
+        if status.get('interrumpido'):raise RuntimeError('Hay un despliegue interrumpido; ejecutar recuperación antes de continuar')
+        maintenance=status.get('mantenimiento') is True
+        if not status.get('running') and not (maintenance and status.get('drenado') is True):
+            raise RuntimeError('Backend detenido sin mantenimiento drenado; revisar Oracle')
         if selected!='automatico':
             results={k:selected in [k,'ambos'] for k in results}
         else:
-            # El script de shell ya ha creado los archivos privados temporales.
-            sshdir=pathlib.Path(os.environ['HOTEL_SSH_DIR'])
-            args=['ssh','-i',str(sshdir/'key'),'-o','IdentitiesOnly=yes','-o','BatchMode=yes',
-                  '-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile='+str(sshdir/'known_hosts'),
-                  '-o','ConnectTimeout=15','hotel-deploy@129.213.78.248','status']
-            status=json.loads(subprocess.check_output(args,text=True,timeout=30))
-            if status.get('interrumpido'):raise RuntimeError('Hay un despliegue interrumpido; ejecutar recuperación antes de continuar')
-            if not status.get('running'):raise RuntimeError('Backend detenido; revisar Oracle')
             try:
                 with urllib.request.urlopen('https://sistema-del-hotel.web.app/deploy-version.json',timeout=20) as response:
                     body=response.read()
@@ -47,6 +49,8 @@ def main():
             for component,base in [('backend',status.get('sha')),('frontend',front)]:
                 paths=diff(base)
                 results[component]=paths is None or changed(paths,component)
+        # La transición fuerza ambos, incluso con una selección manual parcial.
+        if maintenance:results={'backend':True,'frontend':True}
     with open(os.environ['GITHUB_OUTPUT'],'a') as output:
         for k,v in results.items():output.write(k+'='+str(v).lower()+'\n')
     print(json.dumps(results))

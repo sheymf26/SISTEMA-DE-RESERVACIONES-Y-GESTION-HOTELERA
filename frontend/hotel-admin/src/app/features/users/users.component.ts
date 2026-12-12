@@ -1,3 +1,4 @@
+import { passwordError } from '../../shared/validation';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -101,8 +102,8 @@ export class UsersComponent implements OnInit {
     if (!d.idPersona) return this.form.fail('Elige el empleado.');
     if (!USERNAME.test(d.nombreUsuario))
       return this.form.fail('El nombre de usuario debe tener de 4 a 50 caracteres: letras, números, punto, guion o guion bajo.');
-    if (d.passwordTemporal.length < 8 || !/[A-Za-z]/.test(d.passwordTemporal) || !/\d/.test(d.passwordTemporal))
-      return this.form.fail('La contraseña temporal debe tener al menos 8 caracteres, con letras y números.');
+    const error = passwordError(d.passwordTemporal);
+    if (error) return this.form.fail(error);
     if (!d.codigoRol) return this.form.fail('Elige el rol.');
     const ok = await this.form.run(() =>
       firstValueFrom(this.api.create({ ...d, idPersona: d.idPersona!, nombreUsuario: d.nombreUsuario.trim() })),

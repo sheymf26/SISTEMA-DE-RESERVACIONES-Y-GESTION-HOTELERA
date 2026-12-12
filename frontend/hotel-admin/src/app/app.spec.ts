@@ -7,7 +7,8 @@ import {
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideIonicAngular } from '@ionic/angular';
-import { of } from 'rxjs';
+import { of, EMPTY } from 'rxjs';
+import { NotificationsStreamService } from './features/notifications/notifications-stream.service';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from './app.routes';
 import { HOTEL_MODULES } from './core/navigation/module-catalog';
@@ -78,6 +79,7 @@ describe('Sesión API y navegación hotelera', () => {
         provideRouter(routes),
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: NotificationsStreamService, useValue: { connect: () => EMPTY } },
         provideIonicAngular({ _testing: true }),
         { provide: SESSION_GATEWAY, useExisting: ApiSessionService },
         {
@@ -206,7 +208,7 @@ describe('Sesión API y navegación hotelera', () => {
       } else
         expect(
           harness.routeNativeElement?.querySelector('main h1')?.textContent,
-        ).toBe(module.label);
+        ).toBe(module.path === 'notificaciones' ? 'Centro de notificaciones' : module.label);
     }
   });
 

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Hotel.LogicaNegocio.Validaciones;
 
 namespace Hotel.LogicaNegocio.Seguridad;
 
@@ -24,20 +25,19 @@ public sealed record SolicitudRefresco(string? RefreshToken);
 public sealed record DatosPersona(
     [Required, RegularExpression("^(CEDULA|DIMEX|PASAPORTE)$", ErrorMessage = "El tipo de identificación debe ser CEDULA, DIMEX o PASAPORTE.")]
     string TipoIdentificacion,
-    [Required(ErrorMessage = "Indique la identificación."), StringLength(30)] string Identificacion,
-    [Required(ErrorMessage = "Indique el nombre."), StringLength(60)] string Nombre,
-    [Required(ErrorMessage = "Indique los apellidos."), StringLength(100)] string Apellidos,
-    [Required(ErrorMessage = "Indique el correo."), EmailAddress(ErrorMessage = "El correo no es válido."), StringLength(150)] string Correo,
-    [StringLength(20)] string? Telefono = null);
+    [Required(ErrorMessage = "Indique la identificación."), StringLength(30), IdentificacionPersona] string Identificacion,
+    [Required(ErrorMessage = "Indique el nombre."), StringLength(60), NombrePersonal] string Nombre,
+    [Required(ErrorMessage = "Indique los apellidos."), StringLength(100), NombrePersonal] string Apellidos,
+    [Required(ErrorMessage = "Indique el correo."), CorreoContacto, StringLength(150)] string Correo,
+    [StringLength(30), TelefonoContacto] string? Telefono = null);
 
 public sealed record DatosEmpleado(
     [Range(1, int.MaxValue, ErrorMessage = "Indique el puesto.")] int IdPuesto,
     [Required, RegularExpression("^(MENSUAL|POR_HORA)$", ErrorMessage = "El tipo de salario debe ser MENSUAL o POR_HORA.")] string TipoSalario,
     //Invariant: en una PC con cultura es-CR "0.01" no se interpreta bien (la coma es el separador decimal)
-    [Range(typeof(decimal), "0.01", "9999999999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
-           ErrorMessage = "El salario debe ser mayor a cero.")] decimal MontoSalario,
-    DateOnly FechaIngreso,
-    [StringLength(22)] string? CuentaIBAN = null);
+    [MontoPositivo] decimal MontoSalario,
+    [FechaValida] DateOnly FechaIngreso,
+    [StringLength(34), IbanCostaRica] string? CuentaIBAN = null);
 
 //Autorregistro de un cliente desde la app (Persona + Cliente + Usuario con rol CLIENTE)
 public sealed record SolicitudRegistroCliente(

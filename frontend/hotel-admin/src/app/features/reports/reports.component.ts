@@ -1,3 +1,4 @@
+import { dateRangeError, integerError } from '../../shared/validation';
 import { DatePipe, formatDate } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -83,7 +84,8 @@ export class ReportsComponent implements OnInit {
 
   async load(): Promise<void> {
     const r = this.range;
-    if (!r.desde || !r.hasta || r.hasta < r.desde) return this.action.fail('Revisa el rango de fechas.');
+    const error = dateRangeError(r.desde, r.hasta, true) ?? integerError(r.top, 'Cantidad de resultados', 1, 100);
+    if (error) return this.action.fail(error);
     if (addDays(r.desde, 366) <= r.hasta) return this.action.fail('El rango máximo es de un año.');
     await this.action.run(async () => {
       switch (this.tab()) {

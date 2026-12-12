@@ -1,3 +1,4 @@
+import { textError } from '../../shared/validation';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -105,6 +106,8 @@ export class ApprovalsComponent implements OnInit {
     const decision = this.decision();
     if (!request || !decision) return;
     const reason = this.reason.trim();
+    const error = textError(reason, 'el motivo', 500, decision !== 'withdraw');
+    if (error) return this.form.fail(error);
     if (decision !== 'withdraw' && !reason) return this.form.fail('Indica el motivo de la decisión.');
     const messages = {
       approve: `${request.codigoSolicitud} aprobada; la operación ya se aplicó.`,
@@ -136,7 +139,8 @@ export class ApprovalsComponent implements OnInit {
 
   // Otra excepción administrativa: si la registra el Jefe General queda aprobada en el acto
   async submitRequest(): Promise<void> {
-    if (!this.summary.trim() || !this.reason.trim()) return this.form.fail('Describe la excepción y el motivo.');
+    const error = textError(this.summary, 'el resumen', 300) ?? textError(this.reason, 'el motivo', 500);
+    if (error) return this.form.fail(error);
     const result: { request?: ApprovalRequest } = {};
     const ok = await this.form.run(async () => {
       result.request = await firstValueFrom(this.api.exception(this.summary.trim(), this.reason.trim()));

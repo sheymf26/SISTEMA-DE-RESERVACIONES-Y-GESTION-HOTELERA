@@ -22,4 +22,7 @@
     <ProjectReference Include="..\Hotel.AccesoDatos\Hotel.AccesoDatos.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="../deploy/VerificarDespliegue/esquema-minimo.txt" Link="esquema-minimo.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
