@@ -9,10 +9,12 @@ import { HotelApiService } from '../../core/api/hotel-api.service';
 import { DatosPerfilFiscal, UnidadTerritorial } from '../../core/api/models';
 import { fiscalError, normalizeFiscal } from '../../shared/fiscal';
 import { NoticeService } from '../../shared/notice.service';
+import { t } from '../../core/i18n/idioma';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-datos-fiscales',
-  imports: [FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonItem, IonInput, IonSelect,
+  imports: [TPipe, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonItem, IonInput, IonSelect,
     IonSelectOption, IonButton, IonSpinner],
   templateUrl: './datos-fiscales.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,7 +79,7 @@ export class DatosFiscalesPage implements OnInit {
     this.guardando.set(true);
     try {
       await this.api.guardarDatosFiscales(normalizeFiscal(this.datos));
-      await this.notice.ok('Datos fiscales guardados.');
+      await this.notice.ok(t('Datos fiscales guardados.'));
       this.nav.back();
     } catch (e) {
       this.error.set(apiError(e));

@@ -9,10 +9,12 @@ import { apiError } from '../../core/api/errors';
 import { HotelApiService } from '../../core/api/hotel-api.service';
 import { DatosPersona } from '../../core/api/models';
 import { SessionService } from '../../core/session/session.service';
+import { t } from '../../core/i18n/idioma';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-registro',
-  imports: [FormsModule, RouterLink, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonItem, IonInput,
+  imports: [TPipe, FormsModule, RouterLink, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonItem, IonInput,
     IonInputPasswordToggle, IonSelect, IonSelectOption, IonButton, IonSpinner],
   templateUrl: './registro.page.html',
   styleUrl: './auth.scss',
@@ -34,15 +36,15 @@ export class RegistroPage {
   // Mismas reglas que la API: el detalle de fondo (identificación duplicada, etc.) lo responde la BD
   private validar(): string | null {
     const p = this.persona;
-    if (!p.nombre.trim() || !p.apellidos.trim()) return 'Escribe tu nombre y apellidos.';
-    if (!p.identificacion.trim()) return 'Escribe tu identificación.';
+    if (!p.nombre.trim() || !p.apellidos.trim()) return t('Escribe tu nombre y apellidos.');
+    if (!p.identificacion.trim()) return t('Escribe tu identificación.');
     if (p.tipoIdentificacion === 'CEDULA' && !/^[1-9][0-9]{8}$/.test(p.identificacion.replace(/[\s-]/g, '')))
-      return 'La cédula tiene nueve dígitos, sin guiones (por ejemplo 112345678).';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.correo.trim())) return 'Escribe un correo válido.';
-    if (!/^[A-Za-z0-9._-]{4,50}$/.test(this.nombreUsuario)) return 'El usuario debe tener de 4 a 50 letras, números, punto o guion.';
+      return t('La cédula tiene nueve dígitos, sin guiones (por ejemplo 112345678).');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.correo.trim())) return t('Escribe un correo válido.');
+    if (!/^[A-Za-z0-9._-]{4,50}$/.test(this.nombreUsuario)) return t('El usuario debe tener de 4 a 50 letras, números, punto o guion.');
     if (this.password.length < 8 || !/[A-Za-z]/.test(this.password) || !/\d/.test(this.password))
-      return 'La contraseña debe tener al menos 8 caracteres, con letras y números.';
-    if (this.password !== this.confirmacion) return 'Las contraseñas no coinciden.';
+      return t('La contraseña debe tener al menos 8 caracteres, con letras y números.');
+    if (this.password !== this.confirmacion) return t('Las contraseñas no coinciden.');
     return null;
   }
 

@@ -15,6 +15,7 @@ export const routes: Routes = [
   { path: 'factura/:id', canActivate: [authGuard], loadComponent: () => import('./pages/facturas/factura-detalle.page').then((m) => m.FacturaDetallePage) },
 
   // Reservar
+  { path: 'como-llegar', loadComponent: () => import('./pages/como-llegar/como-llegar.page').then((m) => m.ComoLlegarPage) },
   { path: 'disponibilidad', loadComponent: () => import('./pages/reservar/disponibilidad.page').then((m) => m.DisponibilidadPage) },
   { path: 'reservar', canActivate: [authGuard], loadComponent: () => import('./pages/reservar/reservar.page').then((m) => m.ReservarPage) },
   { path: 'reserva/:id', canActivate: [authGuard], loadComponent: () => import('./pages/reservas/reserva-detalle.page').then((m) => m.ReservaDetallePage) },

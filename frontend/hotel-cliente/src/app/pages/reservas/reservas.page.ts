@@ -10,12 +10,13 @@ import { HotelApiService } from '../../core/api/hotel-api.service';
 import { ReservaResumen } from '../../core/api/models';
 import { day, money, todayCr } from '../../shared/format';
 import { claseReserva, estadoReserva } from '../../shared/labels';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 const ACTIVAS = ['PENDIENTE', 'CONFIRMADA', 'CHECKIN'];
 
 @Component({
   selector: 'app-reservas',
-  imports: [FormsModule, RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, IonSegment, IonSegmentButton, IonLabel,
+  imports: [TPipe, FormsModule, RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, IonSegment, IonSegmentButton, IonLabel,
     IonSpinner, IonButton, IonIcon, IonRefresher, IonRefresherContent],
   templateUrl: './reservas.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

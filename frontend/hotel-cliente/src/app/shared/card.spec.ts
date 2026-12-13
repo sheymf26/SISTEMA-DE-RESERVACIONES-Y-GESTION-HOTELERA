@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { idioma } from '../core/i18n/idioma';
 import { errorTarjeta, formatearNumero, formatearVencimiento, leerVencimiento, luhn, marca } from './card';
 
 describe('Tarjeta (validación local del pago simulado)', () => {
+  // Estas pruebas revisan los textos en español
+  beforeEach(() => idioma.set('es'));
+
   it('reconoce las marcas aceptadas', () => {
     expect(marca('4242 4242 4242 4242')).toBe('VISA');
     expect(marca('5555555555554444')).toBe('MASTERCARD');

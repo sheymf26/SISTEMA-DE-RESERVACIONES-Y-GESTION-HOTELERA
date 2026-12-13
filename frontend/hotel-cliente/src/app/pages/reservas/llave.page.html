@@ -1,7 +1,7 @@
 <ion-header>
   <ion-toolbar>
     <ion-buttons slot="start"><ion-back-button [defaultHref]="'/reserva/' + id()" text="" /></ion-buttons>
-    <ion-title>Llave digital</ion-title>
+    <ion-title>{{ 'Llave digital' | t }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -18,42 +18,42 @@
     } @else {
       <p class="hc-info">
         <ion-icon name="phone-portrait-outline" />
-        Acerca el código al lector de la puerta. Solo funciona durante tu estadía y en tu habitación.
+        {{ 'Acerca el código al lector de la puerta. Solo funciona durante tu estadía y en tu habitación.' | t }}
       </p>
 
       @for (l of llaves(); track l.idReservaHabitacion) {
         <section class="hc-card llave">
           <div class="hc-row">
-            <h2>Habitación {{ l.habitacion }}</h2>
-            @if (l.idTarjeta) { <span class="hc-estado">Activa</span> } @else { <span class="hc-estado neutro">Sin activar</span> }
+            <h2>{{ 'Habitación {n}' | t: { n: l.habitacion } }}</h2>
+            @if (l.idTarjeta) { <span class="hc-estado">{{ 'Activa' | t }}</span> } @else { <span class="hc-estado neutro">{{ 'Sin activar' | t }}</span> }
           </div>
           <p class="hc-muted">{{ day(l.fechaDesde) }} → {{ day(l.fechaHasta) }}</p>
 
           @if (l.qr; as qr) {
             <svg class="qr" [attr.viewBox]="'0 0 ' + qr.lado + ' ' + qr.lado" role="img"
-              [attr.aria-label]="'Código QR de la llave de la habitación ' + l.habitacion" shape-rendering="crispEdges">
+              [attr.aria-label]="'Código QR de la llave de la habitación {n}' | t: { n: l.habitacion }" shape-rendering="crispEdges">
               <rect [attr.width]="qr.lado" [attr.height]="qr.lado" fill="#fff" />
               <path [attr.d]="qr.trazo" fill="#000" />
             </svg>
             <p class="codigo">{{ l.codigoTarjeta }}</p>
-            <p class="hc-muted centro">Válida hasta {{ dateTime(l.validaHasta) }}</p>
+            <p class="hc-muted centro">{{ 'Válida hasta {fecha}' | t: { fecha: dateTime(l.validaHasta) } }}</p>
             <ion-button expand="block" fill="outline" color="danger" [disabled]="trabajando() !== null" (click)="desactivar(l)">
-              Desactivar llave
+              {{ 'Desactivar llave' | t }}
             </ion-button>
           } @else if (l.idTarjeta) {
-            <p class="hc-muted">Esta llave está activa en otro teléfono.</p>
+            <p class="hc-muted">{{ 'Esta llave está activa en otro teléfono.' | t }}</p>
             <ion-button expand="block" [disabled]="trabajando() !== null" (click)="activar(l)">
               @if (trabajando() === l.idReservaHabitacion) { <ion-spinner name="crescent" /> } @else {
-                <ion-icon slot="start" name="refresh-outline" /> Usar en este teléfono
+                <ion-icon slot="start" name="refresh-outline" /> {{ 'Usar en este teléfono' | t }}
               }
             </ion-button>
             <ion-button expand="block" fill="clear" color="danger" [disabled]="trabajando() !== null" (click)="desactivar(l)">
-              Desactivar llave
+              {{ 'Desactivar llave' | t }}
             </ion-button>
           } @else {
             <ion-button expand="block" [disabled]="trabajando() !== null" (click)="activar(l)">
               @if (trabajando() === l.idReservaHabitacion) { <ion-spinner name="crescent" /> } @else {
-                <ion-icon slot="start" name="key-outline" /> Activar llave
+                <ion-icon slot="start" name="key-outline" /> {{ 'Activar llave' | t }}
               }
             </ion-button>
           }
@@ -61,12 +61,12 @@
       } @empty {
         <div class="hc-empty">
           <ion-icon name="key-outline" />
-          <p>Esta reservación no tiene habitaciones activas.</p>
+          <p>{{ 'Esta reservación no tiene habitaciones activas.' | t }}</p>
         </div>
       }
 
       <p class="hc-muted">
-        Si cambias de teléfono, actívala en el nuevo y la anterior dejará de abrir. También puedes pedir tarjetas físicas en Recepción.
+        {{ 'Si cambias de teléfono, actívala en el nuevo y la anterior dejará de abrir. También puedes pedir tarjetas físicas en Recepción.' | t }}
       </p>
     }
   </div>

@@ -6,10 +6,11 @@ import {
 } from '@ionic/angular';
 import { apiError } from '../../core/api/errors';
 import { HotelApiService } from '../../core/api/hotel-api.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-recuperar',
-  imports: [FormsModule, RouterLink, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonItem, IonInput, IonButton,
+  imports: [TPipe, FormsModule, RouterLink, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonItem, IonInput, IonButton,
     IonSpinner],
   template: `
     <ion-header class="ion-no-border">
@@ -19,23 +20,23 @@ import { HotelApiService } from '../../core/api/hotel-api.service';
     </ion-header>
     <ion-content>
       <section class="auth-hero">
-        <span class="hc-eyebrow">Contraseña</span>
-        <h1>Recuperar acceso</h1>
-        <p>Te enviaremos un enlace para crear una contraseña nueva.</p>
+        <span class="hc-eyebrow">{{ 'Contraseña' | t }}</span>
+        <h1>{{ 'Recuperar acceso' | t }}</h1>
+        <p>{{ 'Te enviaremos un enlace para crear una contraseña nueva.' | t }}</p>
       </section>
       <form class="hc-page ion-padding hc-form" (ngSubmit)="enviar()">
         @if (enviado()) {
-          <p class="hc-info">Si la cuenta existe, en unos minutos recibirás un correo con el enlace. Revisa también la carpeta de spam.</p>
-          <ion-button expand="block" routerLink="/login">Volver a iniciar sesión</ion-button>
+          <p class="hc-info">{{ 'Si la cuenta existe, en unos minutos recibirás un correo con el enlace. Revisa también la carpeta de spam.' | t }}</p>
+          <ion-button expand="block" routerLink="/login">{{ 'Volver a iniciar sesión' | t }}</ion-button>
         } @else {
           <ion-item lines="none">
-            <ion-input label="Usuario o correo" labelPlacement="stacked" name="login" [(ngModel)]="login"
+            <ion-input [label]="'Usuario o correo' | t" labelPlacement="stacked" name="login" [(ngModel)]="login"
               autocapitalize="off" maxlength="150" />
           </ion-item>
           @if (error()) { <p class="hc-error" role="alert">{{ error() }}</p> }
           <ion-button type="submit" expand="block" [disabled]="enviando() || !login.trim()">
             @if (enviando()) { <ion-spinner slot="start" name="crescent" /> }
-            Enviar enlace
+            {{ 'Enviar enlace' | t }}
           </ion-button>
         }
       </form>

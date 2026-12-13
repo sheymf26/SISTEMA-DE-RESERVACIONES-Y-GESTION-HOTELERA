@@ -8,10 +8,11 @@ import { HotelApiService } from '../../core/api/hotel-api.service';
 import { DisponibilidadTipo } from '../../core/api/models';
 import { day, money, nights } from '../../shared/format';
 import { ReservaBorradorService } from './reserva-borrador.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-disponibilidad',
-  imports: [IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonIcon, IonSpinner],
+  imports: [TPipe, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonIcon, IonSpinner],
   templateUrl: './disponibilidad.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

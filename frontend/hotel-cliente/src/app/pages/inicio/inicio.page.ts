@@ -2,10 +2,12 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
-  IonButton, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonRefresher, IonRefresherContent, IonSelect,
+  IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonRefresher, IonRefresherContent, IonSelect,
   IonSelectOption, IonSpinner, IonTitle, IonToolbar, ViewWillEnter,
 } from '@ionic/angular';
 import { apiError } from '../../core/api/errors';
+import { cambiarIdioma, idioma, t } from '../../core/i18n/idioma';
+import { TPipe } from '../../core/i18n/t.pipe';
 import { HotelApiService } from '../../core/api/hotel-api.service';
 import { ReservaResumen, TipoHabitacionPublico } from '../../core/api/models';
 import { SessionService } from '../../core/session/session.service';
@@ -13,7 +15,7 @@ import { addDays, day, money, nights, todayCr } from '../../shared/format';
 
 @Component({
   selector: 'app-inicio',
-  imports: [FormsModule, RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonIcon, IonInput, IonItem,
+  imports: [FormsModule, RouterLink, TPipe, IonHeader, IonButtons, IonToolbar, IonTitle, IonContent, IonButton, IonIcon, IonInput, IonItem,
     IonSelect, IonSelectOption, IonSpinner, IonRefresher, IonRefresherContent],
   templateUrl: './inicio.page.html',
   styleUrl: './inicio.page.scss',
@@ -25,6 +27,7 @@ export class InicioPage implements ViewWillEnter {
   readonly session = inject(SessionService);
   readonly money = money;
   readonly day = day;
+  readonly idioma = idioma;
 
   readonly hoy = todayCr();
   entrada = todayCr(1);
@@ -76,15 +79,21 @@ export class InicioPage implements ViewWillEnter {
 
   buscar(): void {
     this.error.set('');
-    if (!this.entrada || !this.salida) return this.error.set('Indica las fechas de entrada y salida.');
-    if (this.entrada < this.hoy) return this.error.set('La entrada no puede ser antes de hoy.');
-    if (nights(this.entrada, this.salida) < 1) return this.error.set('La salida debe ser después de la entrada.');
+    if (!this.entrada || !this.salida) return this.error.set(t('Indica las fechas de entrada y salida.'));
+    if (this.entrada < this.hoy) return this.error.set(t('La entrada no puede ser antes de hoy.'));
+    if (nights(this.entrada, this.salida) < 1) return this.error.set(t('La salida debe ser después de la entrada.'));
     void this.router.navigate(['/disponibilidad'], {
       queryParams: { entrada: this.entrada, salida: this.salida, personas: this.personas },
     });
   }
 
-  capacidad(t: TipoHabitacionPublico): string {
-    return t.capacidadBase === t.capacidadMaxima ? `${t.capacidadMaxima} personas` : `${t.capacidadBase} a ${t.capacidadMaxima} personas`;
+  capacidad(tipo: TipoHabitacionPublico): string {
+    return tipo.capacidadBase === tipo.capacidadMaxima
+      ? t('{n} personas', { n: tipo.capacidadMaxima })
+      : t('{min} a {max} personas', { min: tipo.capacidadBase, max: tipo.capacidadMaxima });
+  }
+
+  alternarIdioma(): void {
+    cambiarIdioma(idioma() === 'es' ? 'en' : 'es');
   }
 }

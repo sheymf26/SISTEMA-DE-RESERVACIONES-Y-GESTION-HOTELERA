@@ -1,6 +1,6 @@
 <ion-header>
   <ion-toolbar>
-    <ion-title>Pedidos</ion-title>
+    <ion-title>{{ 'Pedidos' | t }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -14,19 +14,19 @@
       <div class="hc-center"><ion-spinner /></div>
     } @else if (error()) {
       <p class="hc-error" role="alert">{{ error() }}</p>
-      <ion-button fill="outline" (click)="cargar()">Reintentar</ion-button>
+      <ion-button fill="outline" (click)="cargar()">{{ 'Reintentar' | t }}</ion-button>
     } @else {
       @if (!habitaciones().length) {
         <div class="hc-empty">
           <ion-icon name="restaurant-outline" />
-          <p>Podrás pedir comida y bebidas durante tu estadía, después del check-in.</p>
+          <p>{{ 'Podrás pedir comida y bebidas durante tu estadía, después del check-in.' | t }}</p>
         </div>
       } @else {
         <section class="hc-card hc-form">
-          <span class="hc-eyebrow">¿A dónde te lo llevamos?</span>
+          <span class="hc-eyebrow">{{ '¿A dónde te lo llevamos?' | t }}</span>
           @if (habitaciones().length > 1) {
             <ion-item lines="none">
-              <ion-select label="Cargar a la habitación" labelPlacement="stacked" interface="popover"
+              <ion-select [label]="'Cargar a la habitación' | t" labelPlacement="stacked" interface="popover"
                 [(ngModel)]="idReservaHabitacion" name="habitacion">
                 @for (h of habitaciones(); track h.idReservaHabitacion) {
                   <ion-select-option [value]="h.idReservaHabitacion">{{ h.habitacion }} · {{ h.codigoReserva }}</ion-select-option>
@@ -34,16 +34,16 @@
               </ion-select>
             </ion-item>
           } @else {
-            <p class="hc-muted">Se carga a la habitación {{ habitaciones()[0].habitacion }}.</p>
+            <p class="hc-muted">{{ 'Se carga a la habitación {n}.' | t: { n: habitaciones()[0].habitacion } }}</p>
           }
           <ion-segment [(ngModel)]="destino" name="destino">
-            <ion-segment-button value="HABITACION"><ion-label>Cuarto</ion-label></ion-segment-button>
-            <ion-segment-button value="PISCINA"><ion-label>Piscina</ion-label></ion-segment-button>
-            <ion-segment-button value="RESTAURANTE"><ion-label>Mesa</ion-label></ion-segment-button>
+            <ion-segment-button value="HABITACION"><ion-label>{{ 'Cuarto' | t }}</ion-label></ion-segment-button>
+            <ion-segment-button value="PISCINA"><ion-label>{{ 'Piscina' | t }}</ion-label></ion-segment-button>
+            <ion-segment-button value="RESTAURANTE"><ion-label>{{ 'Mesa' | t }}</ion-label></ion-segment-button>
           </ion-segment>
           @if (destino !== 'HABITACION') {
             <ion-item lines="none" class="ubicacion">
-              <ion-input [label]="destino === 'PISCINA' ? 'Lugar en la piscina' : 'Número de mesa'" labelPlacement="stacked"
+              <ion-input [label]="(destino === 'PISCINA' ? 'Lugar en la piscina' : 'Número de mesa') | t" labelPlacement="stacked"
                 [(ngModel)]="ubicacion" name="ubicacion" maxlength="30" />
             </ion-item>
           }
@@ -62,12 +62,12 @@
                 </div>
                 <span class="hc-qty">
                   @if (cantidad(p)) {
-                    <ion-button fill="outline" size="small" (click)="cambiar(p, -1)" [attr.aria-label]="'Quitar ' + p.nombre">
+                    <ion-button fill="outline" size="small" (click)="cambiar(p, -1)" [attr.aria-label]="'Quitar {nombre}' | t: { nombre: p.nombre }">
                       <ion-icon slot="icon-only" name="remove-outline" />
                     </ion-button>
                     <span>{{ cantidad(p) }}</span>
                   }
-                  <ion-button size="small" (click)="cambiar(p, 1)" [attr.aria-label]="'Agregar ' + p.nombre">
+                  <ion-button size="small" (click)="cambiar(p, 1)" [attr.aria-label]="'Agregar {nombre}' | t: { nombre: p.nombre }">
                     <ion-icon slot="icon-only" name="add-outline" />
                   </ion-button>
                 </span>
@@ -75,42 +75,42 @@
             }
           </section>
         } @empty {
-          <p class="hc-empty">El menú no está disponible en este momento.</p>
+          <p class="hc-empty">{{ 'El menú no está disponible en este momento.' | t }}</p>
         }
 
         @if (articulos()) {
           <section class="hc-card carrito hc-form" id="carrito">
-            <span class="hc-eyebrow">Tu pedido</span>
+            <span class="hc-eyebrow">{{ 'Tu pedido' | t }}</span>
             @for (l of lineas(); track l.producto.idProducto) {
               <div class="hc-row"><span>{{ l.cantidad }} × {{ l.producto.nombre }}</span><span>{{ money(l.producto.precio * l.cantidad) }}</span></div>
             }
-            <div class="hc-row total"><span>Subtotal</span><span>{{ money(subtotal()) }}</span></div>
-            <p class="hc-muted">Se suman el cargo por servicio y los impuestos. Se carga a la cuenta de tu estadía.</p>
+            <div class="hc-row total"><span>{{ 'Subtotal' | t }}</span><span>{{ money(subtotal()) }}</span></div>
+            <p class="hc-muted">{{ 'Se suman el cargo por servicio y los impuestos. Se carga a la cuenta de tu estadía.' | t }}</p>
             <ion-item lines="none">
-              <ion-textarea label="Notas para la cocina (opcional)" labelPlacement="stacked" [(ngModel)]="notas" name="notas"
+              <ion-textarea [label]="'Notas para la cocina (opcional)' | t" labelPlacement="stacked" [(ngModel)]="notas" name="notas"
                 maxlength="300" [autoGrow]="true" />
             </ion-item>
             <ion-button expand="block" [disabled]="enviando()" (click)="enviar()">
               @if (enviando()) { <ion-spinner slot="start" name="crescent" /> } @else { <ion-icon slot="start" name="cart-outline" /> }
-              Enviar pedido ({{ articulos() }})
+              {{ 'Enviar pedido ({n})' | t: { n: articulos() } }}
             </ion-button>
           </section>
         }
       }
 
       @if (pedidos().length) {
-        <h2 class="hc-section-title">Mis pedidos</h2>
+        <h2 class="hc-section-title">{{ 'Mis pedidos' | t }}</h2>
         @for (p of pedidos(); track p.idPedido) {
           <a class="hc-card" [routerLink]="['/pedido', p.idPedido]">
             <div class="hc-row">
-              <span class="hc-eyebrow">Pedido #{{ p.idPedido }} · {{ dateTime(p.fechaPedido) }}</span>
+              <span class="hc-eyebrow">{{ 'Pedido #{n}' | t: { n: p.idPedido } }} · {{ dateTime(p.fechaPedido) }}</span>
               <span class="hc-estado" [class]="clasePedido(p.estado)">{{ estadoPedido(p.estado) }}</span>
             </div>
-            <div class="hc-row"><span>Habitación {{ p.habitacion }}</span><strong>{{ money(p.total) }}</strong></div>
+            <div class="hc-row"><span>{{ 'Habitación {n}' | t: { n: p.habitacion } }}</span><strong>{{ money(p.total) }}</strong></div>
             @if (activo(p)) {
               <ion-progress-bar [value]="(p.progreso ?? 0) / 100" />
               @if (p.minutosRestantes !== null) {
-                <p class="hc-muted">Llega en unos {{ p.minutosRestantes }} min</p>
+                <p class="hc-muted">{{ 'Llega en unos {n} min' | t: { n: p.minutosRestantes } }}</p>
               }
             }
           </a>
@@ -126,7 +126,7 @@
     <ion-toolbar>
       <ion-button expand="block" class="ver-pedido" (click)="verCarrito()">
         <ion-icon slot="start" name="cart-outline" />
-        Ver pedido ({{ articulos() }}) · {{ money(subtotal()) }}
+        {{ 'Ver pedido ({n})' | t: { n: articulos() } }} · {{ money(subtotal()) }}
       </ion-button>
     </ion-toolbar>
   </ion-footer>

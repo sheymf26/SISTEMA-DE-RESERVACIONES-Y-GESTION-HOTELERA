@@ -70,3 +70,13 @@
   h2 { margin: 4px 0; }
   .botones { display: flex; gap: 8px; flex-wrap: wrap; }
 }
+
+.llegar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+  ion-icon:first-child { font-size: 1.6rem; color: var(--ion-color-primary); }
+  span { flex: 1; }
+}

@@ -1,0 +1,57 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/inicio" text="" /></ion-buttons>
+    <ion-title>{{ 'Cómo llegar' | t }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [scrollY]="false">
+  <div class="mapa" #mapa></div>
+
+  @if (navegando() && progreso()?.siguiente; as paso) {
+    <div class="maniobra" role="status" aria-live="polite">
+      <strong>{{ textoDistancia(progreso()!.aSiguiente) }}</strong>
+      <span>{{ paso.texto }}</span>
+      @if (recalculando()) { <small>{{ 'Recalculando ruta…' | t }}</small> }
+    </div>
+  }
+
+</ion-content>
+
+<ion-footer>
+  <div class="panel">
+    @if (cargando()) {
+      <div class="hc-center"><ion-spinner /> <span>{{ 'Calculando la ruta…' | t }}</span></div>
+    } @else if (llegaste()) {
+      <p class="llegada"><ion-icon name="checkmark-circle-outline" /> {{ '¡Llegaste! Bienvenido al hotel.' | t }}</p>
+    } @else {
+      @if (hotel(); as h) {
+        <div class="hc-row">
+          <span><strong>{{ h.nombre }}</strong><br /><small class="hc-muted">{{ h.direccion }}</small></span>
+          @if (ruta()) {
+            <span class="resumen">
+              <strong>{{ textoDuracion(segundosRestantes()) }}</strong><br />
+              <small class="hc-muted">{{ textoDistancia(progreso()?.restante ?? ruta()!.distancia) }}</small>
+            </span>
+          }
+        </div>
+      }
+      @if (error()) { <p class="hc-error" role="alert">{{ error() }}</p> }
+      @if (aviso()) { <p class="hc-muted">{{ aviso() }}</p> }
+
+      @if (navegando()) {
+        <ion-button expand="block" fill="outline" color="medium" (click)="detener()">{{ 'Detener navegación' | t }}</ion-button>
+      } @else if (ruta()) {
+        <ion-button expand="block" (click)="iniciar()"><ion-icon slot="start" name="navigate-outline" /> {{ 'Iniciar' | t }}</ion-button>
+      } @else {
+        <ion-button expand="block" (click)="calcular()"><ion-icon slot="start" name="refresh-outline" /> {{ 'Calcular ruta' | t }}</ion-button>
+      }
+    }
+    @if (hotel(); as h) {
+      <div class="externos">
+        <ion-button fill="clear" size="small" (click)="abrir(enlaceWaze(h))">{{ 'Abrir en Waze' | t }}</ion-button>
+        <ion-button fill="clear" size="small" (click)="abrir(enlaceGoogleMaps(h))">{{ 'Abrir en Google Maps' | t }}</ion-button>
+      </div>
+    }
+  </div>
+</ion-footer>

@@ -9,16 +9,17 @@ import { HotelApiService } from '../../core/api/hotel-api.service';
 import { FacturaResumen } from '../../core/api/models';
 import { dateTime, money } from '../../shared/format';
 import { claseFactura, documento, estadoFactura } from '../../shared/labels';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-facturas',
-  imports: [RouterLink, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonSpinner, IonIcon,
+  imports: [TPipe, RouterLink, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonSpinner, IonIcon,
     IonRefresher, IonRefresherContent],
   template: `
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button defaultHref="/cuenta" text="" /></ion-buttons>
-        <ion-title>Mis facturas</ion-title>
+        <ion-title>{{ 'Mis facturas' | t }}</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
@@ -37,14 +38,14 @@ import { claseFactura, documento, estadoFactura } from '../../shared/labels';
               </div>
               <h3>{{ f.numeroFactura }}</h3>
               <div class="hc-row">
-                <span class="hc-muted">Reserva {{ f.codigoReserva }} · {{ dateTime(f.fechaEmision) }}</span>
+                <span class="hc-muted">{{ 'Reserva {codigo}' | t: { codigo: f.codigoReserva } }} · {{ dateTime(f.fechaEmision) }}</span>
                 <strong>{{ money(f.total) }}</strong>
               </div>
             </a>
           } @empty {
             <div class="hc-empty">
               <ion-icon name="receipt-outline" />
-              <p>Tus facturas aparecerán aquí después del check-out.</p>
+              <p>{{ 'Tus facturas aparecerán aquí después del check-out.' | t }}</p>
             </div>
           }
         }

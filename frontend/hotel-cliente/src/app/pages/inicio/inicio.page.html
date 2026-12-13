@@ -1,6 +1,9 @@
 <ion-header class="ion-no-border">
   <ion-toolbar color="primary">
-    <ion-title>Hotel · Huéspedes</ion-title>
+    <ion-title>{{ 'Hotel · Huéspedes' | t }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="alternarIdioma()" [attr.aria-label]="'Cambiar idioma' | t">{{ idioma() === 'es' ? 'EN' : 'ES' }}</ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
@@ -10,63 +13,69 @@
   </ion-refresher>
 
   <section class="hero">
-    <span class="hc-eyebrow">Bienvenido{{ session.usuario() ? ', ' + session.usuario()!.nombre : '' }}</span>
-    <h1>Tu estadía empieza aquí.</h1>
-    <p>Reserva, paga y pide a tu habitación desde el teléfono.</p>
+    <span class="hc-eyebrow">{{ 'Bienvenido' | t }}{{ session.usuario() ? ', ' + session.usuario()!.nombre : '' }}</span>
+    <h1>{{ 'Tu estadía empieza aquí.' | t }}</h1>
+    <p>{{ 'Reserva, paga y pide a tu habitación desde el teléfono.' | t }}</p>
   </section>
 
   <div class="hc-page ion-padding">
     @if (estadia(); as e) {
       <section class="hc-card estadia">
-        <span class="hc-eyebrow">Estás hospedado</span>
-        <h2>Habitación {{ e.habitaciones.join(', ') }}</h2>
-        <p class="hc-muted">Hasta el {{ day(e.fechaSalida) }} · {{ e.codigoReserva }}</p>
+        <span class="hc-eyebrow">{{ 'Estás hospedado' | t }}</span>
+        <h2>{{ 'Habitación {n}' | t: { n: e.habitaciones.join(', ') } }}</h2>
+        <p class="hc-muted">{{ 'Hasta el {fecha}' | t: { fecha: day(e.fechaSalida) } }} · {{ e.codigoReserva }}</p>
         <div class="botones">
           <ion-button size="small" [routerLink]="['/reserva', e.idReserva, 'llave']">
-            <ion-icon slot="start" name="key-outline" /> Llave digital
+            <ion-icon slot="start" name="key-outline" /> {{ 'Llave digital' | t }}
           </ion-button>
           <ion-button size="small" fill="outline" routerLink="/pedidos">
-            <ion-icon slot="start" name="restaurant-outline" /> Pedir
+            <ion-icon slot="start" name="restaurant-outline" /> {{ 'Pedir' | t }}
           </ion-button>
         </div>
       </section>
     }
 
     <form class="hc-card buscador hc-form" (ngSubmit)="buscar()">
-      <h2>Buscar disponibilidad</h2>
+      <h2>{{ 'Buscar disponibilidad' | t }}</h2>
       <ion-item lines="none">
-        <ion-input label="Entrada" labelPlacement="stacked" type="date" name="entrada" [min]="hoy"
+        <ion-input [label]="'Entrada' | t" labelPlacement="stacked" type="date" name="entrada" [min]="hoy"
           [(ngModel)]="entrada" (ionChange)="ajustarSalida()" required />
       </ion-item>
       <ion-item lines="none">
-        <ion-input label="Salida" labelPlacement="stacked" type="date" name="salida" [min]="entrada"
+        <ion-input [label]="'Salida' | t" labelPlacement="stacked" type="date" name="salida" [min]="entrada"
           [(ngModel)]="salida" required />
       </ion-item>
       <ion-item lines="none">
-        <ion-select label="Personas" labelPlacement="stacked" name="personas" interface="popover" [(ngModel)]="personas">
+        <ion-select [label]="'Personas' | t" labelPlacement="stacked" name="personas" interface="popover" [(ngModel)]="personas">
           @for (n of opcionesPersonas; track n) {
-            <ion-select-option [value]="n">{{ n }} {{ n === 1 ? 'persona' : 'personas' }}</ion-select-option>
+            <ion-select-option [value]="n">{{ (n === 1 ? '{n} persona' : '{n} personas') | t: { n } }}</ion-select-option>
           }
         </ion-select>
       </ion-item>
       @if (error()) { <p class="hc-error" role="alert">{{ error() }}</p> }
       <ion-button type="submit" expand="block">
         <ion-icon slot="start" name="search-outline" />
-        Ver habitaciones disponibles
+        {{ 'Ver habitaciones disponibles' | t }}
       </ion-button>
     </form>
 
+    <a class="hc-card llegar" routerLink="/como-llegar">
+      <ion-icon name="navigate-outline" aria-hidden="true" />
+      <span><strong>{{ '¿Cómo llegar al hotel?' | t }}</strong><br /><small class="hc-muted">{{ 'Te guiamos desde donde estés' | t }}</small></span>
+      <ion-icon name="chevron-forward-outline" aria-hidden="true" />
+    </a>
+
     @if (!session.autenticado()) {
       <div class="hc-card cuenta">
-        <p>Inicia sesión para reservar, pagar y seguir tus pedidos.</p>
+        <p>{{ 'Inicia sesión para reservar, pagar y seguir tus pedidos.' | t }}</p>
         <div class="botones">
-          <ion-button routerLink="/login" size="small">Iniciar sesión</ion-button>
-          <ion-button routerLink="/registro" size="small" fill="outline">Crear cuenta</ion-button>
+          <ion-button routerLink="/login" size="small">{{ 'Iniciar sesión' | t }}</ion-button>
+          <ion-button routerLink="/registro" size="small" fill="outline">{{ 'Crear cuenta' | t }}</ion-button>
         </div>
       </div>
     }
 
-    <h2 class="hc-section-title">Nuestras habitaciones</h2>
+    <h2 class="hc-section-title">{{ 'Nuestras habitaciones' | t }}</h2>
     @if (cargando()) {
       <div class="hc-center"><ion-spinner /></div>
     } @else if (errorCatalogo()) {
@@ -80,7 +89,7 @@
             @if (t.descripcion) { <p class="hc-muted">{{ t.descripcion }}</p> }
             <p class="detalle">
               <ion-icon name="people-outline" /> {{ capacidad(t) }}
-              @if (t.cantidadCamas) { · {{ t.cantidadCamas }} {{ t.tipoCama ?? 'camas' }} }
+              @if (t.cantidadCamas) { · {{ t.cantidadCamas }} {{ t.tipoCama ?? ('camas' | t) }} }
               @if (t.metrosCuadrados) { · {{ t.metrosCuadrados }} m² }
             </p>
             @if (t.amenidades.length) {
@@ -88,11 +97,11 @@
                 @for (a of t.amenidades; track a.nombre) { <span class="hc-chip">{{ a.nombre }}</span> }
               </div>
             }
-            <p class="precio">Desde <strong>{{ money(t.precioNoche) }}</strong> / noche</p>
+            <p class="precio">{{ 'Desde' | t }} <strong>{{ money(t.precioNoche) }}</strong> / {{ 'noche' | t }}</p>
           </div>
         </article>
       } @empty {
-        <p class="hc-empty">Pronto publicaremos nuestras habitaciones.</p>
+        <p class="hc-empty">{{ 'Pronto publicaremos nuestras habitaciones.' | t }}</p>
       }
     }
   </div>

@@ -1,16 +1,21 @@
-// Formatos de Costa Rica para montos y fechas
+import { locale } from '../core/i18n/idioma';
 
-const colones = new Intl.NumberFormat('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Montos y fechas con el formato del idioma elegido (es-CR o en-US); la moneda siempre es colones
+
+const numeros = new Map<string, Intl.NumberFormat>();
 
 export function money(value: number | null | undefined): string {
-  return '₡' + colones.format(value ?? 0);
+  const l = locale();
+  let f = numeros.get(l);
+  if (!f) numeros.set(l, (f = new Intl.NumberFormat(l, { minimumFractionDigits: 2, maximumFractionDigits: 2 })));
+  return '₡' + f.format(value ?? 0);
 }
 
 // Fecha sin hora 'AAAA-MM-DD' (no se convierte de zona: es un día del hotel)
 export function day(value: string | null | undefined, opciones: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }): string {
   if (!value) return '';
   const [y, m, d] = value.slice(0, 10).split('-').map(Number);
-  return new Intl.DateTimeFormat('es-CR', { ...opciones, timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
+  return new Intl.DateTimeFormat(locale(), { ...opciones, timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 // Fecha y hora que manda la API (sin zona): se muestra tal cual llega
@@ -18,7 +23,7 @@ export function dateTime(value: string | null | undefined): string {
   if (!value) return '';
   const fecha = new Date(value.endsWith('Z') || /[+-]\d\d:\d\d$/.test(value) ? value : value + 'Z');
   const local = !(value.endsWith('Z') || /[+-]\d\d:\d\d$/.test(value));
-  return new Intl.DateTimeFormat('es-CR', {
+  return new Intl.DateTimeFormat(locale(), {
     day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
     timeZone: local ? 'UTC' : 'America/Costa_Rica',
   }).format(fecha);

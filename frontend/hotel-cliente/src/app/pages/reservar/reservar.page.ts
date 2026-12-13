@@ -10,10 +10,12 @@ import { HotelApiService } from '../../core/api/hotel-api.service';
 import { DisponibilidadTipo, PerfilFiscal, PoliticaVigente } from '../../core/api/models';
 import { day, money, nights } from '../../shared/format';
 import { ReservaBorradorService } from './reserva-borrador.service';
+import { t } from '../../core/i18n/idioma';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-reservar',
-  imports: [FormsModule, RouterLink, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton,
+  imports: [TPipe, FormsModule, RouterLink, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton,
     IonIcon, IonItem, IonInput, IonTextarea, IonCheckbox, IonSelect, IonSelectOption, IonSpinner],
   templateUrl: './reservar.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,11 +71,11 @@ export class ReservarPage {
     const busqueda = this.borrador.busqueda();
     const politica = this.politica();
     this.error.set('');
-    if (!busqueda || !this.borrador.lineas().length) return this.error.set('Elige al menos una habitación.');
-    if (!politica) return this.error.set('No se pudo cargar la política de cancelación. Intenta de nuevo.');
-    if (!this.aceptaPolitica) return this.error.set('Debes aceptar la política de cancelación para reservar.');
+    if (!busqueda || !this.borrador.lineas().length) return this.error.set(t('Elige al menos una habitación.'));
+    if (!politica) return this.error.set(t('No se pudo cargar la política de cancelación. Intenta de nuevo.'));
+    if (!this.aceptaPolitica) return this.error.set(t('Debes aceptar la política de cancelación para reservar.'));
     if (this.modalidad === 'ELECTRONICA_SIMULADA' && !this.perfilFiscal())
-      return this.error.set('Para factura electrónica primero registra tus datos fiscales.');
+      return this.error.set(t('Para factura electrónica primero registra tus datos fiscales.'));
 
     this.enviando.set(true);
     try {

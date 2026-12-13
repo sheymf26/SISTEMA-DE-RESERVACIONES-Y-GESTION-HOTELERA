@@ -10,6 +10,8 @@ import { conservarSolo, guardarLlave, olvidarLlave, tokenLlave } from '../../cor
 import { dateTime, day } from '../../shared/format';
 import { NoticeService } from '../../shared/notice.service';
 import { qrSvg } from '../../shared/qr';
+import { t } from '../../core/i18n/idioma';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 interface VistaLlave extends LlaveHabitacion {
   // QR listo para mostrar: solo si este teléfono tiene el token de la llave vigente
@@ -20,7 +22,7 @@ interface VistaLlave extends LlaveHabitacion {
 // que las tarjetas físicas (hab.sp_ValidarAcceso). Recepción la ve y puede revocarla
 @Component({
   selector: 'app-llave',
-  imports: [IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonIcon, IonSpinner,
+  imports: [TPipe, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonIcon, IonSpinner,
     IonRefresher, IonRefresherContent],
   templateUrl: './llave.page.html',
   styleUrl: './llave.page.scss',
@@ -58,14 +60,14 @@ export class LlavePage implements ViewWillEnter {
 
   // Si la llave ya estaba activa en otro teléfono, se avisa: emitir otra deja la anterior sin acceso
   async activar(l: VistaLlave): Promise<void> {
-    if (l.idTarjeta && !(await this.notice.confirm('Activar en este teléfono',
-      'Tu llave está activa en otro teléfono. Si la activas aquí, la anterior dejará de abrir la puerta.', 'Activar aquí'))) return;
+    if (l.idTarjeta && !(await this.notice.confirm(t('Activar en este teléfono'),
+      t('Tu llave está activa en otro teléfono. Si la activas aquí, la anterior dejará de abrir la puerta.'), t('Activar aquí')))) return;
     this.trabajando.set(l.idReservaHabitacion);
     try {
       const nueva = await this.api.emitirLlave(Number(this.id()), l.idReservaHabitacion);
       if (l.idTarjeta) olvidarLlave(l.idTarjeta);
       guardarLlave(nueva.idTarjeta, nueva.token, nueva.validaHasta);
-      await this.notice.ok(`Llave de la habitación ${nueva.habitacion} activada.`);
+      await this.notice.ok(t('Llave de la habitación {n} activada.', { n: nueva.habitacion }));
       await this.cargar();
     } catch (e) {
       await this.notice.error(apiError(e));
@@ -75,13 +77,13 @@ export class LlavePage implements ViewWillEnter {
   }
 
   async desactivar(l: VistaLlave): Promise<void> {
-    if (!l.idTarjeta || !(await this.notice.confirm('Desactivar llave',
-      `La llave de la habitación ${l.habitacion} dejará de abrir la puerta. Podrás activarla de nuevo cuando quieras.`, 'Desactivar'))) return;
+    if (!l.idTarjeta || !(await this.notice.confirm(t('Desactivar llave'),
+      t('La llave de la habitación {n} dejará de abrir la puerta. Podrás activarla de nuevo cuando quieras.', { n: l.habitacion }), t('Desactivar')))) return;
     this.trabajando.set(l.idReservaHabitacion);
     try {
       await this.api.revocarLlave(Number(this.id()), l.idTarjeta);
       olvidarLlave(l.idTarjeta);
-      await this.notice.ok('Llave desactivada.');
+      await this.notice.ok(t('Llave desactivada.'));
       await this.cargar();
     } catch (e) {
       await this.notice.error(apiError(e));

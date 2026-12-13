@@ -6,6 +6,8 @@ import { HotelApiService } from '../../core/api/hotel-api.service';
 import { VehiculoReserva } from '../../core/api/models';
 import { dateTime } from '../../shared/format';
 import { NoticeService } from '../../shared/notice.service';
+import { t } from '../../core/i18n/idioma';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 const TIPOS: Record<string, string> = {
   AUTOMOVIL: 'Automóvil', MOTOCICLETA: 'Motocicleta', PICKUP: 'Pick-up', MICROBUS: 'Microbús', OTRO: 'Otro',
@@ -14,7 +16,7 @@ const TIPOS: Record<string, string> = {
 // Vehículo anunciado: el parqueo va incluido; el encargado ve la placa al registrar la entrada y asigna el espacio
 @Component({
   selector: 'app-vehiculos-reserva',
-  imports: [FormsModule, IonItem, IonInput, IonSelect, IonSelectOption, IonButton, IonIcon, IonSpinner],
+  imports: [TPipe, FormsModule, IonItem, IonInput, IonSelect, IonSelectOption, IonButton, IonIcon, IonSpinner],
   template: `
     <section class="hc-card">
       @if (cargando()) {
@@ -26,7 +28,7 @@ const TIPOS: Record<string, string> = {
               <strong>{{ v.placa }}</strong> · {{ tipo(v.tipoVehiculo) }}
               @if (v.descripcion) { <br /><small class="hc-muted">{{ v.descripcion }}</small> }
               @if (v.espacio) {
-                <br /><small class="dentro">En el parqueo: espacio {{ v.espacio }}{{ v.zona ? ' (' + v.zona + ')' : '' }} desde {{ dateTime(v.fechaEntrada) }}</small>
+                <br /><small class="dentro">{{ 'En el parqueo: espacio {espacio} desde {fecha}' | t: { espacio: v.espacio + (v.zona ? ' (' + v.zona + ')' : ''), fecha: dateTime(v.fechaEntrada) } }}</small>
               }
             </span>
             @if (editable() && !v.espacio) {
@@ -37,28 +39,28 @@ const TIPOS: Record<string, string> = {
             }
           </div>
         } @empty {
-          <p class="hc-muted">¿Vienes en carro? Regístralo y el parqueo lo tendrá listo a tu llegada (va incluido en la tarifa).</p>
+          <p class="hc-muted">{{ '¿Vienes en carro? Regístralo y el parqueo lo tendrá listo a tu llegada (va incluido en la tarifa).' | t }}</p>
         }
 
         @if (editable() && lleno()) {
-          <p class="hc-muted">Ya registraste un vehículo por habitación.@if (!todosDentro()) { Si cambias de vehículo, quita el anterior.}</p>
+          <p class="hc-muted">{{ 'Ya registraste un vehículo por habitación.' | t }}@if (!todosDentro()) { {{ 'Si cambias de vehículo, quita el anterior.' | t }}}</p>
         } @else if (editable()) {
           <form class="hc-form" (ngSubmit)="agregar()">
             <ion-item lines="none">
-              <ion-input label="Placa" labelPlacement="stacked" [(ngModel)]="placa" name="placa" maxlength="20"
-                autocapitalize="characters" placeholder="BCD-123" />
+              <ion-input [label]="'Placa' | t" labelPlacement="stacked" [(ngModel)]="placa" name="placa" maxlength="20"
+                autocapitalize="characters" [placeholder]="'BCD-123' | t" />
             </ion-item>
             <ion-item lines="none">
-              <ion-select label="Tipo" labelPlacement="stacked" interface="popover" [(ngModel)]="tipoVehiculo" name="tipo">
+              <ion-select [label]="'Tipo' | t" labelPlacement="stacked" interface="popover" [(ngModel)]="tipoVehiculo" name="tipo">
                 @for (t of tipos; track t[0]) { <ion-select-option [value]="t[0]">{{ t[1] }}</ion-select-option> }
               </ion-select>
             </ion-item>
             <ion-item lines="none">
-              <ion-input label="Marca, modelo o color (opcional)" labelPlacement="stacked" [(ngModel)]="descripcion"
+              <ion-input [label]="'Marca, modelo o color (opcional)' | t" labelPlacement="stacked" [(ngModel)]="descripcion"
                 name="descripcion" maxlength="60" />
             </ion-item>
             <ion-button type="submit" expand="block" fill="outline" [disabled]="trabajando() || !placa.trim()">
-              <ion-icon slot="start" name="car-outline" /> Registrar vehículo
+              <ion-icon slot="start" name="car-outline" /> {{ 'Registrar vehículo' | t }}
             </ion-button>
           </form>
         }
@@ -96,7 +98,7 @@ export class VehiculosReservaComponent implements OnInit {
   }
 
   tipo(codigo: string): string {
-    return TIPOS[codigo] ?? codigo;
+    return t(TIPOS[codigo] ?? codigo);
   }
 
   async cargar(): Promise<void> {
@@ -113,7 +115,7 @@ export class VehiculosReservaComponent implements OnInit {
     // Misma regla que la BD: letras y números (se ignoran espacios y guiones)
     const placa = this.placa.replace(/[\s-]/g, '').toUpperCase();
     if (!/^[A-Z0-9]{2,10}$/.test(placa)) {
-      await this.notice.error('La placa no es válida (letras y números, de 2 a 10 caracteres).');
+      await this.notice.error(t('La placa no es válida (letras y números, de 2 a 10 caracteres).'));
       return;
     }
     this.trabajando.set(true);
@@ -123,7 +125,7 @@ export class VehiculosReservaComponent implements OnInit {
       }));
       this.placa = '';
       this.descripcion = '';
-      await this.notice.ok(`Vehículo ${placa} registrado.`);
+      await this.notice.ok(t('Vehículo {placa} registrado.', { placa }));
     } catch (e) {
       await this.notice.error(apiError(e));
     } finally {
@@ -132,7 +134,7 @@ export class VehiculosReservaComponent implements OnInit {
   }
 
   async eliminar(v: VehiculoReserva): Promise<void> {
-    if (!(await this.notice.confirm('Quitar vehículo', `¿Quitar el vehículo ${v.placa} de tu reservación?`, 'Quitar'))) return;
+    if (!(await this.notice.confirm(t('Quitar vehículo'), t('¿Quitar el vehículo {placa} de tu reservación?', { placa: v.placa }), t('Quitar')))) return;
     this.trabajando.set(true);
     try {
       this.vehiculos.set(await this.api.eliminarVehiculo(this.idReserva(), v.idVehiculo));

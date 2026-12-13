@@ -22,6 +22,26 @@ La llave y el vehículo requieren la migración 019 ([README_019](../../BaseDato
 
 El QR contiene un token aleatorio que la API entrega una sola vez; la BD guarda su SHA-256 en `hab.TarjetaHabitacion` con código `APP-…`, y la cerradura lo valida con el mismo `POST /api/accesos/validar` de las tarjetas físicas. La app guarda el token en el teléfono y lo borra al cerrar sesión. Activarla en otro teléfono revoca la anterior; Recepción la ve en la lista de tarjetas y puede revocarla.
 
+## Cómo llegar al hotel
+
+Navegación dentro de la app (con la app abierta) hasta un destino fijo:
+
+- Destino: `public/assets/ubicacion-hotel.json` (nombre, dirección, `lat`, `lng`). Hoy apunta a Calle Seis, Suerre de Jiménez (Pococí, Limón).
+- Ruta e indicaciones: servidor público de OSRM (OpenStreetMap), sin clave. Se recalcula si el usuario se aleja más de 60 m de la ruta, como mucho cada 20 s.
+- GPS: `@capacitor/geolocation` (en el navegador usa la geolocalización del navegador). Se apaga al salir de la pantalla o al llegar.
+- Mapa: Leaflet con teselas de OpenStreetMap, sin clave ni cuenta de facturación (la atribución de OSM debe quedar visible).
+- Respaldo: botones para abrir la ruta en Waze o Google Maps.
+- Android: el `AndroidManifest.xml` necesita `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` y `uses-feature android.hardware.location.gps`, y luego `npx cap sync`.
+
+## Idiomas (español / inglés)
+
+- El huésped cambia el idioma en **Cuenta → Idioma · Language** o con el botón ES/EN de Inicio. Se recuerda en el teléfono; la primera vez se usa el idioma del teléfono.
+- `src/app/core/i18n/idioma.ts`: señal del idioma y función `t()`. En plantillas: `{{ 'Mis reservas' | t }}` o `{{ 'Habitación {n}' | t: { n } }}`.
+- La clave es el texto en español: si falta una traducción se muestra en español (y en desarrollo aparece un aviso en la consola).
+- `en.ts`: textos de la app. `en-servidor.ts`: mensajes de la API traducidos por su texto exacto (el mismo código 50xxx se usa con mensajes distintos en la BD), y patrones para los que traen datos variables. El backend no cambia.
+- Montos y fechas siguen el idioma (es-CR / en-US); los datos de la BD (nombres de habitaciones, menú) se muestran como están.
+- `npm run i18n:revisar` lista los textos que todavía no tienen inglés.
+
 ## Pago simulado
 
 No hay cobro real. La API valida la tarjeta (Luhn, marca, vencimiento, CVV) y registra el pago con `res.sp_RegistrarPago`. En `res.Pago` solo queda la referencia `SIM VISA *4242 AUT-XXXXXX`: nunca el número completo ni el CVV.

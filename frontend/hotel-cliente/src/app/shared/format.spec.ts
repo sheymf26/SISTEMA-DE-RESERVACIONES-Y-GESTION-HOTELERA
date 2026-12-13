@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { idioma } from '../core/i18n/idioma';
 import { addDays, day, money, nights } from './format';
 
 describe('Formatos de Costa Rica', () => {
+  // Estas pruebas revisan los textos en español
+  beforeEach(() => idioma.set('es'));
+
   it('muestra colones con dos decimales', () => {
     expect(money(37290)).toContain('₡');
     expect(money(37290)).toMatch(/37.290,00$/);

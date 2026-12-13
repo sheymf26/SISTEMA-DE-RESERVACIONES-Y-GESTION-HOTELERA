@@ -8,15 +8,16 @@ import { FacturaDetalle } from '../../core/api/models';
 import { dateTime, money } from '../../shared/format';
 import { claseFactura, documento, estadoFactura } from '../../shared/labels';
 import { NoticeService } from '../../shared/notice.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-factura-detalle',
-  imports: [IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonIcon, IonSpinner],
+  imports: [TPipe, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonIcon, IonSpinner],
   template: `
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button defaultHref="/facturas" text="" /></ion-buttons>
-        <ion-title>Comprobante</ion-title>
+        <ion-title>{{ 'Comprobante' | t }}</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
@@ -30,27 +31,27 @@ import { NoticeService } from '../../shared/notice.service';
               <span class="hc-estado" [class]="claseFactura(f.estado)">{{ estadoFactura(f.estado) }}</span>
             </div>
             <h2>{{ f.numeroFactura }}</h2>
-            <p class="hc-muted">Emitida {{ dateTime(f.fechaEmision) }} · Reserva {{ f.codigoReserva }}</p>
-            <p class="hc-muted">A nombre de {{ f.receptorNombre }} ({{ f.receptorIdentificacion }})</p>
-            <p class="hc-muted clave">Clave: {{ f.clave }}</p>
+            <p class="hc-muted">{{ 'Emitida {fecha}' | t: { fecha: dateTime(f.fechaEmision) } }} · {{ 'Reserva {codigo}' | t: { codigo: f.codigoReserva } }}</p>
+            <p class="hc-muted">{{ 'A nombre de {nombre} ({id})' | t: { nombre: f.receptorNombre, id: f.receptorIdentificacion } }}</p>
+            <p class="hc-muted clave">{{ 'Clave:' | t }} {{ f.clave }}</p>
           </section>
 
-          <h2 class="hc-section-title">Detalle</h2>
+          <h2 class="hc-section-title">{{ 'Detalle' | t }}</h2>
           <section class="hc-card">
             @for (l of f.lineas; track l.numeroLinea) {
               <div class="hc-row"><span>{{ l.cantidad }} × {{ l.descripcion }}</span><span>{{ money(l.totalLinea) }}</span></div>
             }
-            <div class="hc-row total"><span>Subtotal</span><span>{{ money(f.subtotal) }}</span></div>
-            @if (f.descuento > 0) { <div class="hc-row"><span>Descuento</span><span>−{{ money(f.descuento) }}</span></div> }
-            <div class="hc-row"><span>Impuestos</span><span>{{ money(f.impuesto) }}</span></div>
-            <div class="hc-row total"><span>Total</span><span>{{ money(f.total) }}</span></div>
+            <div class="hc-row total"><span>{{ 'Subtotal' | t }}</span><span>{{ money(f.subtotal) }}</span></div>
+            @if (f.descuento > 0) { <div class="hc-row"><span>{{ 'Descuento' | t }}</span><span>−{{ money(f.descuento) }}</span></div> }
+            <div class="hc-row"><span>{{ 'Impuestos' | t }}</span><span>{{ money(f.impuesto) }}</span></div>
+            <div class="hc-row total"><span>{{ 'Total' | t }}</span><span>{{ money(f.total) }}</span></div>
           </section>
 
-          <p class="hc-info">Comprobante electrónico simulado: Hacienda {{ f.estadoHacienda.toLowerCase() }}.</p>
+          <p class="hc-info">{{ 'Comprobante electrónico simulado: Hacienda {estado}.' | t: { estado: (f.estadoHacienda.toLowerCase() | t) } }}</p>
 
           @if (f.tieneXml) {
             <ion-button expand="block" fill="outline" [disabled]="descargando()" (click)="descargarXml(f)">
-              <ion-icon slot="start" name="download-outline" /> Descargar XML
+              <ion-icon slot="start" name="download-outline" /> {{ 'Descargar XML' | t }}
             </ion-button>
           }
         } @else {

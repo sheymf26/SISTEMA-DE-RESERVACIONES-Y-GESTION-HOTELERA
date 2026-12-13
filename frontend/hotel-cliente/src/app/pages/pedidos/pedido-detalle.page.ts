@@ -8,10 +8,12 @@ import { PedidoDetalle } from '../../core/api/models';
 import { dateTime, money } from '../../shared/format';
 import { clasePedido, destino, estadoPedido } from '../../shared/labels';
 import { NoticeService } from '../../shared/notice.service';
+import { t } from '../../core/i18n/idioma';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-pedido-detalle',
-  imports: [IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonSpinner, IonProgressBar],
+  imports: [TPipe, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonSpinner, IonProgressBar],
   templateUrl: './pedido-detalle.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -55,12 +57,12 @@ export class PedidoDetallePage implements OnInit, OnDestroy {
   async cancelar(): Promise<void> {
     const p = this.pedido();
     if (!p) return;
-    const motivo = await this.notice.prompt('Cancelar pedido', 'No se te cobrará este pedido.', 'Motivo (opcional)', 'Cancelar pedido');
+    const motivo = await this.notice.prompt(t('Cancelar pedido'), t('No se te cobrará este pedido.'), t('Motivo (opcional)'), t('Cancelar pedido'));
     if (motivo === null) return;
     this.cancelando.set(true);
     try {
       this.pedido.set(await this.api.cancelarPedido(p.seguimiento.idPedido, motivo || 'Cancelado por el huésped desde la app'));
-      await this.notice.ok('Pedido cancelado.');
+      await this.notice.ok(t('Pedido cancelado.'));
     } catch (e) {
       await this.notice.error(apiError(e));
     } finally {

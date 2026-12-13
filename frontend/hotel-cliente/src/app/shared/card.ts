@@ -1,3 +1,5 @@
+import { t } from '../core/i18n/idioma';
+
 // Validación local de la tarjeta (la API vuelve a validar todo en la pasarela simulada)
 
 export type MarcaTarjeta = 'VISA' | 'MASTERCARD' | 'AMEX' | null;
@@ -50,15 +52,15 @@ export function formatearVencimiento(valor: string): string {
 }
 
 export function errorTarjeta(titular: string, numero: string, vence: string, cvv: string, hoy = new Date()): string | null {
-  if (!titular.trim()) return 'Indica el nombre como aparece en la tarjeta.';
+  if (!titular.trim()) return t('Indica el nombre como aparece en la tarjeta.');
   const tipo = marca(numero);
-  if (!luhn(numero)) return 'Revisa el número de la tarjeta.';
-  if (!tipo) return 'Solo se aceptan Visa, Mastercard o American Express.';
+  if (!luhn(numero)) return t('Revisa el número de la tarjeta.');
+  if (!tipo) return t('Solo se aceptan Visa, Mastercard o American Express.');
   const v = leerVencimiento(vence);
-  if (!v) return 'Indica el vencimiento como MM/AA.';
+  if (!v) return t('Indica el vencimiento como MM/AA.');
   const [mes, anio] = v;
-  if (anio < hoy.getFullYear() || (anio === hoy.getFullYear() && mes < hoy.getMonth() + 1)) return 'La tarjeta está vencida.';
+  if (anio < hoy.getFullYear() || (anio === hoy.getFullYear() && mes < hoy.getMonth() + 1)) return t('La tarjeta está vencida.');
   if (soloDigitos(cvv).length !== (tipo === 'AMEX' ? 4 : 3))
-    return tipo === 'AMEX' ? 'El código de seguridad tiene 4 dígitos.' : 'El código de seguridad tiene 3 dígitos.';
+    return tipo === 'AMEX' ? t('El código de seguridad tiene 4 dígitos.') : t('El código de seguridad tiene 3 dígitos.');
   return null;
 }

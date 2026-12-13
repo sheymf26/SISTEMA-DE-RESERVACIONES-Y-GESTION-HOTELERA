@@ -11,12 +11,14 @@ import { ReservaDetalle } from '../../core/api/models';
 import { errorTarjeta, formatearNumero, formatearVencimiento, leerVencimiento, marca, soloDigitos } from '../../shared/card';
 import { day, money } from '../../shared/format';
 import { NoticeService } from '../../shared/notice.service';
+import { t } from '../../core/i18n/idioma';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 type Opcion = 'ANTICIPO' | 'TOTAL' | 'OTRO';
 
 @Component({
   selector: 'app-pagar',
-  imports: [FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonIcon,
+  imports: [TPipe, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonIcon,
     IonItem, IonInput, IonRadioGroup, IonRadio, IonSpinner],
   templateUrl: './pagar.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,7 +99,7 @@ export class PagarPage implements OnInit, OnDestroy {
     if (!r) return;
     this.error.set('');
     const monto = this.monto();
-    if (monto <= 0) return this.error.set('Indica el monto a pagar.');
+    if (monto <= 0) return this.error.set(t('Indica el monto a pagar.'));
     if (monto > r.saldoTotal) return this.error.set(`El monto no puede superar el saldo de ${money(r.saldoTotal)}.`);
     const problema = errorTarjeta(this.titular, this.numero, this.vence, this.cvv);
     if (problema) return this.error.set(problema);
@@ -112,8 +114,8 @@ export class PagarPage implements OnInit, OnDestroy {
       // Los datos de la tarjeta no se conservan en la pantalla
       this.numero = this.cvv = this.vence = '';
       await this.notice.ok(actualizada.estado === 'CONFIRMADA' && r.estado === 'PENDIENTE'
-        ? '¡Pago aprobado! Tu reserva está confirmada.'
-        : 'Pago aprobado.');
+        ? t('¡Pago aprobado! Tu reserva está confirmada.')
+        : t('Pago aprobado.'));
       await this.router.navigate(['/reserva', r.idReserva], { replaceUrl: true });
     } catch (e) {
       this.error.set(apiError(e));

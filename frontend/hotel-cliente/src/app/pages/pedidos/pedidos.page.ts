@@ -12,10 +12,12 @@ import { CategoriaMenu, DestinoPedido, HabitacionEstadia, ProductoMenu, Seguimie
 import { dateTime, money } from '../../shared/format';
 import { clasePedido, destino, estadoPedido } from '../../shared/labels';
 import { NoticeService } from '../../shared/notice.service';
+import { t } from '../../core/i18n/idioma';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-pedidos',
-  imports: [FormsModule, RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, IonFooter, IonButton, IonIcon, IonItem, IonInput,
+  imports: [TPipe, FormsModule, RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, IonFooter, IonButton, IonIcon, IonItem, IonInput,
     IonTextarea, IonSelect, IonSelectOption, IonSegment, IonSegmentButton, IonLabel, IonSpinner, IonProgressBar,
     IonRefresher, IonRefresherContent],
   templateUrl: './pedidos.page.html',
@@ -101,7 +103,7 @@ export class PedidosPage implements ViewWillEnter, ViewDidLeave {
   async enviar(): Promise<void> {
     if (!this.idReservaHabitacion || !this.lineas().length) return;
     if (this.destino !== 'HABITACION' && !this.ubicacion.trim()) {
-      await this.notice.error(this.destino === 'PISCINA' ? 'Indica dónde estás en la piscina.' : 'Indica tu mesa en el restaurante.');
+      await this.notice.error(t(this.destino === 'PISCINA' ? 'Indica dónde estás en la piscina.' : 'Indica tu mesa en el restaurante.'));
       return;
     }
     this.enviando.set(true);
@@ -115,7 +117,7 @@ export class PedidosPage implements ViewWillEnter, ViewDidLeave {
       });
       this.carrito.set(new Map());
       this.notas = '';
-      await this.notice.ok(`Pedido enviado. Total ${money(pedido.seguimiento.total)}.`);
+      await this.notice.ok(t('Pedido enviado. Total {total}.', { total: money(pedido.seguimiento.total) }));
       await this.actualizarPedidos();
     } catch (e) {
       await this.notice.error(apiError(e));

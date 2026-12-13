@@ -7,10 +7,12 @@ import {
 } from '@ionic/angular';
 import { apiError } from '../../core/api/errors';
 import { SessionService } from '../../core/session/session.service';
+import { t } from '../../core/i18n/idioma';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonItem, IonInput,
+  imports: [TPipe, FormsModule, RouterLink, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonItem, IonInput,
     IonInputPasswordToggle, IonButton, IonSpinner],
   templateUrl: './login.page.html',
   styleUrl: './auth.scss',
@@ -30,7 +32,7 @@ export class LoginPage {
 
   async entrar(): Promise<void> {
     this.error.set('');
-    if (!this.login.trim() || !this.password) return this.error.set('Escribe tu usuario o correo y tu contraseña.');
+    if (!this.login.trim() || !this.password) return this.error.set(t('Escribe tu usuario o correo y tu contraseña.'));
     this.enviando.set(true);
     try {
       await this.session.iniciar(this.login, this.password);

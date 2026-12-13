@@ -4,7 +4,7 @@ import { addIcons } from 'ionicons';
 import {
   addOutline, alertCircleOutline, arrowForwardOutline, bedOutline, calendarOutline, cardOutline, carOutline, cartOutline,
   checkmarkCircleOutline, chevronForwardOutline, closeCircleOutline, documentTextOutline, downloadOutline,
-  expandOutline, eyeOffOutline, eyeOutline, homeOutline, keyOutline, logOutOutline, mailOutline, peopleOutline,
+  expandOutline, eyeOffOutline, eyeOutline, homeOutline, keyOutline, languageOutline, logOutOutline, navigateOutline, mailOutline, peopleOutline,
   personCircleOutline, personOutline, phonePortraitOutline, receiptOutline, refreshOutline, removeOutline, restaurantOutline,
   searchOutline, timeOutline,
   trashOutline, walletOutline,
@@ -22,7 +22,7 @@ export class AppComponent {
     addIcons({
       addOutline, alertCircleOutline, arrowForwardOutline, bedOutline, calendarOutline, cardOutline, carOutline, cartOutline,
       checkmarkCircleOutline, chevronForwardOutline, closeCircleOutline, documentTextOutline, downloadOutline,
-      expandOutline, eyeOffOutline, eyeOutline, homeOutline, keyOutline, logOutOutline, mailOutline, peopleOutline,
+      expandOutline, eyeOffOutline, eyeOutline, homeOutline, keyOutline, languageOutline, logOutOutline, navigateOutline, mailOutline, peopleOutline,
       personCircleOutline, personOutline, phonePortraitOutline, receiptOutline, refreshOutline, removeOutline, restaurantOutline,
   searchOutline, timeOutline,
       trashOutline, walletOutline,
