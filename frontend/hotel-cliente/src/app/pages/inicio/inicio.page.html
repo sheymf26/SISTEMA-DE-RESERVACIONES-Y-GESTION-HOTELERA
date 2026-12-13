@@ -16,6 +16,22 @@
   </section>
 
   <div class="hc-page ion-padding">
+    @if (estadia(); as e) {
+      <section class="hc-card estadia">
+        <span class="hc-eyebrow">Estás hospedado</span>
+        <h2>Habitación {{ e.habitaciones.join(', ') }}</h2>
+        <p class="hc-muted">Hasta el {{ day(e.fechaSalida) }} · {{ e.codigoReserva }}</p>
+        <div class="botones">
+          <ion-button size="small" [routerLink]="['/reserva', e.idReserva, 'llave']">
+            <ion-icon slot="start" name="key-outline" /> Llave digital
+          </ion-button>
+          <ion-button size="small" fill="outline" routerLink="/pedidos">
+            <ion-icon slot="start" name="restaurant-outline" /> Pedir
+          </ion-button>
+        </div>
+      </section>
+    }
+
     <form class="hc-card buscador hc-form" (ngSubmit)="buscar()">
       <h2>Buscar disponibilidad</h2>
       <ion-item lines="none">

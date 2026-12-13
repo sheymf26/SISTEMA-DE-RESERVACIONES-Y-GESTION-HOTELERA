@@ -11,11 +11,12 @@ import { ReservaDetalle } from '../../core/api/models';
 import { dateTime, day, money } from '../../shared/format';
 import { claseReserva, estadoReserva, movimiento } from '../../shared/labels';
 import { NoticeService } from '../../shared/notice.service';
+import { VehiculosReservaComponent } from './vehiculos-reserva.component';
 
 @Component({
   selector: 'app-reserva-detalle',
   imports: [FormsModule, RouterLink, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton,
-    IonIcon, IonItem, IonInput, IonSelect, IonSelectOption, IonSpinner, IonRefresher, IonRefresherContent],
+    IonIcon, IonItem, IonInput, IonSelect, IonSelectOption, IonSpinner, IonRefresher, IonRefresherContent, VehiculosReservaComponent],
   templateUrl: './reserva-detalle.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -38,6 +39,7 @@ export class ReservaDetallePage implements ViewWillEnter {
   metodoReembolso = 'TARJETA';
 
   readonly abierta = computed(() => ['PENDIENTE', 'CONFIRMADA'].includes(this.reserva()?.estado ?? ''));
+  readonly vigente = computed(() => ['PENDIENTE', 'CONFIRMADA', 'CHECKIN'].includes(this.reserva()?.estado ?? ''));
   readonly puedePagar = computed(() => {
     const r = this.reserva();
     return !!r && r.saldoTotal > 0 && ['PENDIENTE', 'CONFIRMADA', 'CHECKIN'].includes(r.estado);

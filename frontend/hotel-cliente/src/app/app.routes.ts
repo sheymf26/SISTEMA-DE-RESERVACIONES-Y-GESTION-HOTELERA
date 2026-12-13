@@ -19,6 +19,7 @@ export const routes: Routes = [
   { path: 'reservar', canActivate: [authGuard], loadComponent: () => import('./pages/reservar/reservar.page').then((m) => m.ReservarPage) },
   { path: 'reserva/:id', canActivate: [authGuard], loadComponent: () => import('./pages/reservas/reserva-detalle.page').then((m) => m.ReservaDetallePage) },
   { path: 'reserva/:id/pagar', canActivate: [authGuard], loadComponent: () => import('./pages/reservas/pagar.page').then((m) => m.PagarPage) },
+  { path: 'reserva/:id/llave', canActivate: [authGuard], loadComponent: () => import('./pages/reservas/llave.page').then((m) => m.LlavePage) },
 
   // Servicio a la habitación
   { path: 'pedido/:id', canActivate: [authGuard], loadComponent: () => import('./pages/pedidos/pedido-detalle.page').then((m) => m.PedidoDetallePage) },

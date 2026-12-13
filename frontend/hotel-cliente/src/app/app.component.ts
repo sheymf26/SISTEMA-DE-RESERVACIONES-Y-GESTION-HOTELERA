@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
-  addOutline, alertCircleOutline, arrowForwardOutline, bedOutline, calendarOutline, cardOutline, cartOutline,
+  addOutline, alertCircleOutline, arrowForwardOutline, bedOutline, calendarOutline, cardOutline, carOutline, cartOutline,
   checkmarkCircleOutline, chevronForwardOutline, closeCircleOutline, documentTextOutline, downloadOutline,
   expandOutline, eyeOffOutline, eyeOutline, homeOutline, keyOutline, logOutOutline, mailOutline, peopleOutline,
-  personCircleOutline, personOutline, receiptOutline, removeOutline, restaurantOutline, searchOutline, timeOutline,
+  personCircleOutline, personOutline, phonePortraitOutline, receiptOutline, refreshOutline, removeOutline, restaurantOutline,
+  searchOutline, timeOutline,
   trashOutline, walletOutline,
 } from 'ionicons/icons';
 
@@ -19,10 +20,11 @@ export class AppComponent {
   constructor() {
     // Solo se empaquetan los íconos que usa la app
     addIcons({
-      addOutline, alertCircleOutline, arrowForwardOutline, bedOutline, calendarOutline, cardOutline, cartOutline,
+      addOutline, alertCircleOutline, arrowForwardOutline, bedOutline, calendarOutline, cardOutline, carOutline, cartOutline,
       checkmarkCircleOutline, chevronForwardOutline, closeCircleOutline, documentTextOutline, downloadOutline,
       expandOutline, eyeOffOutline, eyeOutline, homeOutline, keyOutline, logOutOutline, mailOutline, peopleOutline,
-      personCircleOutline, personOutline, receiptOutline, removeOutline, restaurantOutline, searchOutline, timeOutline,
+      personCircleOutline, personOutline, phonePortraitOutline, receiptOutline, refreshOutline, removeOutline, restaurantOutline,
+  searchOutline, timeOutline,
       trashOutline, walletOutline,
     });
   }

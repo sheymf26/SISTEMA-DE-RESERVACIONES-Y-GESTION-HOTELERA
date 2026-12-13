@@ -377,3 +377,37 @@ export interface DatosPerfilFiscal {
 }
 
 export interface UnidadTerritorial { codigo: string; nombre: string }
+
+// Llave digital del titular (019). El token solo llega al emitirla: la app lo guarda en el teléfono
+export interface LlaveHabitacion {
+  idReservaHabitacion: number;
+  habitacion: string;
+  fechaDesde: string;
+  fechaHasta: string;
+  idTarjeta: number | null;
+  codigoTarjeta: string | null;
+  validaHasta: string | null;
+}
+
+export interface LlaveEmitida {
+  idTarjeta: number;
+  idReservaHabitacion: number;
+  habitacion: string;
+  codigoTarjeta: string;
+  token: string;
+  validaHasta: string;
+}
+
+// Vehículo anunciado para el parqueo; espacio y entrada solo si ya está dentro
+export interface VehiculoReserva {
+  idVehiculo: number;
+  placa: string;
+  tipoVehiculo: string;
+  descripcion: string | null;
+  fechaRegistro: string;
+  espacio: string | null;
+  zona: string | null;
+  fechaEntrada: string | null;
+}
+
+export interface SolicitudVehiculo { placa: string; tipoVehiculo: string; descripcion: string | null }

@@ -1,0 +1,73 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button [defaultHref]="'/reserva/' + id()" text="" /></ion-buttons>
+    <ion-title>Llave digital</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="cargar($event)">
+    <ion-refresher-content />
+  </ion-refresher>
+
+  <div class="hc-page">
+    @if (cargando()) {
+      <div class="hc-center"><ion-spinner /></div>
+    } @else if (error()) {
+      <p class="hc-error" role="alert">{{ error() }}</p>
+    } @else {
+      <p class="hc-info">
+        <ion-icon name="phone-portrait-outline" />
+        Acerca el código al lector de la puerta. Solo funciona durante tu estadía y en tu habitación.
+      </p>
+
+      @for (l of llaves(); track l.idReservaHabitacion) {
+        <section class="hc-card llave">
+          <div class="hc-row">
+            <h2>Habitación {{ l.habitacion }}</h2>
+            @if (l.idTarjeta) { <span class="hc-estado">Activa</span> } @else { <span class="hc-estado neutro">Sin activar</span> }
+          </div>
+          <p class="hc-muted">{{ day(l.fechaDesde) }} → {{ day(l.fechaHasta) }}</p>
+
+          @if (l.qr; as qr) {
+            <svg class="qr" [attr.viewBox]="'0 0 ' + qr.lado + ' ' + qr.lado" role="img"
+              [attr.aria-label]="'Código QR de la llave de la habitación ' + l.habitacion" shape-rendering="crispEdges">
+              <rect [attr.width]="qr.lado" [attr.height]="qr.lado" fill="#fff" />
+              <path [attr.d]="qr.trazo" fill="#000" />
+            </svg>
+            <p class="codigo">{{ l.codigoTarjeta }}</p>
+            <p class="hc-muted centro">Válida hasta {{ dateTime(l.validaHasta) }}</p>
+            <ion-button expand="block" fill="outline" color="danger" [disabled]="trabajando() !== null" (click)="desactivar(l)">
+              Desactivar llave
+            </ion-button>
+          } @else if (l.idTarjeta) {
+            <p class="hc-muted">Esta llave está activa en otro teléfono.</p>
+            <ion-button expand="block" [disabled]="trabajando() !== null" (click)="activar(l)">
+              @if (trabajando() === l.idReservaHabitacion) { <ion-spinner name="crescent" /> } @else {
+                <ion-icon slot="start" name="refresh-outline" /> Usar en este teléfono
+              }
+            </ion-button>
+            <ion-button expand="block" fill="clear" color="danger" [disabled]="trabajando() !== null" (click)="desactivar(l)">
+              Desactivar llave
+            </ion-button>
+          } @else {
+            <ion-button expand="block" [disabled]="trabajando() !== null" (click)="activar(l)">
+              @if (trabajando() === l.idReservaHabitacion) { <ion-spinner name="crescent" /> } @else {
+                <ion-icon slot="start" name="key-outline" /> Activar llave
+              }
+            </ion-button>
+          }
+        </section>
+      } @empty {
+        <div class="hc-empty">
+          <ion-icon name="key-outline" />
+          <p>Esta reservación no tiene habitaciones activas.</p>
+        </div>
+      }
+
+      <p class="hc-muted">
+        Si cambias de teléfono, actívala en el nuevo y la anterior dejará de abrir. También puedes pedir tarjetas físicas en Recepción.
+      </p>
+    }
+  </div>
+</ion-content>

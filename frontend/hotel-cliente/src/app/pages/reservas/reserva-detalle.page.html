@@ -25,6 +25,9 @@
         }
         @if (r.estado === 'CHECKIN') {
           <p class="hc-info">¡Bienvenido! Ya puedes pedir a tu habitación desde la pestaña Pedidos.</p>
+          <ion-button expand="block" [routerLink]="['/reserva', r.idReserva, 'llave']">
+            <ion-icon slot="start" name="key-outline" /> Llave digital
+          </ion-button>
         }
         @if (puedePagar()) {
           <ion-button expand="block" [routerLink]="['/reserva', r.idReserva, 'pagar']">
@@ -43,6 +46,11 @@
             · {{ l.noches }} noches · {{ money(l.precioNoche) }}/noche
           </p>
         </section>
+      }
+
+      @if (vigente()) {
+        <h2 class="hc-section-title">Parqueo</h2>
+        <app-vehiculos-reserva [idReserva]="r.idReserva" [maximo]="r.habitaciones.length" />
       }
 
       <h2 class="hc-section-title">Resumen</h2>

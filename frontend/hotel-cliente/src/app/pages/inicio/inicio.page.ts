@@ -3,13 +3,13 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
   IonButton, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonRefresher, IonRefresherContent, IonSelect,
-  IonSelectOption, IonSpinner, IonTitle, IonToolbar,
+  IonSelectOption, IonSpinner, IonTitle, IonToolbar, ViewWillEnter,
 } from '@ionic/angular';
 import { apiError } from '../../core/api/errors';
 import { HotelApiService } from '../../core/api/hotel-api.service';
-import { TipoHabitacionPublico } from '../../core/api/models';
+import { ReservaResumen, TipoHabitacionPublico } from '../../core/api/models';
 import { SessionService } from '../../core/session/session.service';
-import { addDays, money, nights, todayCr } from '../../shared/format';
+import { addDays, day, money, nights, todayCr } from '../../shared/format';
 
 @Component({
   selector: 'app-inicio',
@@ -19,11 +19,12 @@ import { addDays, money, nights, todayCr } from '../../shared/format';
   styleUrl: './inicio.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class InicioPage {
+export class InicioPage implements ViewWillEnter {
   private readonly api = inject(HotelApiService);
   private readonly router = inject(Router);
   readonly session = inject(SessionService);
   readonly money = money;
+  readonly day = day;
 
   readonly hoy = todayCr();
   entrada = todayCr(1);
@@ -35,13 +36,29 @@ export class InicioPage {
   readonly tipos = signal<TipoHabitacionPublico[]>([]);
   readonly cargando = signal(true);
   readonly errorCatalogo = signal('');
+  // Estadía en curso: accesos directos a la llave y a los pedidos
+  readonly estadia = signal<ReservaResumen | null>(null);
 
   constructor() {
     void this.cargar();
   }
 
+  ionViewWillEnter(): void {
+    void this.cargarEstadia();
+  }
+
+  async cargarEstadia(): Promise<void> {
+    if (!this.session.autenticado()) return this.estadia.set(null);
+    try {
+      this.estadia.set((await this.api.misReservas(1, 'CHECKIN')).items[0] ?? null);
+    } catch {
+      this.estadia.set(null); // el acceso directo es opcional: la pestaña Reservas muestra el error
+    }
+  }
+
   async cargar(evento?: CustomEvent): Promise<void> {
     this.errorCatalogo.set('');
+    if (evento) void this.cargarEstadia();
     try {
       this.tipos.set(await this.api.tiposHabitacion());
     } catch (e) {

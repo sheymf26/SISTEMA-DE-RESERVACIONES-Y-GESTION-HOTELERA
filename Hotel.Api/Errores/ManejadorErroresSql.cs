@@ -69,6 +69,9 @@ public sealed class ManejadorErroresSql(
                 50401                        => (StatusCodes.Status404NotFound, "No encontrado"),
                 50402                        => (StatusCodes.Status409Conflict, "Conflicto de operación"),
                 50410                        => (StatusCodes.Status409Conflict, "Pedido atendido por otro empleado"),
+                // 019: llave digital y vehículo del huésped
+                50445                        => (StatusCodes.Status404NotFound, "No encontrado"),
+                50440 or 50442 or 50443 or 50444 or 50447 or 50448 or 50449 => (StatusCodes.Status409Conflict, "Operación no permitida"),
                 50420 or 50422 or 50423 or 50424 or 50425 or 50427 => (StatusCodes.Status409Conflict, "Operación de estadía no permitida"),
                 50110 or 50111 or 50112       => (StatusCodes.Status401Unauthorized, "Sesión no válida"),
                 50030 or 50081 or 50094 or 50113 or 50132 or 50143 or 50144 or 50177 => (StatusCodes.Status404NotFound, "No encontrado"),

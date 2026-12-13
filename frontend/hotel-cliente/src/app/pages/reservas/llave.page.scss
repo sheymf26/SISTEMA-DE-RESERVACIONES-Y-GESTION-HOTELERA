@@ -1,0 +1,24 @@
+.llave h2 {
+  margin: 0;
+}
+
+// Fondo blanco y tamaño fijo para que el lector lo enfoque bien aunque el teléfono esté en modo oscuro
+.qr {
+  display: block;
+  width: min(72vw, 280px);
+  height: auto;
+  margin: 16px auto 8px;
+  border-radius: 8px;
+}
+
+.codigo {
+  margin: 0;
+  text-align: center;
+  font-family: ui-monospace, monospace;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+}
+
+.centro {
+  text-align: center;
+}

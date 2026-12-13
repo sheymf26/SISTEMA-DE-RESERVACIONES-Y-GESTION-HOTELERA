@@ -64,3 +64,9 @@
     color: var(--ion-color-primary);
   }
 }
+
+.estadia {
+  border-left: 4px solid var(--ion-color-primary);
+  h2 { margin: 4px 0; }
+  .botones { display: flex; gap: 8px; flex-wrap: wrap; }
+}

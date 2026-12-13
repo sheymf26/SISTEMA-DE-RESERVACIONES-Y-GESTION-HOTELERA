@@ -45,6 +45,7 @@ public static class ServiciosAccesoDatos
         services.AddScoped<IRepositorioCorreos, RepositorioCorreos>();
         // Migración 012
         services.AddScoped<IRepositorioParqueo, RepositorioParqueo>();
+        services.AddScoped<IRepositorioEstadiaCliente, RepositorioEstadiaCliente>(); // 019
         services.AddScoped<IRepositorioLimpiezaMantenimiento, RepositorioLimpiezaMantenimiento>();
         services.AddScoped<IRepositorioCocteleria, RepositorioCocteleria>();
         services.AddScoped<IRepositorioAprobaciones, RepositorioAprobaciones>();

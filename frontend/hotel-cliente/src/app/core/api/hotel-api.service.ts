@@ -3,9 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   CalculoCancelacion, CategoriaMenu, DatosPersona, DatosPerfilFiscal, DisponibilidadTipo, FacturaDetalle, FacturaResumen,
-  HabitacionEstadia, Pagina, PedidoDetalle, Perfil, PerfilFiscal, PoliticaVigente, PreferenciaFactura, ReservaDetalle,
+  HabitacionEstadia, LlaveEmitida, LlaveHabitacion, Pagina, PedidoDetalle, Perfil, PerfilFiscal, PoliticaVigente, PreferenciaFactura, ReservaDetalle,
   ReservaResumen, SeguimientoPedido, SolicitudPagoTarjeta, SolicitudPedido, SolicitudReserva, TipoHabitacionPublico,
-  UnidadTerritorial,
+  SolicitudVehiculo, UnidadTerritorial, VehiculoReserva,
 } from './models';
 
 // Todas las llamadas de la app a la API del hotel. Las rutas mis-* solo devuelven datos del huésped de la sesión
@@ -20,6 +20,7 @@ export class HotelApiService {
   }
   private post<T>(url: string, body: unknown): Promise<T> { return firstValueFrom(this.http.post<T>(url, body)); }
   private put<T>(url: string, body: unknown): Promise<T> { return firstValueFrom(this.http.put<T>(url, body)); }
+  private delete<T>(url: string): Promise<T> { return firstValueFrom(this.http.delete<T>(url)); }
 
   // Cuenta (sin sesión)
   registrar(persona: DatosPersona, nombreUsuario: string, password: string) {
@@ -73,6 +74,18 @@ export class HotelApiService {
   preferenciaFactura(id: number, preferencia: PreferenciaFactura) {
     return this.put<PreferenciaFactura>(`/api/mis-reservas/${id}/facturacion`, preferencia);
   }
+
+  // Llave digital (solo el titular, después del check-in) y vehículo para el parqueo
+  llaves(id: number) { return this.get<LlaveHabitacion[]>(`/api/mis-reservas/${id}/llaves`); }
+  emitirLlave(id: number, idLinea: number) { return this.post<LlaveEmitida>(`/api/mis-reservas/${id}/llaves/${idLinea}`, {}); }
+  revocarLlave(id: number, idTarjeta: number) {
+    return this.post<void>(`/api/mis-reservas/${id}/llaves/tarjetas/${idTarjeta}/revocacion`, {});
+  }
+  vehiculos(id: number) { return this.get<VehiculoReserva[]>(`/api/mis-reservas/${id}/vehiculos`); }
+  registrarVehiculo(id: number, vehiculo: SolicitudVehiculo) {
+    return this.post<VehiculoReserva[]>(`/api/mis-reservas/${id}/vehiculos`, vehiculo);
+  }
+  eliminarVehiculo(id: number, idVehiculo: number) { return this.delete<VehiculoReserva[]>(`/api/mis-reservas/${id}/vehiculos/${idVehiculo}`); }
 
   // Servicio a la habitación
   habitacionesEstadia() { return this.get<HabitacionEstadia[]>('/api/mis-pedidos/habitaciones'); }

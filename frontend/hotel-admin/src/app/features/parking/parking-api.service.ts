@@ -62,6 +62,8 @@ export interface ParkingReservation {
   huesped: string;
   habitaciones: string | null;
   vehiculosDentro: number;
+  // Placas que el titular anunció desde la app de huéspedes
+  vehiculosAnunciados: string | null;
 }
 export interface SpaceData {
   codigo: string;

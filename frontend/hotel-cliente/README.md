@@ -2,7 +2,7 @@
 
 App móvil del lado del cliente: Angular 22 + Ionic 9 + Capacitor 9, con las mismas versiones y la misma forma de conectarse a la API que el panel `hotel-admin`. Es un proyecto aparte, con identificador propio `com.programacionv.hotel.cliente`.
 
-## Qué incluye (fases 1 y 2)
+## Qué incluye (fases 1 a 3)
 
 | Pestaña / pantalla | Endpoints que usa |
 | --- | --- |
@@ -13,8 +13,14 @@ App móvil del lado del cliente: Angular 22 + Ionic 9 + Capacitor 9, con las mis
 | Pedidos: menú, carrito, destino habitación/piscina/mesa, seguimiento y cancelación | `GET /api/mis-pedidos/habitaciones`, `GET /api/menu`, `GET/POST /api/mis-pedidos`, `POST …/cancelacion` |
 | Cuenta: registro, login, recuperar contraseña, perfil y foto | `/api/auth/*` (origen `APP`), `/api/perfil` |
 | Facturas y datos fiscales | `GET /api/mis-facturas`, `GET …/{id}/xml`, `GET/PUT /api/mis-datos-fiscales`, `GET /api/territorio-fiscal` |
+| Llave digital (solo el titular, después del check-in) | `GET /api/mis-reservas/{id}/llaves`, `POST …/llaves/{idLinea}`, `POST …/llaves/tarjetas/{idTarjeta}/revocacion` |
+| Vehículo para el parqueo (uno por habitación) | `GET/POST /api/mis-reservas/{id}/vehiculos`, `DELETE …/vehiculos/{idVehiculo}` |
 
-Fuera de esta entrega: la llave digital y el pre-registro del vehículo (migración 019) y las notificaciones push (migración 020).
+La llave y el vehículo requieren la migración 019 ([README_019](../../BaseDatos/Migraciones/README_019.md)). Falta: notificaciones push (migración 020).
+
+## Llave digital
+
+El QR contiene un token aleatorio que la API entrega una sola vez; la BD guarda su SHA-256 en `hab.TarjetaHabitacion` con código `APP-…`, y la cerradura lo valida con el mismo `POST /api/accesos/validar` de las tarjetas físicas. La app guarda el token en el teléfono y lo borra al cerrar sesión. Activarla en otro teléfono revoca la anterior; Recepción la ve en la lista de tarjetas y puede revocarla.
 
 ## Pago simulado
 

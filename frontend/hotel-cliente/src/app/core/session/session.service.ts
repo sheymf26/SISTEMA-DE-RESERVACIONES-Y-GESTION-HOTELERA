@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { RespuestaSesion, UsuarioSesion } from '../api/models';
+import { olvidarLlaves } from './llaves-guardadas';
 
 // Sesión de la app de huéspedes (origen APP): el access token vive en memoria y el refresh token
 // (rotativo, 7 días) en el almacenamiento privado de la app. La API revoca todo al cambiar la contraseña.
@@ -79,6 +80,7 @@ export class SessionService {
     this.token = null;
     this.expira = 0;
     localStorage.removeItem(CLAVE_REFRESH);
+    olvidarLlaves();
     this.usuarioActual.set(null);
   }
 

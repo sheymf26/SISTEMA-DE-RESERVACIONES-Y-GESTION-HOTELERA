@@ -349,6 +349,25 @@ Content-Type: application/json
 
 { "login": "cliente.prueba", "origen": "APP" }
 
+### Llave digital del titular (019): habitaciones de la reservación y llave vigente
+GET {{Hotel.Api_HostAddress}}/api/mis-reservas/1/llaves
+Authorization: Bearer {{token}}
+
+### Emitir llave (requiere check-in); el token del QR solo viene en esta respuesta y revoca la anterior
+POST {{Hotel.Api_HostAddress}}/api/mis-reservas/1/llaves/1
+Authorization: Bearer {{token}}
+
+### Vehículo anunciado: uno por habitación; el encargado lo ve al buscar la reservación en Parqueo
+POST {{Hotel.Api_HostAddress}}/api/mis-reservas/1/vehiculos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "placa": "BCD-123", "tipoVehiculo": "AUTOMOVIL", "descripcion": "Toyota Yaris gris" }
+
+###
+DELETE {{Hotel.Api_HostAddress}}/api/mis-reservas/1/vehiculos/1
+Authorization: Bearer {{token}}
+
 ###
 POST {{Hotel.Api_HostAddress}}/api/mis-reservas/1/cancelacion
 Authorization: Bearer {{token}}
