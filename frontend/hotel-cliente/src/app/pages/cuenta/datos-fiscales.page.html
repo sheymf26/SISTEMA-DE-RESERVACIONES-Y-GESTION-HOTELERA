@@ -1,0 +1,80 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/cuenta" text="" /></ion-buttons>
+    <ion-title>Datos fiscales</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="hc-page">
+    <p class="hc-muted">Úsalos cuando quieras factura electrónica a tu nombre o al de tu empresa.</p>
+
+    @if (cargando()) {
+      <div class="hc-center"><ion-spinner /></div>
+    } @else {
+      <form class="hc-form" (ngSubmit)="guardar()">
+        <div class="fila">
+          <ion-item lines="none">
+            <ion-select label="Tipo" labelPlacement="stacked" interface="popover" name="tipo" [(ngModel)]="datos.tipoIdentificacion">
+              <ion-select-option value="CEDULA">Física</ion-select-option>
+              <ion-select-option value="JURIDICA">Jurídica</ion-select-option>
+            </ion-select>
+          </ion-item>
+          <ion-item lines="none">
+            <ion-input label="Identificación" labelPlacement="stacked" name="identificacion" [(ngModel)]="datos.identificacion" maxlength="20" />
+          </ion-item>
+        </div>
+        <ion-item lines="none">
+          <ion-input [label]="datos.tipoIdentificacion === 'CEDULA' ? 'Nombre completo' : 'Razón social'" labelPlacement="stacked"
+            name="nombre" [(ngModel)]="datos.nombreRazonSocial" maxlength="160" />
+        </ion-item>
+        <ion-item lines="none">
+          <ion-input label="Nombre comercial (opcional)" labelPlacement="stacked" name="comercial" [(ngModel)]="datos.nombreComercial" maxlength="100" />
+        </ion-item>
+        <ion-item lines="none">
+          <ion-input label="Actividad económica (6 dígitos)" labelPlacement="stacked" inputmode="numeric" name="actividad"
+            [(ngModel)]="datos.codigoActividad" maxlength="6" />
+        </ion-item>
+        <ion-item lines="none">
+          <ion-select label="Provincia" labelPlacement="stacked" interface="popover" name="provincia" [(ngModel)]="datos.provincia"
+            (ionChange)="cambiarProvincia()">
+            @for (p of provincias(); track p.codigo) { <ion-select-option [value]="p.codigo">{{ p.nombre }}</ion-select-option> }
+          </ion-select>
+        </ion-item>
+        <ion-item lines="none">
+          <ion-select label="Cantón" labelPlacement="stacked" interface="popover" name="canton" [(ngModel)]="datos.canton"
+            [disabled]="!cantones().length" (ionChange)="cambiarCanton()">
+            @for (c of cantones(); track c.codigo) { <ion-select-option [value]="c.codigo">{{ c.nombre }}</ion-select-option> }
+          </ion-select>
+        </ion-item>
+        <ion-item lines="none">
+          <ion-select label="Distrito" labelPlacement="stacked" interface="popover" name="distrito" [(ngModel)]="datos.distrito"
+            [disabled]="!distritos().length">
+            @for (d of distritos(); track d.codigo) { <ion-select-option [value]="d.codigo">{{ d.nombre }}</ion-select-option> }
+          </ion-select>
+        </ion-item>
+        <ion-item lines="none">
+          <ion-input label="Otras señas (opcional)" labelPlacement="stacked" name="senas" [(ngModel)]="datos.otrasSenas" maxlength="300" />
+        </ion-item>
+        <div class="fila telefono">
+          <ion-item lines="none">
+            <ion-input label="Código país" labelPlacement="stacked" inputmode="numeric" name="pais" [(ngModel)]="datos.codigoPaisTelefono" maxlength="4" />
+          </ion-item>
+          <ion-item lines="none">
+            <ion-input label="Teléfono" labelPlacement="stacked" type="tel" name="telefono" [(ngModel)]="datos.telefono" maxlength="30" />
+          </ion-item>
+        </div>
+        <ion-item lines="none">
+          <ion-input label="Correo para la factura" labelPlacement="stacked" type="email" name="correo" [(ngModel)]="datos.correo" maxlength="150" />
+        </ion-item>
+
+        @if (error()) { <p class="hc-error" role="alert">{{ error() }}</p> }
+
+        <ion-button type="submit" expand="block" [disabled]="guardando()">
+          @if (guardando()) { <ion-spinner slot="start" name="crescent" /> }
+          {{ existente() ? 'Actualizar datos' : 'Guardar datos' }}
+        </ion-button>
+      </form>
+    }
+  </div>
+</ion-content>

@@ -17,6 +17,12 @@ public partial class HotelDbContext
             e.Property(x => x.PorcentajeNoShow).HasPrecision(5, 2);
             e.Property(x => x.RetencionNoShow).HasPrecision(12, 2);
         });
+        // Destino y lugar de entrega (012): columnas posteriores al scaffold, solo de lectura (los pedidos se crean por SP)
+        modelBuilder.Entity<Pedido>(e =>
+        {
+            e.Property<string>("Destino").HasMaxLength(12).IsUnicode(false).HasDefaultValue("HABITACION");
+            e.Property<string?>("Ubicacion").HasMaxLength(30).IsUnicode(false);
+        });
         // Persona puede sincronizar columnas conservadas del esquema anterior mediante un trigger.
         modelBuilder.Entity<Persona>().ToTable("Persona", "dbo", tabla => tabla.UseSqlOutputClause(false));
         modelBuilder.Entity<HabitacionFoto>(entity =>

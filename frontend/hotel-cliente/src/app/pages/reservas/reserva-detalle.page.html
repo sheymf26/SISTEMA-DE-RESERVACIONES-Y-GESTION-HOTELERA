@@ -1,0 +1,137 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/reservas" text="" /></ion-buttons>
+    <ion-title>{{ reserva()?.codigoReserva ?? 'Reserva' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="cargar($event)">
+    <ion-refresher-content />
+  </ion-refresher>
+
+  <div class="hc-page">
+    @if (cargando()) {
+      <div class="hc-center"><ion-spinner /></div>
+    } @else if (reserva(); as r) {
+      <section class="hc-card">
+        <div class="hc-row">
+          <span class="hc-eyebrow">{{ r.noches }} {{ r.noches === 1 ? 'noche' : 'noches' }}</span>
+          <span class="hc-estado" [class]="claseReserva(r.estado)">{{ estadoReserva(r.estado) }}</span>
+        </div>
+        <h2>{{ day(r.fechaEntrada) }} → {{ day(r.fechaSalida) }}</h2>
+        @if (r.estado === 'PENDIENTE') {
+          <p class="hc-info">Paga el anticipo de {{ money(r.saldoAnticipo) }} para confirmar tu reserva.</p>
+        }
+        @if (r.estado === 'CHECKIN') {
+          <p class="hc-info">¡Bienvenido! Ya puedes pedir a tu habitación desde la pestaña Pedidos.</p>
+        }
+        @if (puedePagar()) {
+          <ion-button expand="block" [routerLink]="['/reserva', r.idReserva, 'pagar']">
+            <ion-icon slot="start" name="card-outline" />
+            {{ r.estado === 'PENDIENTE' ? 'Pagar anticipo' : 'Pagar saldo' }}
+          </ion-button>
+        }
+      </section>
+
+      <h2 class="hc-section-title">Habitaciones</h2>
+      @for (l of r.habitaciones; track l.idReservaHabitacion) {
+        <section class="hc-card">
+          <div class="hc-row"><strong>{{ l.tipoHabitacion }}</strong><span>{{ l.habitacion }}</span></div>
+          <p class="hc-muted">
+            {{ l.adultos }} {{ l.adultos === 1 ? 'adulto' : 'adultos' }}@if (l.ninos) {, {{ l.ninos }} {{ l.ninos === 1 ? 'niño' : 'niños' }}}
+            · {{ l.noches }} noches · {{ money(l.precioNoche) }}/noche
+          </p>
+        </section>
+      }
+
+      <h2 class="hc-section-title">Resumen</h2>
+      <section class="hc-card">
+        <div class="hc-row"><span>Hospedaje</span><span>{{ money(r.subtotal) }}</span></div>
+        @if (r.montoDescuento > 0) {
+          <div class="hc-row"><span>Descuento {{ r.descuento ? '(' + r.descuento + ')' : '' }}</span><span>−{{ money(r.montoDescuento) }}</span></div>
+        }
+        <div class="hc-row"><span>Impuestos</span><span>{{ money(r.montoImpuesto) }}</span></div>
+        <div class="hc-row total"><span>Total</span><span>{{ money(r.total) }}</span></div>
+        <div class="hc-row"><span>Pagado</span><span>{{ money(r.montoPagado) }}</span></div>
+        <div class="hc-row"><strong>Saldo</strong><strong>{{ money(r.saldoTotal) }}</strong></div>
+      </section>
+
+      @if (r.planAbonos.length) {
+        <h2 class="hc-section-title">Plan de pagos</h2>
+        <section class="hc-card">
+          @for (a of r.planAbonos; track a.numero) {
+            <div class="hc-row">
+              <span>{{ a.concepto }} <span class="hc-muted">· vence {{ dateTime(a.fechaLimite) }}</span></span>
+              <span>{{ a.estado === 'PAGADO' ? 'Pagado' : money(a.saldoPendiente) }}</span>
+            </div>
+          }
+        </section>
+      }
+
+      @if (pagosValidos().length) {
+        <h2 class="hc-section-title">Pagos</h2>
+        <section class="hc-card">
+          @for (p of pagosValidos(); track p.idPago) {
+            <div class="hc-row">
+              <span>{{ movimiento(p.tipoMovimiento) }} <span class="hc-muted">· {{ dateTime(p.fecha) }}</span>
+                @if (p.referencia) { <br /><small class="hc-muted">{{ p.referencia }}</small> }
+              </span>
+              <span>{{ p.tipoMovimiento === 'REEMBOLSO' ? '−' : '' }}{{ money(p.monto) }}</span>
+            </div>
+          }
+        </section>
+      }
+
+      @if (r.cancelacion; as c) {
+        <h2 class="hc-section-title">Cancelación</h2>
+        <section class="hc-card">
+          <div class="hc-row"><span>Retenido ({{ c.porcentajeAplicado }} %)</span><span>{{ money(c.montoRetenido) }}</span></div>
+          <div class="hc-row"><span>A devolver</span><span>{{ money(c.montoReembolso) }}</span></div>
+          @if (r.devolucionCancelacion; as d) {
+            <p class="hc-muted">Devolución: {{ d.estado === 'PENDIENTE' ? 'en trámite' : d.estado.toLowerCase() }}.</p>
+          }
+        </section>
+      }
+
+      @if (abierta()) {
+        <h2 class="hc-section-title">¿Tienes un código promocional?</h2>
+        <div class="hc-form codigo">
+          <ion-item lines="none">
+            <ion-input label="Código" labelPlacement="stacked" [(ngModel)]="codigo" name="codigo" maxlength="30" />
+          </ion-item>
+          <ion-button [disabled]="trabajando() || !codigo.trim()" (click)="aplicarCodigo()">Aplicar</ion-button>
+        </div>
+
+        <h2 class="hc-section-title">Cancelar</h2>
+        <section class="hc-card">
+          @if (r.montoPagado > 0) {
+            <div class="hc-form">
+              <ion-item lines="none">
+                <ion-select label="Devolver lo que corresponda por" labelPlacement="stacked" interface="popover"
+                  [(ngModel)]="metodoReembolso" name="metodo">
+                  <ion-select-option value="TARJETA">La misma tarjeta</ion-select-option>
+                  <ion-select-option value="TRANSFERENCIA">Transferencia</ion-select-option>
+                  <ion-select-option value="SINPE">SINPE Móvil</ion-select-option>
+                </ion-select>
+              </ion-item>
+            </div>
+          }
+          <ion-button expand="block" fill="outline" color="danger" [disabled]="trabajando()" (click)="cancelar()">
+            Cancelar reserva
+          </ion-button>
+          <p class="hc-muted">Antes de confirmar verás cuánto se retiene según la política que aceptaste.</p>
+        </section>
+      }
+
+      @if (r.condicionesPolitica; as p) {
+        <details class="hc-card politica-aceptada">
+          <summary>Política de cancelación aceptada</summary>
+          <p class="politica">{{ p.descripcion }}</p>
+        </details>
+      }
+    } @else {
+      <p class="hc-error" role="alert">{{ error() }}</p>
+    }
+  </div>
+</ion-content>

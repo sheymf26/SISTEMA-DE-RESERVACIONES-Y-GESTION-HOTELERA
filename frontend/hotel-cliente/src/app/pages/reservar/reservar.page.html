@@ -1,0 +1,114 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/inicio" text="" /></ion-buttons>
+    <ion-title>Confirmar reserva</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="hc-page">
+    @if (!borrador.busqueda()) {
+      <div class="hc-empty">
+        <ion-icon name="calendar-outline" />
+        <p>Primero busca las fechas de tu estadía.</p>
+        <ion-button routerLink="/inicio">Buscar disponibilidad</ion-button>
+      </div>
+    } @else {
+      <section class="hc-card">
+        <span class="hc-eyebrow">Tu estadía</span>
+        <h2>{{ day(borrador.busqueda()!.entrada) }} → {{ day(borrador.busqueda()!.salida) }}</h2>
+        <p class="hc-muted">{{ noches() }} {{ noches() === 1 ? 'noche' : 'noches' }} · {{ borrador.personas() }} personas</p>
+      </section>
+
+      <h2 class="hc-section-title">Habitaciones</h2>
+      @for (l of borrador.lineas(); track $index; let i = $index) {
+        <section class="hc-card">
+          <div class="hc-row">
+            <strong>{{ l.tipo }}</strong>
+            @if (borrador.lineas().length > 1) {
+              <ion-button fill="clear" size="small" color="danger" (click)="borrador.quitar(i)" aria-label="Quitar habitación">
+                <ion-icon slot="icon-only" name="trash-outline" />
+              </ion-button>
+            }
+          </div>
+          <div class="hc-row">
+            <span>Adultos</span>
+            <span class="hc-qty">
+              <ion-button fill="outline" size="small" (click)="borrador.cambiar(i, 'adultos', -1)" aria-label="Menos adultos"><ion-icon slot="icon-only" name="remove-outline" /></ion-button>
+              <span>{{ l.adultos }}</span>
+              <ion-button fill="outline" size="small" (click)="borrador.cambiar(i, 'adultos', 1)" aria-label="Más adultos"><ion-icon slot="icon-only" name="add-outline" /></ion-button>
+            </span>
+          </div>
+          <div class="hc-row">
+            <span>Niños</span>
+            <span class="hc-qty">
+              <ion-button fill="outline" size="small" (click)="borrador.cambiar(i, 'ninos', -1)" aria-label="Menos niños"><ion-icon slot="icon-only" name="remove-outline" /></ion-button>
+              <span>{{ l.ninos }}</span>
+              <ion-button fill="outline" size="small" (click)="borrador.cambiar(i, 'ninos', 1)" aria-label="Más niños"><ion-icon slot="icon-only" name="add-outline" /></ion-button>
+            </span>
+          </div>
+          <p class="hc-muted">Capacidad máxima: {{ l.capacidadMaxima }} personas.</p>
+        </section>
+      }
+
+      @if (tiposParaAgregar().length) {
+        <details class="hc-card agregar">
+          <summary>Agregar otra habitación</summary>
+          @for (t of tiposParaAgregar(); track t.idTipoHabitacion) {
+            <ion-button expand="block" fill="outline" (click)="agregar(t)">
+              <ion-icon slot="start" name="add-outline" /> {{ t.tipo }} · {{ money(t.precioBaseNoche) }}/noche
+            </ion-button>
+          }
+        </details>
+      }
+
+      <h2 class="hc-section-title">Detalles</h2>
+      <div class="hc-form">
+        <ion-item lines="none">
+          <ion-input label="Código promocional (opcional)" labelPlacement="stacked" [(ngModel)]="codigo" name="codigo"
+            maxlength="30" autocapitalize="characters" />
+        </ion-item>
+        <ion-item lines="none">
+          <ion-textarea label="Comentarios para el hotel (opcional)" labelPlacement="stacked" [(ngModel)]="observaciones"
+            name="observaciones" maxlength="500" [autoGrow]="true" />
+        </ion-item>
+        <ion-item lines="none">
+          <ion-select label="Comprobante" labelPlacement="stacked" interface="popover" [(ngModel)]="modalidad" name="modalidad">
+            <ion-select-option value="NORMAL">Tiquete a mi nombre</ion-select-option>
+            <ion-select-option value="ELECTRONICA_SIMULADA">Factura electrónica con mis datos fiscales</ion-select-option>
+          </ion-select>
+        </ion-item>
+        @if (modalidad === 'ELECTRONICA_SIMULADA' && !cargando()) {
+          @if (perfilFiscal(); as pf) {
+            <p class="hc-info">Se facturará a {{ pf.nombreRazonSocial }} ({{ pf.identificacion }}).</p>
+          } @else {
+            <p class="hc-info">No tienes datos fiscales. <a routerLink="/datos-fiscales">Regístralos aquí</a> y vuelve.</p>
+          }
+        }
+      </div>
+
+      <h2 class="hc-section-title">Política de cancelación</h2>
+      <section class="hc-card">
+        @if (cargando()) {
+          <ion-spinner />
+        } @else if (politica(); as p) {
+          <p class="politica">{{ p.descripcion }}</p>
+          <ion-checkbox labelPlacement="end" justify="start" [(ngModel)]="aceptaPolitica" name="acepta">
+            Leí y acepto la política de cancelación
+          </ion-checkbox>
+        }
+      </section>
+
+      <p class="hc-info">
+        Al confirmar, la habitación queda apartada por unos minutos mientras pagas el anticipo. Si no se paga a tiempo, se libera.
+      </p>
+
+      @if (error()) { <p class="hc-error" role="alert">{{ error() }}</p> }
+
+      <ion-button class="hc-actions" expand="block" [disabled]="enviando() || cargando()" (click)="confirmar()">
+        @if (enviando()) { <ion-spinner slot="start" name="crescent" /> }
+        Confirmar y pagar anticipo
+      </ion-button>
+    }
+  </div>
+</ion-content>

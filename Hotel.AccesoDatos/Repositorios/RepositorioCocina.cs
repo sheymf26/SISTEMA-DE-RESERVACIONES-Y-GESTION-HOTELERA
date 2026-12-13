@@ -84,14 +84,16 @@ public sealed class RepositorioCocina(HotelDbContext db, EjecutorSp sp) : IRepos
     //Pedidos
 
     public async Task<int> CrearPedidoAsync(int idReservaHabitacion, string itemsJson, string? notas, int? idClienteSolicitante,
-                                            CancellationToken ct)
+                                            CancellationToken ct, string? destino = null, string? ubicacion = null)
     {
         var parametros = new DynamicParameters(new
         {
             IdReservaHabitacion = idReservaHabitacion,
             Items = itemsJson,
             Notas = notas,
-            IdClienteSolicitante = idClienteSolicitante
+            IdClienteSolicitante = idClienteSolicitante,
+            Destino = destino ?? "HABITACION",
+            Ubicacion = ubicacion
         });
         parametros.Add("IdPedido", dbType: DbType.Int32, direction: ParameterDirection.Output);
         await sp.EjecutarAsync("coc.sp_CrearPedido", parametros, ct);
@@ -163,6 +165,8 @@ public sealed class RepositorioCocina(HotelDbContext db, EjecutorSp sp) : IRepos
                 Cliente = x.IdReservaHabitacionNavigation.IdReservaNavigation.IdClienteNavigation.IdClienteNavigation.Nombre + " "
                           + x.IdReservaHabitacionNavigation.IdReservaNavigation.IdClienteNavigation.IdClienteNavigation.Apellidos,
                 x.Notas, x.MotivoCancelacion, x.Facturado,
+                Destino = EF.Property<string>(x, "Destino"),
+                Ubicacion = EF.Property<string?>(x, "Ubicacion"),
                 Lineas = x.PedidoDetalle.OrderBy(d => d.IdPedidoDetalle)
                     .Select(d => new LineaPedidoDto(d.IdProducto, d.IdProductoNavigation.Nombre, d.Cantidad, d.PrecioUnitario, d.Subtotal ?? 0))
                     .ToList(),
@@ -172,7 +176,7 @@ public sealed class RepositorioCocina(HotelDbContext db, EjecutorSp sp) : IRepos
             })
             .FirstAsync(ct);
         return new PedidoDto(seguimiento, p.IdReserva, p.CodigoReserva, p.Cliente, p.Notas, p.MotivoCancelacion, p.Facturado,
-                             p.Lineas, p.Historial);
+                             p.Lineas, p.Historial) { Destino = p.Destino, Ubicacion = p.Ubicacion };
     }
 
     public Task<int?> ObtenerClienteDePedidoAsync(int idPedido, CancellationToken ct) =>

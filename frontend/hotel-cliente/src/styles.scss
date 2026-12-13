@@ -1,0 +1,275 @@
+@import '@ionic/angular/css/core.css';
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/padding.css';
+@import '@ionic/angular/css/flex-utils.css';
+@import '@ionic/angular/css/display.css';
+
+// Misma identidad que el panel de administración (verde del hotel)
+:root {
+  --ion-color-primary: #083d2b;
+  --ion-color-primary-rgb: 8, 61, 43;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #073626;
+  --ion-color-primary-tint: #245b45;
+
+  --ion-color-secondary: #b8893b;
+  --ion-color-secondary-rgb: 184, 137, 59;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #a27934;
+  --ion-color-secondary-tint: #bf954f;
+
+  --ion-background-color: #f6f7f4;
+  --ion-text-color: #172b22;
+  --ion-toolbar-background: #ffffff;
+  --ion-item-background: #ffffff;
+  --ion-font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --hc-muted: #68766c;
+  --hc-border: #e2e6e2;
+  --hc-radius: 14px;
+}
+
+// Tarjetas y bloques reutilizados por todas las páginas
+.hc-card {
+  background: #fff;
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius);
+  padding: 16px;
+  margin: 0 0 14px;
+}
+
+.hc-card h2,
+.hc-card h3 {
+  margin: 0 0 6px;
+}
+
+.hc-eyebrow {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ion-color-secondary);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.hc-muted {
+  color: var(--hc-muted);
+  font-size: 0.9rem;
+}
+
+.hc-section-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 22px 0 10px;
+}
+
+.hc-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+.hc-row.total {
+  font-weight: 700;
+  border-top: 1px solid var(--hc-border);
+  margin-top: 6px;
+  padding-top: 10px;
+}
+
+.hc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.hc-chip {
+  font-size: 0.78rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef3ef;
+  color: var(--ion-color-primary);
+}
+
+.hc-estado {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef3ef;
+  color: var(--ion-color-primary);
+}
+
+.hc-estado.alerta { background: #fff4e0; color: #8a5a00; }
+.hc-estado.error { background: #fdeaea; color: #a12626; }
+.hc-estado.neutro { background: #eceeed; color: #4f5a53; }
+
+.hc-error {
+  color: #a12626;
+  background: #fdeaea;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  margin: 10px 0;
+}
+
+.hc-info {
+  color: #4f5a53;
+  background: #eef3ef;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  margin: 10px 0;
+}
+
+.hc-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--hc-muted);
+}
+
+.hc-empty ion-icon {
+  font-size: 48px;
+  color: var(--ion-color-primary-tint);
+  margin-bottom: 8px;
+}
+
+.hc-form ion-item {
+  --background: #fff;
+  --border-radius: 10px;
+  margin-bottom: 10px;
+  border: 1px solid var(--hc-border);
+  border-radius: 10px;
+}
+
+.hc-actions {
+  margin-top: 18px;
+}
+
+.hc-center {
+  display: flex;
+  justify-content: center;
+  padding: 30px;
+}
+
+.hc-page {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.hc-qty {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hc-qty span {
+  min-width: 22px;
+  text-align: center;
+  font-weight: 600;
+}
+
+// Formularios en dos columnas (vencimiento y CVV)
+.fila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.marca {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ion-color-primary);
+}
+
+.politica {
+  white-space: pre-line;
+  font-size: 0.9rem;
+  color: #3c4a41;
+}
+
+ion-radio-group ion-radio {
+  display: flex;
+  padding: 8px 0;
+}
+
+details.agregar summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ion-color-primary);
+  margin-bottom: 8px;
+}
+
+.otro {
+  margin-top: 10px;
+}
+
+.hc-info ion-icon {
+  vertical-align: -2px;
+}
+
+// Tarjetas que son enlaces (listas de reservas, pedidos y facturas)
+a.hc-card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+a.hc-card h3 {
+  font-size: 1.02rem;
+  margin: 2px 0 4px;
+}
+
+.saldo {
+  color: #8a5a00;
+}
+
+// Código promocional: campo y botón en la misma línea
+.hc-form.codigo {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  ion-item {
+    flex: 1;
+    margin-bottom: 0;
+  }
+}
+
+// Foto de perfil
+section.foto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+
+  img {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  ion-icon {
+    font-size: 96px;
+    color: var(--ion-color-primary-tint);
+  }
+
+  .cambiar {
+    color: var(--ion-color-primary);
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.fila.telefono {
+  grid-template-columns: 110px 1fr;
+}

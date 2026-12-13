@@ -1,0 +1,60 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/pedidos" text="" /></ion-buttons>
+    <ion-title>Pedido #{{ id() }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="hc-page">
+    @if (cargando()) {
+      <div class="hc-center"><ion-spinner /></div>
+    } @else if (pedido(); as p) {
+      <section class="hc-card">
+        <div class="hc-row">
+          <span class="hc-eyebrow">
+            @if (p.destino === 'HABITACION') { Habitación {{ p.seguimiento.habitacion }} }
+            @else { {{ destino(p.destino) }} · {{ p.ubicacion }} }
+          </span>
+          <span class="hc-estado" [class]="clasePedido(p.seguimiento.estado)">{{ estadoPedido(p.seguimiento.estado) }}</span>
+        </div>
+        @if (p.seguimiento.estado !== 'ENTREGADO' && p.seguimiento.estado !== 'CANCELADO') {
+          <ion-progress-bar [value]="(p.seguimiento.progreso ?? 0) / 100" />
+          @if (p.seguimiento.horaEstimadaEntrega) {
+            <p class="hc-muted">Entrega estimada: {{ dateTime(p.seguimiento.horaEstimadaEntrega) }}
+              @if (p.seguimiento.minutosRestantes !== null) { (unos {{ p.seguimiento.minutosRestantes }} min) }
+            </p>
+          }
+        }
+        @if (p.motivoCancelacion) { <p class="hc-muted">Motivo de cancelación: {{ p.motivoCancelacion }}</p> }
+      </section>
+
+      <h2 class="hc-section-title">Detalle</h2>
+      <section class="hc-card">
+        @for (l of p.lineas; track l.idProducto) {
+          <div class="hc-row"><span>{{ l.cantidad }} × {{ l.producto }}</span><span>{{ money(l.subtotal) }}</span></div>
+        }
+        <div class="hc-row total"><span>Subtotal</span><span>{{ money(p.seguimiento.subtotal) }}</span></div>
+        <div class="hc-row"><span>Cargo por servicio</span><span>{{ money(p.seguimiento.cargoServicio) }}</span></div>
+        <div class="hc-row"><span>Impuestos</span><span>{{ money(p.seguimiento.impuesto) }}</span></div>
+        <div class="hc-row total"><span>Total</span><span>{{ money(p.seguimiento.total) }}</span></div>
+        @if (p.notas) { <p class="hc-muted">Notas: {{ p.notas }}</p> }
+      </section>
+
+      <h2 class="hc-section-title">Seguimiento</h2>
+      <section class="hc-card">
+        @for (h of p.historial; track $index) {
+          <div class="hc-row"><span>{{ estadoPedido(h.estadoNuevo) }}</span><span class="hc-muted">{{ dateTime(h.fecha) }}</span></div>
+        }
+      </section>
+
+      @if (p.seguimiento.puedeCancelarse) {
+        <ion-button expand="block" fill="outline" color="danger" [disabled]="cancelando()" (click)="cancelar()">
+          Cancelar pedido
+        </ion-button>
+      }
+    } @else {
+      <p class="hc-error" role="alert">{{ error() }}</p>
+    }
+  </div>
+</ion-content>

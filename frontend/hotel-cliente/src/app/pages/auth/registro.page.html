@@ -1,0 +1,65 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start"><ion-back-button defaultHref="/login" text="" /></ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <section class="auth-hero">
+    <span class="hc-eyebrow">Nueva cuenta</span>
+    <h1>Regístrate</h1>
+    <p>Con tu cuenta podrás reservar y pagar desde el teléfono.</p>
+  </section>
+
+  <form class="hc-page ion-padding hc-form" (ngSubmit)="registrar()">
+    <ion-item lines="none">
+      <ion-input label="Nombre" labelPlacement="stacked" name="nombre" [(ngModel)]="persona.nombre" autocomplete="given-name" maxlength="60" />
+    </ion-item>
+    <ion-item lines="none">
+      <ion-input label="Apellidos" labelPlacement="stacked" name="apellidos" [(ngModel)]="persona.apellidos" autocomplete="family-name" maxlength="100" />
+    </ion-item>
+    <div class="fila">
+      <ion-item lines="none">
+        <ion-select label="Identificación" labelPlacement="stacked" interface="popover" name="tipo" [(ngModel)]="persona.tipoIdentificacion">
+          <ion-select-option value="CEDULA">Cédula</ion-select-option>
+          <ion-select-option value="DIMEX">DIMEX</ion-select-option>
+          <ion-select-option value="PASAPORTE">Pasaporte</ion-select-option>
+        </ion-select>
+      </ion-item>
+      <ion-item lines="none">
+        <ion-input label="Número" labelPlacement="stacked" name="identificacion" [(ngModel)]="persona.identificacion" maxlength="30" />
+      </ion-item>
+    </div>
+    <ion-item lines="none">
+      <ion-input label="Correo" labelPlacement="stacked" type="email" name="correo" [(ngModel)]="persona.correo" autocomplete="email" maxlength="150" />
+    </ion-item>
+    <ion-item lines="none">
+      <ion-input label="Teléfono (opcional)" labelPlacement="stacked" type="tel" name="telefono" [(ngModel)]="persona.telefono" autocomplete="tel" maxlength="30" />
+    </ion-item>
+    <ion-item lines="none">
+      <ion-input label="Usuario" labelPlacement="stacked" name="usuario" [(ngModel)]="nombreUsuario" autocomplete="username"
+        autocapitalize="off" spellcheck="false" maxlength="50" />
+    </ion-item>
+    <ion-item lines="none">
+      <ion-input label="Contraseña" labelPlacement="stacked" type="password" name="password" [(ngModel)]="password"
+        autocomplete="new-password" maxlength="128" helperText="Mínimo 8 caracteres, con letras y números.">
+        <ion-input-password-toggle slot="end" />
+      </ion-input>
+    </ion-item>
+    <ion-item lines="none">
+      <ion-input label="Confirmar contraseña" labelPlacement="stacked" type="password" name="confirmacion" [(ngModel)]="confirmacion"
+        autocomplete="new-password" maxlength="128" />
+    </ion-item>
+
+    @if (error()) { <p class="hc-error" role="alert">{{ error() }}</p> }
+
+    <ion-button type="submit" expand="block" [disabled]="enviando()">
+      @if (enviando()) { <ion-spinner slot="start" name="crescent" /> }
+      Crear cuenta
+    </ion-button>
+
+    <div class="links">
+      <span>¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></span>
+    </div>
+  </form>
+</ion-content>

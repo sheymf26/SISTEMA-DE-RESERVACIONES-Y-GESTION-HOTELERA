@@ -336,6 +336,19 @@ Content-Type: application/json
   "habitaciones": [ { "idTipoHabitacion": 2, "adultos": 2 } ]
 }
 
+### Pago con tarjeta (pasarela simulada; 4000 0000 0000 0002 simula un rechazo del banco)
+POST {{Hotel.Api_HostAddress}}/api/mis-reservas/1/pagos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "monto": 30000, "titular": "Ana Mora", "numeroTarjeta": "4242 4242 4242 4242", "mesVencimiento": 12, "anioVencimiento": 2030, "cvv": "123" }
+
+### Recuperación desde la app (el correo enlaza a Recuperacion:UrlRestablecerApp)
+POST {{Hotel.Api_HostAddress}}/api/auth/recuperar-password
+Content-Type: application/json
+
+{ "login": "cliente.prueba", "origen": "APP" }
+
 ###
 POST {{Hotel.Api_HostAddress}}/api/mis-reservas/1/cancelacion
 Authorization: Bearer {{token}}

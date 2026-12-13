@@ -71,7 +71,8 @@ public sealed class ServicioCocina(IRepositorioCocina repo, IRepositorioAprobaci
     //Pedido tomado por teléfono para la habitación de un huésped
     public async Task<PedidoDto> CrearPedidoAsync(SolicitudPedido s, CancellationToken ct)
     {
-        var id = await repo.CrearPedidoAsync(s.IdReservaHabitacion, ItemsJson(s), Limpiar(s.Notas), null, ct);
+        var id = await repo.CrearPedidoAsync(s.IdReservaHabitacion, ItemsJson(s), Limpiar(s.Notas), null, ct,
+            s.Destino, Limpiar(s.Ubicacion));
         return await ObtenerAsync(id, ct);
     }
 
@@ -114,7 +115,8 @@ public sealed class ServicioCocina(IRepositorioCocina repo, IRepositorioAprobaci
     //sp_CrearPedido verifica que la habitación sea de una estadía activa del mismo cliente
     public async Task<PedidoDto> CrearPropioAsync(SolicitudPedido s, CancellationToken ct)
     {
-        var id = await repo.CrearPedidoAsync(s.IdReservaHabitacion, ItemsJson(s), Limpiar(s.Notas), IdClienteActual, ct);
+        var id = await repo.CrearPedidoAsync(s.IdReservaHabitacion, ItemsJson(s), Limpiar(s.Notas), IdClienteActual, ct,
+            s.Destino, Limpiar(s.Ubicacion));
         return await ObtenerAsync(id, ct);
     }
 

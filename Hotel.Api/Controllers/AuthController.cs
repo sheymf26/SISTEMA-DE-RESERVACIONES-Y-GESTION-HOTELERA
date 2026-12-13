@@ -83,7 +83,9 @@ public sealed class AuthController(
     [EnableRateLimiting(LimiteAutenticacion.Politica)]
     public async Task<IActionResult> RecuperarPassword(SolicitudRecuperacion solicitud, CancellationToken ct)
     {
-        var url = configuracion["Recuperacion:UrlRestablecer"];
+        //Sin UrlRestablecerApp configurada se usa la pantalla web (también restablece la contraseña de un cliente)
+        var url = solicitud.Origen == Origenes.App ? configuracion["Recuperacion:UrlRestablecerApp"] : null;
+        if (string.IsNullOrWhiteSpace(url)) url = configuracion["Recuperacion:UrlRestablecer"];
         if (string.IsNullOrWhiteSpace(url)) url = "http://localhost:4200/restablecer-password";
         await autenticacion.SolicitarRecuperacionAsync(solicitud, url, Ip, ct);
         return Accepted();

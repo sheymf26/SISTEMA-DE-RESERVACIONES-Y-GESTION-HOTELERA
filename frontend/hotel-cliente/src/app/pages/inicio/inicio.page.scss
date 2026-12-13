@@ -1,0 +1,66 @@
+.hero {
+  background: linear-gradient(160deg, var(--ion-color-primary) 0%, var(--ion-color-primary-tint) 100%);
+  color: #fff;
+  padding: 26px 22px 56px;
+
+  h1 {
+    margin: 4px 0 8px;
+    font-size: 1.7rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    opacity: 0.85;
+  }
+}
+
+.buscador {
+  margin-top: -50px;
+  box-shadow: 0 10px 30px rgba(8, 61, 43, 0.12);
+
+  h2 {
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+  }
+}
+
+.cuenta {
+  p { margin: 0 0 10px; }
+  .botones { display: flex; gap: 8px; flex-wrap: wrap; }
+}
+
+.tipo {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 14px;
+
+  .foto {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+    background: #eef3ef;
+    display: grid;
+    place-items: center;
+    font-size: 30px;
+    color: var(--ion-color-primary);
+  }
+
+  h3 { font-size: 1.05rem; }
+  .hc-muted { margin: 0 0 6px; }
+
+  .detalle {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--hc-muted);
+
+    ion-icon {
+      vertical-align: -2px;
+    }
+  }
+
+  .precio {
+    margin: 10px 0 0;
+    color: var(--ion-color-primary);
+  }
+}

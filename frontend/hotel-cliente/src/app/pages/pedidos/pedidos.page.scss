@@ -1,0 +1,55 @@
+ion-segment {
+  margin-top: 8px;
+}
+
+ion-segment-button {
+  text-transform: none;
+  min-width: 0;
+}
+
+.ubicacion {
+  margin-top: 10px;
+}
+
+.productos {
+  padding: 4px 16px;
+}
+
+.producto {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hc-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  strong {
+    display: block;
+  }
+
+  p {
+    margin: 2px 0;
+  }
+
+  .precio {
+    color: var(--ion-color-primary);
+    font-weight: 600;
+  }
+}
+
+.carrito {
+  border-color: var(--ion-color-primary-tint);
+}
+
+.ver-pedido {
+  margin: 0 8px;
+}
+
+ion-progress-bar {
+  margin-top: 8px;
+  border-radius: 4px;
+}

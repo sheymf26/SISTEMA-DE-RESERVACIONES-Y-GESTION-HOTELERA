@@ -1,0 +1,49 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/inicio" text="" /></ion-buttons>
+    <ion-title>Disponibilidad</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="hc-page">
+    <p class="hc-muted">
+      {{ day(entrada()) }} → {{ day(salida()) }} · {{ noches }} {{ noches === 1 ? 'noche' : 'noches' }} ·
+      {{ personas() }} {{ personas() === '1' ? 'persona' : 'personas' }}
+    </p>
+
+    @if (cargando()) {
+      <div class="hc-center"><ion-spinner /></div>
+    } @else if (error()) {
+      <p class="hc-error" role="alert">{{ error() }}</p>
+      <ion-button fill="outline" (click)="cargar()">Reintentar</ion-button>
+    } @else {
+      @for (t of tipos(); track t.idTipoHabitacion) {
+        <article class="hc-card">
+          <span class="hc-eyebrow">{{ t.disponibles }} {{ t.disponibles === 1 ? 'disponible' : 'disponibles' }}</span>
+          <h3>{{ t.tipo }}</h3>
+          @if (t.descripcion) { <p class="hc-muted">{{ t.descripcion }}</p> }
+          <p class="hc-muted">
+            Hasta {{ t.capacidadMaxima }} personas · {{ t.cantidadCamas }} {{ t.tipoCama }}
+            @if (t.metrosCuadrados) { · {{ t.metrosCuadrados }} m² }
+          </p>
+          <div class="hc-row total">
+            <span>Estimado de la estadía</span>
+            <span>{{ money(t.subtotalEstimado) }}</span>
+          </div>
+          <p class="hc-muted">Antes de impuestos. Incluye la temporada y las personas indicadas.</p>
+          <ion-button expand="block" (click)="elegir(t)">
+            Reservar esta habitación
+            <ion-icon slot="end" name="arrow-forward-outline" />
+          </ion-button>
+        </article>
+      } @empty {
+        <div class="hc-empty">
+          <ion-icon name="calendar-outline" />
+          <p>No hay habitaciones para esas fechas y personas. Prueba con otras fechas.</p>
+          <ion-button fill="outline" (click)="cargar()">Buscar de nuevo</ion-button>
+        </div>
+      }
+    }
+  </div>
+</ion-content>

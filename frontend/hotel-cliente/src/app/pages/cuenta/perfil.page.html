@@ -1,0 +1,76 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/cuenta" text="" /></ion-buttons>
+    <ion-title>Mis datos</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="hc-page">
+    @if (session.usuario()?.debeCambiarPassword) {
+      <p class="hc-info">Por seguridad, cambia tu contraseña temporal antes de continuar.</p>
+    }
+
+    @if (cargando()) {
+      <div class="hc-center"><ion-spinner /></div>
+    } @else {
+      <section class="foto">
+        @if (foto()) {
+          <img [src]="foto()" alt="Tu foto de perfil" />
+        } @else {
+          <ion-icon name="person-circle-outline" aria-hidden="true" />
+        }
+        <label class="cambiar">
+          Cambiar foto
+          <input type="file" accept="image/jpeg,image/png,image/webp" (change)="elegirFoto($event)" hidden />
+        </label>
+      </section>
+
+      <form class="hc-form" (ngSubmit)="guardar()">
+        <ion-item lines="none">
+          <ion-input label="Nombre" labelPlacement="stacked" name="nombre" [(ngModel)]="datos.nombre" maxlength="60" />
+        </ion-item>
+        <ion-item lines="none">
+          <ion-input label="Apellidos" labelPlacement="stacked" name="apellidos" [(ngModel)]="datos.apellidos" maxlength="100" />
+        </ion-item>
+        <ion-item lines="none">
+          <ion-input label="Correo" labelPlacement="stacked" type="email" name="correo" [(ngModel)]="datos.correo" maxlength="150" />
+        </ion-item>
+        <ion-item lines="none">
+          <ion-input label="Teléfono" labelPlacement="stacked" type="tel" name="telefono" [(ngModel)]="datos.telefono" maxlength="30" />
+        </ion-item>
+        @if (error()) { <p class="hc-error" role="alert">{{ error() }}</p> }
+        <ion-button type="submit" expand="block" [disabled]="guardando()">
+          @if (guardando()) { <ion-spinner slot="start" name="crescent" /> }
+          Guardar cambios
+        </ion-button>
+      </form>
+    }
+
+    <h2 class="hc-section-title">Cambiar contraseña</h2>
+    <form class="hc-form" (ngSubmit)="cambiarPassword()">
+      <ion-item lines="none">
+        <ion-input label="Contraseña actual" labelPlacement="stacked" type="password" name="actual" [(ngModel)]="actual"
+          autocomplete="current-password" maxlength="128">
+          <ion-input-password-toggle slot="end" />
+        </ion-input>
+      </ion-item>
+      <ion-item lines="none">
+        <ion-input label="Contraseña nueva" labelPlacement="stacked" type="password" name="nueva" [(ngModel)]="nueva"
+          autocomplete="new-password" maxlength="128">
+          <ion-input-password-toggle slot="end" />
+        </ion-input>
+      </ion-item>
+      <ion-item lines="none">
+        <ion-input label="Confirmar contraseña nueva" labelPlacement="stacked" type="password" name="confirmacion"
+          [(ngModel)]="confirmacion" autocomplete="new-password" maxlength="128" />
+      </ion-item>
+      @if (errorPassword()) { <p class="hc-error" role="alert">{{ errorPassword() }}</p> }
+      <ion-button type="submit" expand="block" fill="outline" [disabled]="cambiando()">
+        <ion-icon slot="start" name="key-outline" />
+        Cambiar contraseña
+      </ion-button>
+      <p class="hc-muted">Al cambiarla se cierran tus sesiones en todos los dispositivos.</p>
+    </form>
+  </div>
+</ion-content>

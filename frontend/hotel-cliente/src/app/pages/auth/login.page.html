@@ -1,0 +1,38 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start"><ion-back-button defaultHref="/inicio" text="" /></ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <section class="auth-hero">
+    <span class="hc-eyebrow">Bienvenido</span>
+    <h1>Inicia sesión</h1>
+    <p>Consulta tus reservas, paga y pide a tu habitación.</p>
+  </section>
+
+  <form class="hc-page ion-padding hc-form" (ngSubmit)="entrar()">
+    <ion-item lines="none">
+      <ion-input label="Usuario o correo" labelPlacement="stacked" name="login" [(ngModel)]="login" autocomplete="username"
+        autocapitalize="off" spellcheck="false" maxlength="150" />
+    </ion-item>
+    <ion-item lines="none">
+      <ion-input label="Contraseña" labelPlacement="stacked" type="password" name="password" [(ngModel)]="password"
+        autocomplete="current-password" maxlength="128">
+        <ion-input-password-toggle slot="end" />
+      </ion-input>
+    </ion-item>
+
+    @if (error()) { <p class="hc-error" role="alert">{{ error() }}</p> }
+
+    <ion-button type="submit" expand="block" [disabled]="enviando()">
+      @if (enviando()) { <ion-spinner slot="start" name="crescent" /> }
+      Iniciar sesión
+    </ion-button>
+
+    <div class="links">
+      <a routerLink="/recuperar">¿Olvidaste tu contraseña?</a>
+      <span>¿No tienes cuenta? <a routerLink="/registro" [queryParams]="volver() ? { volver: volver() } : {}">Regístrate</a></span>
+    </div>
+  </form>
+</ion-content>

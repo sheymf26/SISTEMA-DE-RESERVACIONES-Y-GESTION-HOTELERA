@@ -1,0 +1,49 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Mis reservas</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="vista()" (ionChange)="vista.set($any($event.detail.value))">
+      <ion-segment-button value="proximas"><ion-label>Próximas</ion-label></ion-segment-button>
+      <ion-segment-button value="historial"><ion-label>Historial</ion-label></ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="cargar($event)">
+    <ion-refresher-content />
+  </ion-refresher>
+
+  <div class="hc-page">
+    @if (cargando()) {
+      <div class="hc-center"><ion-spinner /></div>
+    } @else if (error()) {
+      <p class="hc-error" role="alert">{{ error() }}</p>
+      <ion-button fill="outline" (click)="cargar()">Reintentar</ion-button>
+    } @else {
+      @for (r of visibles(); track r.idReserva) {
+        <a class="hc-card reserva" [routerLink]="['/reserva', r.idReserva]">
+          <div class="hc-row">
+            <span class="hc-eyebrow">{{ r.codigoReserva }}</span>
+            <span class="hc-estado" [class]="claseReserva(r.estado)">{{ estadoReserva(r.estado) }}</span>
+          </div>
+          <h3>{{ day(r.fechaEntrada) }} → {{ day(r.fechaSalida) }}</h3>
+          <p class="hc-muted">{{ r.habitaciones.join(', ') }}</p>
+          <div class="hc-row">
+            <span>Total {{ money(r.total) }}</span>
+            @if (r.saldoTotal > 0 && r.estado !== 'CANCELADA' && r.estado !== 'EXPIRADA') {
+              <strong class="saldo">Saldo {{ money(r.saldoTotal) }}</strong>
+            }
+          </div>
+        </a>
+      } @empty {
+        <div class="hc-empty">
+          <ion-icon name="calendar-outline" />
+          <p>{{ vista() === 'proximas' ? 'No tienes reservas próximas.' : 'Aún no hay reservas en tu historial.' }}</p>
+          @if (vista() === 'proximas') { <ion-button routerLink="/inicio">Reservar una habitación</ion-button> }
+        </div>
+      }
+    }
+  </div>
+</ion-content>

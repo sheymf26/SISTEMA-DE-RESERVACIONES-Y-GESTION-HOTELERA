@@ -65,9 +65,11 @@ public sealed record SolicitudCambioPassword(
     [Required(ErrorMessage = "Indique la contraseña nueva.")] string PasswordNueva,
     [StringLength(128)] string? Confirmacion = null);
 
-//"Olvidé mi contraseña": se acepta el nombre de usuario o el correo
+//"Olvidé mi contraseña": se acepta el nombre de usuario o el correo.
+//Origen APP = el enlace del correo lleva a la pantalla de la app de clientes (Recuperacion:UrlRestablecerApp)
 public sealed record SolicitudRecuperacion(
-    [Required(ErrorMessage = "Indique el usuario o el correo."), StringLength(150)] string Login);
+    [Required(ErrorMessage = "Indique el usuario o el correo."), StringLength(150)] string Login,
+    [RegularExpression("^(WEB|APP)$", ErrorMessage = "El origen debe ser WEB o APP.")] string? Origen = null);
 
 //Token = el que llegó en el enlace del correo
 public sealed record SolicitudRestablecerPassword(

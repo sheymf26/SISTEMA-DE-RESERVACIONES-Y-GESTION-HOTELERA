@@ -148,7 +148,8 @@ await using (var api = new ApiTemporal(clave))
         Verificar(modulo.StatusCode == HttpStatusCode.Unauthorized,
             $"GET {ruta}: la ruta existe y exige autenticación (401, no 404)");
     }
-    foreach (var ruta in new[] { "/api/reservas/1/cancelacion", "/api/reservas/1/devolucion-cancelacion", "/api/recepcion/reservas/1/checkin", "/api/recepcion/reservas/1/no-show" })
+    foreach (var ruta in new[] { "/api/reservas/1/cancelacion", "/api/reservas/1/devolucion-cancelacion", "/api/recepcion/reservas/1/checkin", "/api/recepcion/reservas/1/no-show",
+                                "/api/mis-reservas/1/pagos" })
     {
         using var financiero = await api.EnviarAsync(ruta, HttpMethod.Post, json: "{}");
         Verificar(financiero.StatusCode == HttpStatusCode.Unauthorized, $"POST {ruta}: exige autenticación antes de operar");

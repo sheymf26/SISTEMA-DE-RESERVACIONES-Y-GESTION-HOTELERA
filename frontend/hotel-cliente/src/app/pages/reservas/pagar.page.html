@@ -1,0 +1,98 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/reservas" text="" /></ion-buttons>
+    <ion-title>Pagar</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="hc-page">
+    @if (cargando()) {
+      <div class="hc-center"><ion-spinner /></div>
+    } @else if (reserva(); as r) {
+      <section class="hc-card">
+        <span class="hc-eyebrow">Reserva {{ r.codigoReserva }}</span>
+        <h2>{{ day(r.fechaEntrada) }} → {{ day(r.fechaSalida) }}</h2>
+        <div class="hc-row"><span>Total</span><span>{{ money(r.total) }}</span></div>
+        <div class="hc-row"><span>Pagado</span><span>{{ money(r.montoPagado) }}</span></div>
+        <div class="hc-row total"><span>Saldo</span><span>{{ money(r.saldoTotal) }}</span></div>
+        @if (minutosRestantes() !== null) {
+          <p class="hc-info">
+            <ion-icon name="time-outline" />
+            @if (minutosRestantes()! > 0) {
+              Tienes {{ minutosRestantes() }} {{ minutosRestantes() === 1 ? 'minuto' : 'minutos' }} para pagar el anticipo antes de que la habitación se libere.
+            } @else {
+              El plazo para pagar el anticipo está por vencer.
+            }
+          </p>
+        }
+      </section>
+
+      @if (r.saldoTotal <= 0) {
+        <p class="hc-info">Esta reserva ya está pagada por completo.</p>
+      } @else {
+        <h2 class="hc-section-title">¿Cuánto vas a pagar?</h2>
+        <section class="hc-card">
+          <ion-radio-group [(ngModel)]="opcion" name="opcion">
+            @if (r.saldoAnticipo > 0) {
+              <ion-radio value="ANTICIPO" labelPlacement="end" justify="start">
+                Anticipo ({{ r.porcentajeAnticipo }} %): <strong>{{ money(r.saldoAnticipo) }}</strong>
+              </ion-radio>
+            }
+            <ion-radio value="TOTAL" labelPlacement="end" justify="start">
+              Saldo total: <strong>{{ money(r.saldoTotal) }}</strong>
+            </ion-radio>
+            @if (r.saldoAnticipo <= 0) {
+              <ion-radio value="OTRO" labelPlacement="end" justify="start">Otro monto (abono)</ion-radio>
+            }
+          </ion-radio-group>
+          @if (opcion === 'OTRO') {
+            <div class="hc-form otro">
+              <ion-item lines="none">
+                <ion-input label="Monto en colones" labelPlacement="stacked" type="number" inputmode="decimal" min="1"
+                  [(ngModel)]="otroMonto" name="otro" />
+              </ion-item>
+            </div>
+          }
+        </section>
+
+        <h2 class="hc-section-title">Tarjeta</h2>
+        <form class="hc-form" (ngSubmit)="pagar()" autocomplete="off">
+          <ion-item lines="none">
+            <ion-input label="Nombre del titular" labelPlacement="stacked" name="titular" [(ngModel)]="titular"
+              maxlength="100" autocomplete="cc-name" />
+          </ion-item>
+          <ion-item lines="none">
+            <ion-input label="Número de tarjeta" labelPlacement="stacked" name="numero" inputmode="numeric"
+              autocomplete="cc-number" maxlength="23" [ngModel]="numero" (ngModelChange)="alEscribirNumero($event)" />
+            @if (marcaActual()) { <span slot="end" class="marca">{{ marcaActual() }}</span> }
+          </ion-item>
+          <div class="fila">
+            <ion-item lines="none">
+              <ion-input label="Vence (MM/AA)" labelPlacement="stacked" name="vence" inputmode="numeric" maxlength="5"
+                autocomplete="cc-exp" [ngModel]="vence" (ngModelChange)="alEscribirVence($event)" />
+            </ion-item>
+            <ion-item lines="none">
+              <ion-input label="CVV" labelPlacement="stacked" name="cvv" type="password" inputmode="numeric" maxlength="4"
+                autocomplete="cc-csc" [(ngModel)]="cvv" />
+            </ion-item>
+          </div>
+
+          <p class="hc-info">
+            <strong>Pago simulado:</strong> no se realiza ningún cobro real. Prueba con 4242 4242 4242 4242 (aprobada)
+            o 4000 0000 0000 0002 (rechazada), cualquier vencimiento futuro y CVV de 3 dígitos.
+          </p>
+
+          @if (error()) { <p class="hc-error" role="alert">{{ error() }}</p> }
+
+          <ion-button type="submit" expand="block" [disabled]="enviando()">
+            @if (enviando()) { <ion-spinner slot="start" name="crescent" /> } @else { <ion-icon slot="start" name="card-outline" /> }
+            Pagar {{ money(monto()) }}
+          </ion-button>
+        </form>
+      }
+    } @else {
+      <p class="hc-error" role="alert">{{ error() }}</p>
+    }
+  </div>
+</ion-content>

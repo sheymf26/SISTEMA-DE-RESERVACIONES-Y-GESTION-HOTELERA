@@ -4,6 +4,7 @@ using Hotel.LogicaNegocio.Reservas;
 using Hotel.LogicaNegocio.Seguridad;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Hotel.Api.Controllers;
 
@@ -124,6 +125,13 @@ public sealed class MisReservasController(ServicioReservas reservas) : Controlle
     [HttpPost("{id:int}/descuento")]
     public Task<ReservaDetalle> AplicarCodigo(int id, SolicitudDescuento solicitud, CancellationToken ct) =>
         reservas.AplicarCodigoPropioAsync(id, solicitud.Codigo, ct);
+
+    //Pago con tarjeta (pasarela simulada): con el anticipo cubierto la BD confirma la reservación
+    //Mismo límite por IP que el login: evita probar tarjetas en ráfaga
+    [HttpPost("{id:int}/pagos")]
+    [EnableRateLimiting(LimiteAutenticacion.Politica)]
+    public Task<ReservaDetalle> Pagar(int id, SolicitudPagoTarjeta solicitud, CancellationToken ct) =>
+        reservas.PagarPropiaAsync(id, solicitud, ct);
 
     [HttpGet("{id:int}/cancelacion")]
     public Task<CalculoCancelacion> SimularCancelacion(int id, CancellationToken ct) => reservas.SimularCancelacionPropiaAsync(id, ct);

@@ -120,6 +120,29 @@ public sealed class ServicioReservas(IRepositorioReservas repo, IUsuarioActual u
         return await ObtenerAsync(idReserva, ct);
     }
 
+    //App: el cliente paga con tarjeta (pasarela simulada). El tipo de movimiento lo decide el saldo:
+    //mientras falte anticipo es ANTICIPO (y debe cubrirlo completo para confirmar); si salda todo, PAGO_FINAL; si no, ABONO
+    public async Task<ReservaDetalle> PagarPropiaAsync(int idReserva, SolicitudPagoTarjeta s, CancellationToken ct)
+    {
+        await ExigirPropiaAsync(idReserva, ct);
+        var reserva = await ObtenerAsync(idReserva, ct);
+        if (reserva.Estado is not ("PENDIENTE" or "CONFIRMADA" or "CHECKIN"))
+            throw new ExcepcionNegocio(TipoError.Conflicto, "Esta reservación ya no recibe pagos.");
+        if (reserva.SaldoTotal <= 0)
+            throw new ExcepcionNegocio(TipoError.Conflicto, "La reservación ya está pagada por completo.");
+        if (s.Monto > reserva.SaldoTotal)
+            throw new ExcepcionNegocio(TipoError.Validacion, $"El monto supera el saldo pendiente de ₡{Monto(reserva.SaldoTotal)}.");
+        if (reserva.SaldoAnticipo > 0 && s.Monto < reserva.SaldoAnticipo)
+            throw new ExcepcionNegocio(TipoError.Validacion,
+                $"Para confirmar la reservación pague al menos el anticipo pendiente de ₡{Monto(reserva.SaldoAnticipo)}.");
+
+        var tipo = reserva.SaldoAnticipo > 0 ? "ANTICIPO" : s.Monto == reserva.SaldoTotal ? "PAGO_FINAL" : "ABONO";
+        //Costa Rica es UTC-6 todo el año (sin horario de verano)
+        var autorizacion = PasarelaPagoSimulada.Autorizar(s, DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-6)));
+        await repo.RegistrarPagoAsync(idReserva, new SolicitudPago(tipo, "TARJETA", s.Monto, autorizacion.Referencia), IdUsuario, ct);
+        return await ObtenerAsync(idReserva, ct);
+    }
+
     //Si era el pago que cubría el anticipo, la BD devuelve la reservación a PENDIENTE con un plazo nuevo para pagar
     public async Task<ReservaDetalle> AnularPagoAsync(int idReserva, int idPago, SolicitudAnulacionPago s, CancellationToken ct)
     {
@@ -212,6 +235,8 @@ public sealed class ServicioReservas(IRepositorioReservas repo, IUsuarioActual u
             : JsonSerializer.Deserialize<List<AmenidadDisponible>>(json) ?? [];
 
     private static string? Limpiar(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
+
+    private static string Monto(decimal monto) => monto.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-CR"));
 
     private static ExcepcionNegocio ReservaNoExiste() => new(TipoError.NoEncontrado, "La reservación no existe.");
 }
