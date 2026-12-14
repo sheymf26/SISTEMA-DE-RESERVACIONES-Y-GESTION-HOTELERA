@@ -53,7 +53,7 @@ Si se elige un proxy bajo el mismo origen en otro alojamiento, el runtime admite
 - Nombre: Sistema de Reservaciones y Gestión Hotelera.
 - Nombre corto: Gestión Hotelera.
 - Inicio: /login; modo standalone; tema verde oscuro y fondo blanco.
-- Iconos propios: public/icons/hotel.svg, hotel-192.png, hotel-512.png y hotel-180.png. El motivo de cama reutiliza el lenguaje visual de los iconos existentes del hotel.
+- Iconos de la marca Hotel Paraíso: public/favicon.ico, public/icons/favicon-64.png, hotel-192.png, hotel-512.png y hotel-180.png, más el logo en public/brand/. Se regeneran con Marca/generar_variantes.py.
 - Política: ngsw-config.json.
 - Registro: provideServiceWorker en app.config.ts, solo producción web; no en npm start ni en el WebView nativo de Capacitor.
 

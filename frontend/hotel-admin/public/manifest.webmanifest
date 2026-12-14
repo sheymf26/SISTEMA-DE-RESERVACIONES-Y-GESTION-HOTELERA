@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Sistema de Reservaciones y Gestión Hotelera",
-  "short_name": "Gestión Hotelera",
+  "name": "Hotel Paraíso · Administración",
+  "short_name": "Paraíso Admin",
   "lang": "es",
   "start_url": "/login",
   "scope": "/",

@@ -11,6 +11,8 @@ export const SERVIDOR_EN: Record<string, string> = {
   'El sistema está procesando otra reservación. Intente nuevamente.': 'The system is processing another booking. Please try again.',
   'No hay habitaciones disponibles para esas fechas y cantidad de personas (hotel lleno).':
     'There are no rooms available for those dates and number of guests (hotel full).',
+  'El tipo de habitación no existe o no está disponible.': 'That room type does not exist or is not available.',
+  'La cantidad de personas supera la capacidad máxima de ese tipo de habitación.': 'The number of guests exceeds the maximum capacity of that room type.',
   'La habitación seleccionada ya no está disponible para esas fechas.': 'The selected room is no longer available for those dates.',
   'Las fechas deben estar dentro de la reservación y ésta debe estar activa.': 'The dates must be within the booking, and the booking must be active.',
   'La cantidad de personas supera la capacidad máxima de la habitación.': 'The number of guests exceeds the room’s maximum capacity.',
@@ -84,6 +86,8 @@ export const SERVIDOR_EN: Record<string, string> = {
   'No se puede cambiar la habitación de un pedido.': 'The room of an order cannot be changed.',
   'El pedido no existe.': 'The order does not exist.',
   'El pedido ya está en preparación: la cancelación está bloqueada.': 'The order is already being prepared: it can no longer be cancelled.',
+  'El pedido ya fue entregado: no se puede cancelar.': 'The order has already been delivered: it can no longer be cancelled.',
+  'El pedido ya estaba cancelado.': 'The order was already cancelled.',
   'Indique la mesa o el lugar de entrega.': 'Enter the table or delivery spot.',
   'El producto no existe.': 'The item does not exist.',
   'La categoría no existe.': 'The category does not exist.',
@@ -165,6 +169,7 @@ export const SERVIDOR_EN: Record<string, string> = {
 
 // Mensajes con datos variables: [patrón en español, inglés con $1, $2...]
 export const VARIABLES_SERVIDOR: [RegExp, string][] = [
+  [/^No quedan habitaciones de tipo (.+) para esas fechas y cantidad de personas\.$/, 'There are no $1 rooms left for those dates and number of guests.'],
   [/^La estadía mínima es de (\d+) noche\(s\)\.$/, 'The minimum stay is $1 night(s).'],
   [/^Solo se puede reservar con un máximo de (\d+) días de anticipación\.$/, 'Bookings can be made at most $1 days in advance.'],
   [/^El servicio \((.+)\) está fuera de su horario de atención\.$/, 'The service ($1) is outside its opening hours.'],

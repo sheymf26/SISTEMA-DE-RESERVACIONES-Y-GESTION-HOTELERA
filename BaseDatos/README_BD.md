@@ -10,6 +10,9 @@ Antes de cambiar una base existente: detener la API, confirmar instancia y base,
 | --- | --- |
 | Base local con versiones 1–7 aplicadas | 008, 009, después 010 |
 | Instalación nueva o base creada con el script aprobado actual | `HotelDB_Proyecto.sql`, 001, 008, 009, 010 |
+| Instalación nueva completa (backend actual) | `HotelDB_Proyecto.sql`, 001, 008, 009, 010, 012 a 020 (011 es solo para el esquema legado) |
+| Instalación nueva completa en un solo archivo | `BaseDatos/HotelDB_Instalacion_Completa_v20.sql` (misma secuencia concatenada; solo en un servidor sin HotelDB) |
+| Producción (Hetzner, en 018) | 019 y 020, con `Precomprobacion_019_020.sql` antes: ver `BaseDatos/Migraciones/INTEGRACION_019_020.md` |
 | Base que ya tiene 009 | 010 |
 | Base antigua sin historial o parcialmente modificada | Revisar esquema y respaldo primero; aplicar 001 si faltan historial/fotografías y revisar 008 antes de ejecutarla |
 

@@ -80,7 +80,8 @@ async Task<int> Checkout(){await using var c=new SqlConnection(connection);await
 var checkouts=await Task.WhenAll(Checkout(),Checkout());
 Check(checkouts[0]==checkouts[1] && await sql.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM res.OperacionEstadia WHERE IdReserva=@live AND Tipo='CHECKOUT'",new{live})==1,"Dos check-out simultáneos devuelven el mismo comprobante y un solo movimiento");
 var departed=await Detail(live);
-Check(departed.Operacion is{Situacion:"CHECKOUT",CheckOutRealUtc:not null} && departed.FechaSalida==today.AddDays(1),"La salida anticipada cobra al menos la noche usada y registra salida real");
+// 020 (decisión del propietario): la salida anticipada cobra todas las noches reservadas; ya no recorta FechaSalida
+Check(departed.Operacion is{Situacion:"CHECKOUT",CheckOutRealUtc:not null} && departed.FechaSalida==checkedIn.FechaSalida,"La salida anticipada conserva las noches reservadas y registra salida real");
 Check(await sql.ExecuteScalarAsync<int>("SELECT EstadiasCompletadas FROM res.Cliente WHERE IdCliente=@id",new{id=checkedIn.Cliente.IdCliente})==clientStays+1,"Repetir salida no duplica la estadía completada del cliente");
 Check((await reception.ObtenerTarjetaAsync(card,default))!.Estado=="EXPIRADA" && await sql.ExecuteScalarAsync<string>("SELECT Estado FROM hab.Habitacion WHERE IdHabitacion=@room",new{room=checkedIn.Habitaciones[0].IdHabitacion})=="LIMPIEZA","El check-out vence tarjetas y deja la habitación en limpieza");
 

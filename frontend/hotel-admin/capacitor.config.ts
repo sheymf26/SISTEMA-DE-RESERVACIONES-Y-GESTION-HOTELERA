@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.programacionv.hotel.admin',
-  appName: 'Gestión Hotelera',
+  appName: 'Hotel Paraíso Admin',
   webDir: 'dist/hotel-admin/browser',
   server: {
     androidScheme: 'https',

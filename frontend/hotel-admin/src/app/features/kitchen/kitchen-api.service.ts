@@ -69,6 +69,19 @@ export interface OrderRequest {
   idReservaHabitacion: number;
   items: { idProducto: number; cantidad: number }[];
   notas: string | null;
+  destino?: 'HABITACION' | 'RESTAURANTE' | 'PISCINA';
+  ubicacion?: string | null;
+}
+// Menú público (productos disponibles) y estadías activas: lo que necesita el mesero para tomar un pedido
+export interface PublicMenuCategory {
+  idCategoria: number;
+  nombre: string;
+  productos: { idProducto: number; nombre: string; descripcion: string | null; precio: number; minutosPreparacion: number }[];
+}
+export interface ActiveStayOption {
+  idReservaHabitacion: number;
+  habitacion: string;
+  huesped: string;
 }
 
 // Tablero de cocina (/api/cocina) o de meseros (/api/servicio-habitacion)
@@ -122,7 +135,14 @@ export class KitchenApiService {
   cancel(id: number, motivo: string) {
     return this.http.post<Order>(`${BOARD_URL.cocina}/${id}/cancelacion`, { motivo });
   }
-  create(request: OrderRequest) {
-    return this.http.post<Order>(BOARD_URL.cocina, request);
+  // Cocina: pedido por teléfono; servicio: el mesero toma el pedido en mesa, piscina o habitación
+  create(request: OrderRequest, board: Board = 'cocina') {
+    return this.http.post<Order>(BOARD_URL[board], request);
+  }
+  publicMenu() {
+    return this.http.get<PublicMenuCategory[]>('/api/menu');
+  }
+  activeStays() {
+    return this.http.get<ActiveStayOption[]>('/api/cocteleria/estadias');
   }
 }

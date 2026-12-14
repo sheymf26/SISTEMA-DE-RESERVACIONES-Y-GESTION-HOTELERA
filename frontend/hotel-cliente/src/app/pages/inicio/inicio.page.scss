@@ -13,12 +13,19 @@
     margin: 0;
     opacity: 0.85;
   }
+
+  .hc-eyebrow {
+    color: var(--hc-gold-soft);
+  }
+}
+
+// La primera tarjeta (estadía activa o buscador) se monta sobre el encabezado
+.hc-page > .hc-card:first-child {
+  margin-top: -50px;
+  box-shadow: 0 10px 30px rgba(8, 61, 43, 0.12);
 }
 
 .buscador {
-  margin-top: -50px;
-  box-shadow: 0 10px 30px rgba(8, 61, 43, 0.12);
-
   h2 {
     font-size: 1.1rem;
     margin-bottom: 12px;

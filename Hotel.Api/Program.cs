@@ -50,6 +50,7 @@ if (!soloSondas) builder.Services.AddHostedService<EnvioHaciendaService>();
 //Envío de la cola de correos (dbo.ColaCorreo): SMTP en producción, archivos .eml en desarrollo
 builder.Services.Configure<OpcionesCorreo>(builder.Configuration.GetSection(OpcionesCorreo.Seccion));
 builder.Services.AddScoped<IEnviadorCorreo, EnviadorCorreoSmtp>();
+builder.Services.AddSingleton<IGeneradorPdfComprobante, ComprobantePdf>();
 if (!soloSondas) builder.Services.AddHostedService<EnvioCorreosService>();
 
 //Límite de peticiones por IP en login, registro y recuperación de contraseña (además del bloqueo por intentos fallidos)

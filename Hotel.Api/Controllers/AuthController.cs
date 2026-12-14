@@ -122,8 +122,10 @@ public sealed class AuthController(
             Response.Cookies.Append(CookieRefresh, sesion.RefreshToken, OpcionesCookie(
                 new DateTimeOffset(DateTime.SpecifyKind(sesion.RefreshExpira, DateTimeKind.Local))));
 
+        //Las dos expiraciones en UTC (la BD guarda la del refresh en hora local)
         return new RespuestaSesion(sesion.AccessToken, sesion.AccessExpira,
-            refreshEnCuerpo ? sesion.RefreshToken : null, sesion.RefreshExpira, sesion.Usuario);
+            refreshEnCuerpo ? sesion.RefreshToken : null,
+            DateTime.SpecifyKind(sesion.RefreshExpira, DateTimeKind.Local).ToUniversalTime(), sesion.Usuario);
     }
 
     private void BorrarCookie() => Response.Cookies.Delete(CookieRefresh, OpcionesCookie(null));

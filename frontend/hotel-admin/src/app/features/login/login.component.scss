@@ -13,21 +13,20 @@
   color: #fff;
 }
 
+// Logo de Hotel Paraíso sobre una tarjeta clara para que resalte en el verde
 .wordmark {
-  color: inherit;
-  font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  text-decoration: none;
+  align-self: flex-start;
+  display: block;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(201, 162, 39, 0.45);
 }
 
-.wordmark span {
+.wordmark img {
   display: block;
-  margin-top: 8px;
-  color: #b5c9bb;
-  font-size: 0.6rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
+  width: 150px;
+  height: auto;
 }
 
 .identity-content {
@@ -35,7 +34,7 @@
 }
 
 .identity .eyebrow {
-  color: #b5c9bb;
+  color: var(--gold-soft);
 }
 
 h1 {
@@ -48,8 +47,8 @@ h1 {
 
 .identity-rule {
   width: 46px;
-  height: 1px;
-  background: #9eb89e;
+  height: 2px;
+  background: var(--gold);
 }
 
 .identity-content p {
@@ -219,6 +218,10 @@ input::placeholder {
 
   .identity {
     padding: 26px;
+  }
+
+  .wordmark img {
+    width: 110px;
   }
 
   .identity-content {

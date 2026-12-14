@@ -66,7 +66,7 @@ public sealed class ServicioPlanilla(IRepositorioPlanilla repo, IRepositorioApro
         if (!await repo.CambiarEstadoAsync(idEmpleado, false, s.FechaSalida, ct)) throw EmpleadoNoExiste();
     }
 
-    //Reingreso: vuelve a estar activo, pero sus roles del sistema se asignan de nuevo a mano
+    //Reingreso: la BD le devuelve el rol de su puesto y reactiva su usuario (rh.trg_Empleado_Validar, 020)
     public async Task ReactivarAsync(int idEmpleado, CancellationToken ct)
     {
         if (!await repo.CambiarEstadoAsync(idEmpleado, true, null, ct)) throw EmpleadoNoExiste();

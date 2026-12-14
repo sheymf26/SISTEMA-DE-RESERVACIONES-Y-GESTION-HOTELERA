@@ -12,7 +12,7 @@
     {
       "name": "hotel-icons",
       "installMode": "lazy",
-      "resources": { "files": ["/icons/**"] }
+      "resources": { "files": ["/icons/**", "/brand/**", "/favicon.ico"] }
     }
   ],
   "dataGroups": [],
@@ -23,6 +23,7 @@
     "!/api/**",
     "!/assets/**",
     "!/icons/**",
+    "!/brand/**",
     "!/__/**"
   ]
 }

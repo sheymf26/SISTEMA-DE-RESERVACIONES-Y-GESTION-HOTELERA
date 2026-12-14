@@ -6,7 +6,7 @@
 @import '@ionic/angular/css/flex-utils.css';
 @import '@ionic/angular/css/display.css';
 
-// Misma identidad que el panel de administración (verde del hotel)
+// Identidad de Hotel Paraíso: verde del hotel y dorado del logo (igual que el panel)
 :root {
   --ion-color-primary: #083d2b;
   --ion-color-primary-rgb: 8, 61, 43;
@@ -31,6 +31,36 @@
   --hc-muted: #68766c;
   --hc-border: #e2e6e2;
   --hc-radius: 14px;
+  --hc-gold: #c9a227;
+  --hc-gold-soft: #e7d28a;
+}
+
+// Logo completo sobre una tarjeta blanca (los encabezados son verdes)
+.hc-logo {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(201, 162, 39, 0.45);
+
+  img {
+    display: block;
+    width: 112px;
+    height: auto;
+  }
+}
+
+// Nombre de la marca en las barras: "Paraíso" en cursiva como en el logo
+.hc-marca {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+
+  em {
+    color: var(--hc-gold-soft);
+    font-style: italic;
+  }
 }
 
 // Tarjetas y bloques reutilizados por todas las páginas

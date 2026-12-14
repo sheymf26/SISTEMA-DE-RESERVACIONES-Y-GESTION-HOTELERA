@@ -170,7 +170,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
 
   async saveParameter(p: Parameter, motivo: string | null): Promise<void> {
     const value = this.drafts()[p.clave];
-    const error = decimalError(value, 'Valor del parámetro', 0, 999999999, 4) ?? textError(motivo, 'el motivo', 500, false);
+    const error = decimalError(value, 'Valor del parámetro', 0, 999999999999, 4) ?? textError(motivo, 'el motivo', 500, false);
     if (error) return this.form.fail(error);
     if ((p.valorMinimo !== null && value < p.valorMinimo) || (p.valorMaximo !== null && value > p.valorMaximo))
       return this.form.fail(`${p.descripcion}: el valor debe estar entre ${p.valorMinimo ?? 0} y ${p.valorMaximo ?? '∞'}.`);

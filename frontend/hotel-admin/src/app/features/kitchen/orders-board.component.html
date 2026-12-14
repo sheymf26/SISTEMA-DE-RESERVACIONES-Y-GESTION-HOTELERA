@@ -2,7 +2,7 @@
   <h1>{{ title }}</h1>
   <div class="head-actions">
     @if (canCreate()) {
-      <button class="primary" type="button" (click)="startOrder()">+ Pedido por teléfono</button>
+      <button class="primary" type="button" (click)="startOrder()">{{ board === 'cocina' ? '+ Pedido por teléfono' : '+ Nuevo pedido' }}</button>
     }
     <button type="button" (click)="load()" [disabled]="list.busy()">Actualizar</button>
   </div>
@@ -16,7 +16,8 @@
   }
 </p>
 @if (notifications.disconnected()) { <p class="message error" role="status">Sin conexión de avisos. El estado puede estar desactualizado; se recuperará al reconectar.</p> }
-@if (form.error() && !selected()) { <p class="message error" role="alert">{{ form.error() }}</p> }
+@if (form.error() && !selected() && !creating()) { <p class="message error" role="alert">{{ form.error() }}</p> }
+@if (form.notice() && !selected() && !creating()) { <p class="message" role="status">{{ form.notice() }}</p> }
 
 @if (list.error()) {
   <div class="message error" role="alert">
@@ -131,7 +132,7 @@
 }
 
 @if (creating()) {
-  <app-dialog title="Pedido por teléfono" width="680px" [busy]="form.busy()" (closed)="creating.set(false)">
+  <app-dialog [title]="board === 'cocina' ? 'Pedido por teléfono' : 'Nuevo pedido'" width="680px" [busy]="form.busy()" (closed)="creating.set(false)">
     <form (ngSubmit)="submitOrder()">
       <fieldset [disabled]="form.busy()">
         <label>Habitación
@@ -142,6 +143,18 @@
             }
           </select>
         </label>
+        @if (board === 'servicio') {
+          <label>Destino
+            <select name="destination" [(ngModel)]="destination">
+              @for (d of destinations; track d.value) {<option [value]="d.value">{{ d.label }}</option>}
+            </select>
+          </label>
+          @if (destination !== 'HABITACION') {
+            <label>{{ destination === 'RESTAURANTE' ? 'Mesa' : 'Lugar' }}
+              <input name="place" [(ngModel)]="place" maxlength="30" [placeholder]="destination === 'RESTAURANTE' ? 'Mesa 4' : 'Camastro 12'" />
+            </label>
+          }
+        }
         <div class="add-item">
           <label>Producto
             <select name="product" [(ngModel)]="product">
@@ -179,7 +192,7 @@
       }
       <div class="actions">
         <button type="button" (click)="creating.set(false)" [disabled]="form.busy()">Cancelar</button>
-        <button class="primary" type="submit" [disabled]="form.busy() || !room || !cart().length">Enviar a cocina</button>
+        <button class="primary" type="submit" [disabled]="form.busy() || !room || !cart().length">{{ board === 'cocina' ? 'Enviar a cocina' : 'Registrar pedido' }}</button>
       </div>
     </form>
   </app-dialog>

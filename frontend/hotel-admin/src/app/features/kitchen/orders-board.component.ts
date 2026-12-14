@@ -90,7 +90,14 @@ export class OrdersBoardComponent implements OnInit, OnDestroy {
   readonly module = this.board === 'cocina' ? 'COCINA' : 'SERVICIO_HABITACION';
   readonly canMove = computed(() => this.session.can('puedeEditar', this.module));
   readonly canCancel = computed(() => this.board === 'cocina' && this.session.can('puedeAnular', 'COCINA'));
-  readonly canCreate = computed(() => this.board === 'cocina' && this.session.can('puedeCrear', 'COCINA'));
+  readonly canCreate = computed(() => this.session.can('puedeCrear', this.module));
+  readonly destinations = [
+    { value: 'RESTAURANTE', label: 'Mesa del restaurante' },
+    { value: 'PISCINA', label: 'Piscina' },
+    { value: 'HABITACION', label: 'Habitación' },
+  ] as const;
+  destination: 'HABITACION' | 'RESTAURANTE' | 'PISCINA' = 'RESTAURANTE';
+  place = '';
   reason = '';
   room: number | null = null;
   product: number | null = null;
@@ -198,7 +205,23 @@ export class OrdersBoardComponent implements OnInit, OnDestroy {
     this.product = null;
     this.quantity = 1;
     this.notes = '';
+    this.destination = this.board === 'servicio' ? 'RESTAURANTE' : 'HABITACION';
+    this.place = '';
     this.creating.set(true);
+    if (this.board === 'servicio') {
+      // Mesero: menú público y estadías activas (no necesita permisos de cocina ni de recepción)
+      await this.form.run(async () => {
+        const [menu, stays] = await Promise.all([
+          firstValueFrom(this.api.publicMenu()),
+          firstValueFrom(this.api.activeStays()),
+        ]);
+        this.products.set(menu.flatMap((cat) => cat.productos.map((p) => ({
+          ...p, idCategoria: cat.idCategoria, categoria: cat.nombre, stock: null, codigoCabys: null, disponible: true,
+        }))));
+        this.rooms.set(stays.map((s) => ({ idReservaHabitacion: s.idReservaHabitacion, label: `${s.habitacion} · ${s.huesped}` })));
+      });
+      return;
+    }
     await this.form.run(async () => {
       const [products, panel] = await Promise.all([
         firstValueFrom(this.api.products(null)),
@@ -243,14 +266,21 @@ export class OrdersBoardComponent implements OnInit, OnDestroy {
     if (error) return this.form.fail(error);
     if (this.cart().length > 30) return this.form.fail('El pedido admite como máximo 30 productos.');
     if (!this.room || !this.cart().length) return this.form.fail('Elige la habitación y al menos un producto.');
+    if (this.destination !== 'HABITACION' && !this.place.trim()) return this.form.fail('Indica la mesa o el lugar de entrega.');
     const ok = await this.form.run(() =>
       firstValueFrom(
         this.api.create({
           idReservaHabitacion: this.room!,
           items: this.cart().map((i) => ({ idProducto: i.product.idProducto, cantidad: i.cantidad })),
           notas: this.notes.trim() || null,
-        }),
+          destino: this.destination,
+          ubicacion: this.destination === 'HABITACION' ? null : this.place.trim(),
+        }, this.board),
       ),
+      // El pedido nace en cocina/bar: en servicio solo aparece al quedar empaquetado
+      this.board === 'servicio'
+        ? 'Pedido registrado. Cocina y bar ya lo ven; aparecerá aquí cuando esté listo para llevar.'
+        : 'Pedido registrado.',
     );
     if (ok) {
       this.creating.set(false);

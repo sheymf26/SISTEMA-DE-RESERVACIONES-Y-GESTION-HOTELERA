@@ -15,7 +15,7 @@ public sealed class OpcionesCorreo
     public string Modo { get; init; } = "Carpeta";                  // Carpeta (desarrollo: archivos .eml) o Smtp
     public string Carpeta { get; init; } = "App_Data/correos";
     public string Remitente { get; init; } = "no-responder@hotel.test";
-    public string NombreRemitente { get; init; } = "Hotel";
+    public string NombreRemitente { get; init; } = "Hotel Paraíso";
     public int SegundosIntervalo { get; init; } = 30;
     public string? SmtpHost { get; init; }
     public int SmtpPuerto { get; init; } = 587;
@@ -29,9 +29,11 @@ public sealed class EnviadorCorreoSmtp(IOptions<OpcionesCorreo> opciones, IHostE
 {
     private readonly OpcionesCorreo _o = opciones.Value;
 
-    public async Task EnviarAsync(string destinatario, string asunto, string cuerpo, CancellationToken ct)
+    public async Task EnviarAsync(string destinatario, string asunto, string cuerpo, IReadOnlyList<AdjuntoCorreo> adjuntos,
+                                  string? nombreRemitente, CancellationToken ct)
     {
-        using var mensaje = new MailMessage(new MailAddress(_o.Remitente, _o.NombreRemitente), new MailAddress(destinatario))
+        var nombre = string.IsNullOrWhiteSpace(nombreRemitente) ? _o.NombreRemitente : nombreRemitente.Trim();
+        using var mensaje = new MailMessage(new MailAddress(_o.Remitente, nombre, Encoding.UTF8), new MailAddress(destinatario))
         {
             Subject = asunto,
             Body = cuerpo,
@@ -40,6 +42,8 @@ public sealed class EnviadorCorreoSmtp(IOptions<OpcionesCorreo> opciones, IHostE
             BodyEncoding = Encoding.UTF8,
             BodyTransferEncoding = System.Net.Mime.TransferEncoding.QuotedPrintable   // legible al abrir el .eml
         };
+        foreach (var a in adjuntos)
+            mensaje.Attachments.Add(new Attachment(new MemoryStream(a.Contenido), a.Nombre, a.TipoMime));
         using var cliente = CrearCliente();
         await cliente.SendMailAsync(mensaje, ct);
     }

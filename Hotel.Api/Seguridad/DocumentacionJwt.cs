@@ -10,7 +10,7 @@ public sealed class DocumentacionJwt : IOpenApiDocumentTransformer
 
     public Task TransformAsync(OpenApiDocument documento, OpenApiDocumentTransformerContext contexto, CancellationToken ct)
     {
-        documento.Info.Title = "API del Sistema de Reservaciones y Gestión Hotelera";
+        documento.Info.Title = "API de Hotel Paraíso · Sistema de Reservaciones y Gestión Hotelera";
         documento.Info.Description = "Inicie sesión en POST /api/auth/login y use el accessToken como Bearer. " +
                                      "Los errores salen como ProblemDetails; los de la BD traen 'codigo' (50xxx).";
         documento.Components ??= new OpenApiComponents();

@@ -1,6 +1,6 @@
 <ion-header class="ion-no-border">
   <ion-toolbar color="primary">
-    <ion-title>{{ 'Hotel · Huéspedes' | t }}</ion-title>
+    <ion-title><span class="hc-marca">Hotel <em>Paraíso</em></span></ion-title>
     <ion-buttons slot="end">
       <ion-button (click)="alternarIdioma()" [attr.aria-label]="'Cambiar idioma' | t">{{ idioma() === 'es' ? 'EN' : 'ES' }}</ion-button>
     </ion-buttons>
@@ -13,6 +13,7 @@
   </ion-refresher>
 
   <section class="hero">
+    <span class="hc-logo"><img src="brand/logo-hotel-paraiso.png" alt="Hotel Paraíso" width="720" height="547" /></span>
     <span class="hc-eyebrow">{{ 'Bienvenido' | t }}{{ session.usuario() ? ', ' + session.usuario()!.nombre : '' }}</span>
     <h1>{{ 'Tu estadía empieza aquí.' | t }}</h1>
     <p>{{ 'Reserva, paga y pide a tu habitación desde el teléfono.' | t }}</p>

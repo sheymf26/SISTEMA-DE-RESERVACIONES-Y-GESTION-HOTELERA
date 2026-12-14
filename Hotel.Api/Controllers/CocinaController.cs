@@ -129,6 +129,15 @@ public sealed class PedidosServicioController(ServicioCocina cocina) : Controlle
     [Permiso(Modulos.ServicioHabitacion, AccionPermiso.Ver)]
     public Task<PedidoDto> Obtener(int id, CancellationToken ct) => cocina.ObtenerAsync(id, ct);
 
+    //El mesero toma el pedido (comida y bebida) en la mesa, la piscina o para la habitación
+    [HttpPost]
+    [Permiso(Modulos.ServicioHabitacion, AccionPermiso.Crear)]
+    public async Task<IActionResult> Crear(SolicitudPedido solicitud, CancellationToken ct)
+    {
+        var pedido = await cocina.CrearPedidoAsync(solicitud, ct);
+        return CreatedAtAction(nameof(Obtener), new { id = pedido.Seguimiento.IdPedido }, pedido);
+    }
+
     [HttpPut("{id:int}/estado")]
     [Permiso(Modulos.ServicioHabitacion, AccionPermiso.Editar)]
     public Task<PedidoDto> CambiarEstado(int id, SolicitudEstadoPedido solicitud, CancellationToken ct) =>

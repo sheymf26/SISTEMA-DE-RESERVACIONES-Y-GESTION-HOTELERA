@@ -65,7 +65,7 @@ const placeholder: Loader = () =>
 export const routes: Routes = [
   {
     path: 'login',
-    title: 'Iniciar sesión · Gestión Hotelera',
+    title: 'Iniciar sesión · Hotel Paraíso',
     loadComponent: () =>
       import('./features/login/login.component').then(
         (module) => module.LoginComponent,
@@ -74,13 +74,13 @@ export const routes: Routes = [
   // Recuperación de contraseña: públicas, el enlace del correo apunta a /restablecer-password?token=
   {
     path: 'recuperar-password',
-    title: 'Recuperar contraseña · Gestión Hotelera',
+    title: 'Recuperar contraseña · Hotel Paraíso',
     loadComponent: () =>
       import('./features/login/password-recovery.component').then((m) => m.PasswordRecoveryComponent),
   },
   {
     path: 'restablecer-password',
-    title: 'Restablecer contraseña · Gestión Hotelera',
+    title: 'Restablecer contraseña · Hotel Paraíso',
     loadComponent: () =>
       import('./features/login/password-recovery.component').then((m) => m.PasswordRecoveryComponent),
   },
@@ -96,7 +96,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       ...HOTEL_MODULES.map((module) => ({
         path: module.path,
-        title: `${module.label} · Gestión Hotelera`,
+        title: `${module.label} · Hotel Paraíso`,
         data: { label: module.label },
         loadComponent: PAGES[module.path] ?? placeholder,
       })),

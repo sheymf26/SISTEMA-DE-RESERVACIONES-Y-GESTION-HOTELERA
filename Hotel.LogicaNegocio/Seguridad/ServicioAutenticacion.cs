@@ -27,6 +27,9 @@ public sealed class ServicioAutenticacion(
             throw CuentaBloqueada(usuario.BloqueadoHasta);
 
         var passwordCorrecta = hasher.Verificar(usuario?.PasswordHash ?? HashFicticio, solicitud.Password);
+        //Cuenta desactivada con la contraseña correcta: no cuenta como intento fallido (no se bloquea al reactivarla)
+        if (passwordCorrecta && usuario is { Activo: false })
+            throw new ExcepcionNegocio(TipoError.Prohibido, "Su usuario está desactivado. Consulte con la administración del hotel.");
         var exitoso = usuario is { Activo: true } && passwordCorrecta;
 
         //Un solo contador para app y web; la BD bloquea la cuenta al llegar a MAX_INTENTOS_LOGIN

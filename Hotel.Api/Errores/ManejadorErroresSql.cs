@@ -80,7 +80,7 @@ public sealed class ManejadorErroresSql(
                 50200 or 50205 or 50220 or 50230 or 50257 or 50259 or 50260 or 50272 or 50280 or 50283 or 50290
                                               => (StatusCodes.Status404NotFound, "No encontrado"),
                 // 012: ocupado, repetido, ya resuelto o pendiente de otro paso
-                50201 or 50203 or 50204 or 50206 or 50223 or 50236 or 50238 or 50253 or 50261 or 50266 or 50267 or 50278 or 50294
+                50201 or 50203 or 50204 or 50206 or 50223 or 50236 or 50238 or 50253 or 50261 or 50266 or 50267 or 50269 or 50278 or 50294
                                               => (StatusCodes.Status409Conflict, "Conflicto"),
                 // 012: la operación requiere la aprobación del Jefe General
                 50263 or 50264 or 50265 or 50268 or 50277

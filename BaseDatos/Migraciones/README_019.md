@@ -20,7 +20,7 @@ No modifica datos existentes. Antes de empezar verifica que no haya tarjetas con
 
 ## Publicación
 
-`deploy/VerificarDespliegue/esquema-minimo.txt` pasa a **19**: la imagen nueva de la API no arranca contra una base en 18. Orden: aplicar 019 en Azure, registrar el esquema verificado en el servidor y luego publicar la API.
+`deploy/VerificarDespliegue/esquema-minimo.txt` está en **20** (019 y 020 se publican juntas): la imagen nueva de la API no arranca contra una base en 18. La base activa es la de Hetzner (SQL Server 2025 Express); Azure ya no se usa. Orden, precomprobación y recuperación: [INTEGRACION_019_020.md](INTEGRACION_019_020.md).
 
 ## Verificación hecha (LocalDB `HotelClienteApp`, copia de pruebas)
 

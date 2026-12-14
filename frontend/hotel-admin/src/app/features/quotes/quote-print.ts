@@ -48,7 +48,7 @@ export function quoteDocument(detail: QuoteDetail, hotel: HotelInfo | null, logo
 <header>
   <div>
     ${logo ? `<img src="${logo}" alt="">` : ''}
-    <h1>${esc(hotel?.nombreHotel ?? 'Hotel')}</h1>
+    <h1>${esc(hotel?.nombreHotel ?? 'Hotel Paraíso')}</h1>
     <div class="muted">${[hotel?.direccion, hotel?.telefono, hotel?.correo].filter(Boolean).map(esc).join(' · ')}</div>
   </div>
   <div style="text-align:right">

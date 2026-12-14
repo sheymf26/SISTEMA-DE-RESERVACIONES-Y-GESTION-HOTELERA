@@ -1,5 +1,8 @@
 <div class="brand">
-  <a routerLink="/dashboard" (click)="navigated.emit()">Gestión Hotelera<span>ADMINISTRACIÓN</span></a>
+  <a routerLink="/dashboard" (click)="navigated.emit()" aria-label="Hotel Paraíso, ir al inicio">
+    <img src="brand/simbolo-hotel-paraiso.png" alt="" width="320" height="223" />
+    <span class="brand-name">Hotel <em>Paraíso</em><small>ADMINISTRACIÓN</small></span>
+  </a>
   <button class="close-button" type="button" (click)="closeMenu.emit()" aria-label="Cerrar menú">
     <app-icon name="close" />
   </button>
@@ -21,4 +24,4 @@
   }
 </nav>
 
-<div class="sidebar-footer">Sistema de Gestión Hotelera</div>
+<div class="sidebar-footer">Hotel Paraíso · Sistema de gestión hotelera</div>

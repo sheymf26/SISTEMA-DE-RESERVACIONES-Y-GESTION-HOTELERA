@@ -6,7 +6,6 @@ export const EN: Record<string, string> = {
   ...SERVIDOR_EN,
 
   // Generales y pestañas
-  'Hotel · Huéspedes': 'Hotel · Guests',
   'Cambiar idioma': 'Change language',
   'Inicio': 'Home',
   'Reservas': 'Bookings',
