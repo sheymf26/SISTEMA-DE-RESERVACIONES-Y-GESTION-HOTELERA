@@ -11,7 +11,20 @@ try
 {
     var value=Environment.GetEnvironmentVariable("ConnectionStrings__HotelDB")??throw new InvalidOperationException();
     var config=new SqlConnectionStringBuilder(value);
-    if(config.InitialCatalog!="HotelDB"||!config.DataSource.Contains("hotel-sql-progra-2026.database.windows.net",StringComparison.OrdinalIgnoreCase)||config.TrustServerCertificate||config.Encrypt==SqlConnectionEncryptOption.Optional)throw new InvalidOperationException();
+    var destination=Environment.GetEnvironmentVariable("HOTEL_SQL_DESTINO")??"azure";
+    var azure=destination=="azure"&&System.Text.RegularExpressions.Regex.IsMatch(config.DataSource,
+        @"^(?:tcp:)?hotel-sql-progra-2026\.database\.windows\.net(?:,1433)?$",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    var hetzner=destination=="hetzner"&&config.DataSource=="tcp:172.17.0.1,11433"&&
+        config.HostNameInCertificate=="hotel-sql.hetzner.internal"&&config.ServerCertificate=="/run/hotel/sql-hetzner.crt"&&
+        File.Exists(config.ServerCertificate);
+    if(config.InitialCatalog!="HotelDB"||config.TrustServerCertificate||config.Encrypt==SqlConnectionEncryptOption.Optional||!(azure||hetzner))
+        throw new InvalidOperationException();
+    if(hetzner)
+    {
+        using var certificate=System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificateFromFile(config.ServerCertificate);
+        if(certificate.NotBefore.ToUniversalTime()>DateTime.UtcNow||certificate.NotAfter.ToUniversalTime()<DateTime.UtcNow)
+            throw new InvalidDataException();
+    }
     stage="conexion";
     await using var sql=new SqlConnection(value);await sql.OpenAsync();
     stage="esquema";

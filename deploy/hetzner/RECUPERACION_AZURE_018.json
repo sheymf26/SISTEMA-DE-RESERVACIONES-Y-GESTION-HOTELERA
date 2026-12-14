@@ -1,0 +1,107 @@
+{
+  "FechaLocal": "2026-12-14",
+  "Estado": "Oracle y Firebase operativos con HotelDB recuperada en Hetzner",
+  "Origen": {
+    "Servidor": "hotel-sql-progra-2026.database.windows.net",
+    "Base": "HotelDB",
+    "ConexionRechazadaSQL": 42119,
+    "Modificado": false,
+    "Respaldo": "HotelDB-antes-013-a1ec4f4f44324530bb2fc6a06df608bf.bacpac",
+    "PuntoRecuperacion": "2026-12-11T23:03:49-06:00",
+    "SHA256": "A5D47C82B63D0DC6D7569DA64C29B0F3CC39A0945A9E55CED7AAC01AB18A8B14",
+    "VersionRespaldo": 12,
+    "DatosPosterioresNoRecuperadosDeAzure": true
+  },
+  "Destino": {
+    "Servidor": "5.222.126.106",
+    "Motor": "SQL Server 2025 Express",
+    "Base": "HotelDB",
+    "EstadoAnterior": "ONLINE, vacía, sin tablas ni versiones",
+    "VersionFinal": 18,
+    "Aplicadas": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "Historial": "001–018",
+    "Tablas": 82,
+    "Procedimientos": 178,
+    "Habitaciones": 240,
+    "Usuarios": 2,
+    "Roles": 11,
+    "Empleados": 2,
+    "ReservacionesAlValidar": 1,
+    "PagosAlValidar": 1,
+    "TablasOriginalesComparadas": 65,
+    "RegistrosOriginalesConservados": 568,
+    "ComparacionSHA256Correcta": true,
+    "IntegridadValida": true,
+    "V2Activa": false
+  },
+  "Conexion": {
+    "SSHOracleAdministrativoVerificado": true,
+    "SSHHetznerRecuperacionVerificado": true,
+    "TunelPersistenteOracleHetzner": true,
+    "EscuchaOracle": "172.17.0.1:11433",
+    "DestinoRemoto": "127.0.0.1:1433",
+    "Regla1433ExternoIPv4IPv6": "DROP para interfaces distintas de lo",
+    "SQLNoPublicado": true,
+    "TLS": "Encrypt=Mandatory; validación por certificado fijado; TrustServerCertificate=False",
+    "RolApi": true,
+    "ApiSysadmin": false,
+    "ApiDbOwner": false,
+    "CredencialSQLAPIOriginalConservada": true,
+    "TunelSQLWindowsDetenido": true,
+    "ReadyTrasDetenerTunelWindows": 200,
+    "ConfianzaTemporalWindowsRetirada": true
+  },
+  "Publicacion": {
+    "SHA": "135d2f79d72b439186230478785cf9e2f5399eb1",
+    "ImagenAPIReutilizada": true,
+    "APIPublica": "https://hotel-api-cr.duckdns.org",
+    "Frontend": "https://sistema-del-hotel.web.app",
+    "FrontendModificado": false,
+    "Health": 200,
+    "Ready": 200,
+    "LecturasAutenticadasHTTP200": 9,
+    "SinToken": 401,
+    "CORSFirebaseCorrecto": true,
+    "ConfirmacionManualUsuario": "Ingresó con su cuenta habitual y abrió Dashboard, Recepción y Facturación",
+    "ReaperturaRollbackForzadoEnProduccion": false
+  },
+  "RespaldoFinal": {
+    "Archivo": "HotelDB_recuperada_018_002d214f6382420384fa7d41f701cdd5.bak",
+    "Bytes": 13855232,
+    "SHA256": "51D03E8069B92A78304A9DCBC94F903EB1C436147D4EF4EF9C60EDA01A92A3CD",
+    "BackupChecksum": true,
+    "RestoreVerifyOnly": true,
+    "CopiaWindowsSHA256Verificada": true,
+    "RestauracionCompletaDelBAKFinalEnsayada": false
+  },
+  "RespaldoAnterior": {
+    "Archivo": "mssql-anterior.tar.gz",
+    "Bytes": 7385704,
+    "SHA256": "0F3CD182FCF866AE471F60FA9DFA3AE2F0B9EDFA693D3ECB7A1A3783433D95D1",
+    "ArchivosVerificados": 53,
+    "CopiaWindowsSHA256Verificada": true
+  },
+  "Pruebas": {
+    "DesplegadorPython": 14,
+    "CompilacionOperador": true,
+    "CompilacionSonda": true,
+    "SondaLinuxRealContraHetzner": true,
+    "RegistrosFicticiosCreados": false,
+    "MigracionesEnAzure": false,
+    "Commits": false,
+    "Push": false,
+    "ReinicioCompletoServidoresEnsayado": false
+  },
+  "Pendientes": [
+    "Migraciones 019 y 020 / script final del compañero no disponibles localmente.",
+    "Recuperar o conciliar posibles cambios posteriores al respaldo cuando Azure vuelva a permitir lecturas o se aporte una exportación más reciente.",
+    "El push y la siguiente ejecución real de Actions quedan para el propietario. No se ejecutaron en esta intervención."
+  ]
+}
