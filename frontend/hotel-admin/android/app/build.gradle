@@ -22,6 +22,16 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    lint {
+        // AGP 9.4.1: SarifReporter.computeContext falla con ArrayIndexOutOfBoundsException.
+        // Solo se evita ese formato; el analisis, los errores y los informes HTML/XML/texto siguen activos.
+        sarifReport = false
+        htmlReport = true
+        xmlReport = true
+        textReport = true
+        abortOnError = true
+    }
+
     buildTypes {
         release {
             minifyEnabled true

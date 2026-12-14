@@ -520,3 +520,8 @@ BaseDatos/Pruebas/Definiciones_4_Procedimientos_Azure.sql
 *.pem
 *.key
 credencial*.xml
+
+# APK de prueba y evidencia generada: entregar localmente, no versionar binarios.
+/outputs/SistemaHotelero-Android-debug.apk
+/outputs/SistemaHotelero-Android-debug.apk.sha256
+/outputs/SistemaHotelero-Android-debug.json
