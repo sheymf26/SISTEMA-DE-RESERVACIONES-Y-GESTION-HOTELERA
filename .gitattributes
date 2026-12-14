@@ -10,3 +10,7 @@ Hotel.Api/Dockerfile text eol=lf
 # Preservar los bytes exactos de los scripts 013–018 cuyo SHA-256 acredita el ensayo.
 # Son SQL legibles; solo se evita convertir automáticamente sus finales de línea.
 BaseDatos/Migraciones/01[3-8]_*.sql -text whitespace=cr-at-eol
+
+# Preservar las migraciones 019/020 verificadas del paquete de entrega.
+BaseDatos/Migraciones/019_*.sql -text whitespace=cr-at-eol
+BaseDatos/Migraciones/020_*.sql -text whitespace=cr-at-eol

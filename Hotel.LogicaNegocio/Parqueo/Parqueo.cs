@@ -130,6 +130,7 @@ public sealed class ReservaParqueoDto
     public string Huesped { get; init; } = "";
     public string? Habitaciones { get; init; }
     public int VehiculosDentro { get; init; }
+    public string? VehiculosAnunciados { get; init; } // 019: placas que el titular registró en la app
 }
 
 public interface IRepositorioParqueo

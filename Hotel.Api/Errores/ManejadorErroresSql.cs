@@ -69,6 +69,9 @@ public sealed class ManejadorErroresSql(
                 50401                        => (StatusCodes.Status404NotFound, "No encontrado"),
                 50402                        => (StatusCodes.Status409Conflict, "Conflicto de operación"),
                 50410                        => (StatusCodes.Status409Conflict, "Pedido atendido por otro empleado"),
+                // 019: llave digital y vehículo del huésped
+                50445                        => (StatusCodes.Status404NotFound, "No encontrado"),
+                50440 or 50442 or 50443 or 50444 or 50447 or 50448 or 50449 => (StatusCodes.Status409Conflict, "Operación no permitida"),
                 50420 or 50422 or 50423 or 50424 or 50425 or 50427 => (StatusCodes.Status409Conflict, "Operación de estadía no permitida"),
                 50110 or 50111 or 50112       => (StatusCodes.Status401Unauthorized, "Sesión no válida"),
                 50030 or 50081 or 50094 or 50113 or 50132 or 50143 or 50144 or 50177 => (StatusCodes.Status404NotFound, "No encontrado"),
@@ -77,7 +80,7 @@ public sealed class ManejadorErroresSql(
                 50200 or 50205 or 50220 or 50230 or 50257 or 50259 or 50260 or 50272 or 50280 or 50283 or 50290
                                               => (StatusCodes.Status404NotFound, "No encontrado"),
                 // 012: ocupado, repetido, ya resuelto o pendiente de otro paso
-                50201 or 50203 or 50204 or 50206 or 50223 or 50236 or 50238 or 50253 or 50261 or 50266 or 50267 or 50278 or 50294
+                50201 or 50203 or 50204 or 50206 or 50223 or 50236 or 50238 or 50253 or 50261 or 50266 or 50267 or 50269 or 50278 or 50294
                                               => (StatusCodes.Status409Conflict, "Conflicto"),
                 // 012: la operación requiere la aprobación del Jefe General
                 50263 or 50264 or 50265 or 50268 or 50277

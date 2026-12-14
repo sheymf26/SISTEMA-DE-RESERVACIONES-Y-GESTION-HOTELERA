@@ -14,6 +14,7 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
     <PackageReference Include="Scalar.AspNetCore" Version="3.4.1" />
   </ItemGroup>
 
@@ -23,6 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Recursos/logo-hotel-paraiso.png" LogicalName="Hotel.Api.Recursos.logo-hotel-paraiso.png" />
     <Content Include="../deploy/VerificarDespliegue/esquema-minimo.txt" Link="esquema-minimo.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

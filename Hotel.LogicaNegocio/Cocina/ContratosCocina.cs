@@ -28,11 +28,14 @@ public sealed record ItemPedido(
     [Range(1, int.MaxValue, ErrorMessage = "Indique el producto.")] int IdProducto,
     [Range(1, 50, ErrorMessage = "La cantidad debe estar entre 1 y 50.")] short Cantidad);
 
-//IdReservaHabitacion: la habitación de la estadía activa que hace el pedido
+//IdReservaHabitacion: la habitación de la estadía activa que hace el pedido (y a cuya cuenta se carga).
+//Destino: HABITACION, o RESTAURANTE/PISCINA con Ubicacion (mesa o lugar); lo valida coc.sp_CrearPedido
 public sealed record SolicitudPedido(
     [Range(1, int.MaxValue, ErrorMessage = "Indique la habitación de la estadía.")] int IdReservaHabitacion,
     [Required, MinLength(1, ErrorMessage = "Agregue al menos un producto."), MaxLength(30)] List<ItemPedido> Items,
-    [StringLength(300)] string? Notas = null);
+    [StringLength(300)] string? Notas = null,
+    [RegularExpression("^(HABITACION|RESTAURANTE|PISCINA)$", ErrorMessage = "Destino: HABITACION, RESTAURANTE o PISCINA.")] string? Destino = null,
+    [StringLength(30)] string? Ubicacion = null);
 
 //Cocina: CONFIRMADO, EN_PREPARACION, EMPAQUETADO | Servicio a la habitación: EN_CAMINO, ENTREGADO
 public sealed record SolicitudEstadoPedido(
@@ -79,7 +82,12 @@ public sealed record CambioEstadoPedido(string? EstadoAnterior, string EstadoNue
 
 public sealed record PedidoDto(
     SeguimientoPedido Seguimiento, int IdReserva, string CodigoReserva, string Cliente, string? Notas,
-    string? MotivoCancelacion, bool Facturado, List<LineaPedidoDto> Lineas, List<CambioEstadoPedido> Historial);
+    string? MotivoCancelacion, bool Facturado, List<LineaPedidoDto> Lineas, List<CambioEstadoPedido> Historial)
+{
+    //HABITACION, RESTAURANTE o PISCINA; Ubicacion = mesa o lugar cuando no es la habitación
+    public string Destino { get; init; } = "HABITACION";
+    public string? Ubicacion { get; init; }
+}
 
 public sealed record PaginaPedidos(int Total, int Pagina, int Tamano, List<SeguimientoPedido> Items);
 

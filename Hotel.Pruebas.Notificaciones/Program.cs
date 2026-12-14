@@ -127,7 +127,9 @@ await sql.ExecuteAsync("UPDATE coc.Pedido SET Notas=Notas WHERE IdPedido=@order"
 Check((await repo.ListarAsync(chef,new(){Tipo="PEDIDO"},default)).Count(n=>n.Descripcion.Contains("#"+order+" ·"))==orderEvents.Count,"Actualizar sin cambio de negocio no duplica avisos de pedidos");
 await sql.ExecuteAsync("UPDATE coc.Pedido SET Estado='CONFIRMADO',FechaConfirmado=SYSDATETIME() WHERE IdPedido=@order",new{order},tx);
 Check((await repo.ResumenAsync(chef,default)).Modulos.Single(m=>m.Modulo=="cocina").Cantidad==pending-1,"Aceptar el pedido reduce el contador operativo para todos los cocineros");
-Check((await repo.ListarAsync(other,new(){Tipo="PEDIDO"},default)).Any(n=>n.Descripcion.Contains("#"+order+" · CONFIRMADO")),"El otro cocinero puede recuperar el cambio persistente tras desconectarse");
+// 020 (opción B del propietario): las etapas del pedido ya no generan avisos; el pedido nuevo sigue disponible para todos
+var otherEvents=await repo.ListarAsync(other,new(){Tipo="PEDIDO"},default);
+Check(otherEvents.Any(n=>n.Descripcion.Contains("#"+order+" ·")) && !otherEvents.Any(n=>n.Descripcion.Contains("#"+order+" · CONFIRMADO")),"El otro cocinero recupera el pedido tras desconectarse y las etapas no generan avisos");
 Check(!(await repo.ListarAsync(reception,new(){Tipo="PEDIDO"},default)).Any(n=>n.Descripcion.Contains("#"+order+" ·")),"Recepción sin permiso de Cocina no recibe los pedidos privados");
 
 // Corte de lectura: ni recordatorios futuros ni avisos que llegaron después del clic se marcan por accidente.

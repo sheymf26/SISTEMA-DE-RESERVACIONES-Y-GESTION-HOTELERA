@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
+if (args.Contains("--publicacion-020")) { await PruebasPublicacion020.EjecutarAsync(args); return; }
 if (args.Contains("--mantenimiento")) { await PruebasMantenimiento.EjecutarAsync(); return; }
 if (args.Contains("--mantenimiento-localdb")) { await PruebasMantenimiento.EjecutarSqlLocalAsync(); return; }
 var comprobaciones = ValidacionesFormularios.Ejecutar();
@@ -142,13 +143,15 @@ await using (var api = new ApiTemporal(clave))
     }
     Verificar(territorioInvalido.StatusCode == HttpStatusCode.BadRequest, "La API rechaza códigos territoriales inválidos sin consultar SQL");
     foreach (var ruta in new[] { "/api/reportes/resumen", "/api/recepcion/panel?fecha=2026-12-06",
-                                "/api/categorias-menu?incluirInactivas=true", "/api/productos-menu?incluirNoDisponibles=true" })
+                                "/api/categorias-menu?incluirInactivas=true", "/api/productos-menu?incluirNoDisponibles=true",
+                                "/api/mis-reservas/1/llaves", "/api/mis-reservas/1/vehiculos" })
     {
         using var modulo = await api.EnviarAsync(ruta);
         Verificar(modulo.StatusCode == HttpStatusCode.Unauthorized,
             $"GET {ruta}: la ruta existe y exige autenticación (401, no 404)");
     }
-    foreach (var ruta in new[] { "/api/reservas/1/cancelacion", "/api/reservas/1/devolucion-cancelacion", "/api/recepcion/reservas/1/checkin", "/api/recepcion/reservas/1/no-show" })
+    foreach (var ruta in new[] { "/api/reservas/1/cancelacion", "/api/reservas/1/devolucion-cancelacion", "/api/recepcion/reservas/1/checkin", "/api/recepcion/reservas/1/no-show",
+                                "/api/mis-reservas/1/pagos", "/api/mis-reservas/1/llaves/1", "/api/mis-reservas/1/vehiculos" })
     {
         using var financiero = await api.EnviarAsync(ruta, HttpMethod.Post, json: "{}");
         Verificar(financiero.StatusCode == HttpStatusCode.Unauthorized, $"POST {ruta}: exige autenticación antes de operar");

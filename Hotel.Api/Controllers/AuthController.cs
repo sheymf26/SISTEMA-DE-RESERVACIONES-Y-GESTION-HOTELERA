@@ -83,7 +83,9 @@ public sealed class AuthController(
     [EnableRateLimiting(LimiteAutenticacion.Politica)]
     public async Task<IActionResult> RecuperarPassword(SolicitudRecuperacion solicitud, CancellationToken ct)
     {
-        var url = configuracion["Recuperacion:UrlRestablecer"];
+        //Sin UrlRestablecerApp configurada se usa la pantalla web (también restablece la contraseña de un cliente)
+        var url = solicitud.Origen == Origenes.App ? configuracion["Recuperacion:UrlRestablecerApp"] : null;
+        if (string.IsNullOrWhiteSpace(url)) url = configuracion["Recuperacion:UrlRestablecer"];
         if (string.IsNullOrWhiteSpace(url)) url = "http://localhost:4200/restablecer-password";
         await autenticacion.SolicitarRecuperacionAsync(solicitud, url, Ip, ct);
         return Accepted();
@@ -120,8 +122,10 @@ public sealed class AuthController(
             Response.Cookies.Append(CookieRefresh, sesion.RefreshToken, OpcionesCookie(
                 new DateTimeOffset(DateTime.SpecifyKind(sesion.RefreshExpira, DateTimeKind.Local))));
 
+        //Las dos expiraciones en UTC (la BD guarda la del refresh en hora local)
         return new RespuestaSesion(sesion.AccessToken, sesion.AccessExpira,
-            refreshEnCuerpo ? sesion.RefreshToken : null, sesion.RefreshExpira, sesion.Usuario);
+            refreshEnCuerpo ? sesion.RefreshToken : null,
+            DateTime.SpecifyKind(sesion.RefreshExpira, DateTimeKind.Local).ToUniversalTime(), sesion.Usuario);
     }
 
     private void BorrarCookie() => Response.Cookies.Delete(CookieRefresh, OpcionesCookie(null));

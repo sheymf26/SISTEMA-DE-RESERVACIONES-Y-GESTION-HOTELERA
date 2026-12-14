@@ -16,7 +16,8 @@ public interface IRepositorioCocina
     Task<List<CategoriaMenuPublica>> ObtenerMenuPublicoAsync(CancellationToken ct);
 
     //Pedidos
-    Task<int> CrearPedidoAsync(int idReservaHabitacion, string itemsJson, string? notas, int? idClienteSolicitante, CancellationToken ct);
+    Task<int> CrearPedidoAsync(int idReservaHabitacion, string itemsJson, string? notas, int? idClienteSolicitante, CancellationToken ct,
+                               string? destino = null, string? ubicacion = null);
     Task CambiarEstadoAsync(int idPedido, string estado, int idUsuario, CancellationToken ct);
     Task CancelarAsync(int idPedido, string motivo, int? idClienteSolicitante, int? idUsuario, CancellationToken ct);
     Task<PaginaPedidos> ListarAsync(FiltroPedidos filtro, IReadOnlyCollection<string>? estados, CancellationToken ct);

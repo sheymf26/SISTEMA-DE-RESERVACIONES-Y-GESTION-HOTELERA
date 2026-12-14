@@ -36,6 +36,7 @@ public static class ServiciosLogicaNegocio
         services.AddScoped<ServicioCorreos>();
         // Migración 012
         services.AddScoped<ServicioParqueo>();
+        services.AddScoped<ServicioEstadiaCliente>(); // 019: llave digital y vehículo del huésped
         services.AddScoped<ServicioLimpieza>();
         services.AddScoped<ServicioMantenimiento>();
         services.AddScoped<ServicioCocteleria>();

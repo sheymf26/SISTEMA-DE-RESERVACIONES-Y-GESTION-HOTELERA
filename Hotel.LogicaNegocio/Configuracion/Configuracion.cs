@@ -19,8 +19,9 @@ public sealed record DatosHotel(
     [StringLength(300)] string? Direccion = null);
 
 public sealed record SolicitudParametro(
-    [Range(typeof(decimal), "0", "999999999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
-           ErrorMessage = "El valor no puede ser negativo.")] decimal Valor,
+    //Hasta 12 dígitos: la cédula jurídica del emisor (FE_IDENTIFICACION_EMISOR) tiene 10; el rango fino lo valida la BD
+    [Range(typeof(decimal), "0", "999999999999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
+           ErrorMessage = "El valor debe estar entre 0 y 999 999 999 999.")] decimal Valor,
     [StringLength(500)] string? Motivo = null);
 
 public sealed record DatosHorario(
