@@ -1,5 +1,7 @@
 # Recuperación Azure → Hetzner: esquema 018 operativo
 
+> Informe histórico de la recuperación inicial. La actualización posterior a 020 se documenta en [ACTUALIZACION_019_020.md](ACTUALIZACION_019_020.md).
+
 14 de diciembre de 2026, Costa Rica. [Evidencia agregada](RECUPERACION_AZURE_018.json).
 
 ## Resultado comprobado

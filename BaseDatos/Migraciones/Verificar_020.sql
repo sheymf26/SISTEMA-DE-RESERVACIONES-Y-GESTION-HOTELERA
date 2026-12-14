@@ -3,7 +3,18 @@ SET NOCOUNT ON;
 SELECT Version, Nombre FROM dbo.VersionEsquema WHERE Version IN (19, 20) ORDER BY Version;
 -- Objetos nuevos o redefinidos por 020 (Definicion020 = OK si ya tiene el cambio)
 SELECT v.Nombre, IIF(OBJECT_ID(v.Nombre) IS NULL, 'FALTA', 'OK') Existe,
-       IIF(OBJECT_DEFINITION(OBJECT_ID(v.Nombre)) LIKE '%020%' OR OBJECT_DEFINITION(OBJECT_ID(v.Nombre)) LIKE '%fn_Colones%'
+       -- Las tres rutinas siguientes no incluyen el comentario 020 ni fn_Colones.
+       -- Se comprueban sus instrucciones propias para evitar falsos ANTERIOR.
+       IIF((v.Nombre = 'fac.sp_AsignarMedioPago'
+            AND OBJECT_DEFINITION(OBJECT_ID(v.Nombre)) LIKE '%UPDATE f SET MedioPago = m.Codigo%'
+            AND OBJECT_DEFINITION(OBJECT_ID(v.Nombre)) LIKE '%p.TipoMovimiento <> ''REEMBOLSO''%')
+           OR (v.Nombre = 'res.sp_VerificarEsquemaAplicacion'
+               AND OBJECT_DEFINITION(OBJECT_ID(v.Nombre)) LIKE '%Version=@VersionRequerida%'
+               AND OBJECT_DEFINITION(OBJECT_ID(v.Nombre)) LIKE '%Version<@VersionRequerida%')
+           OR (v.Nombre = 'adm.sp_ExigirSinSolicitudPendiente'
+               AND OBJECT_DEFINITION(OBJECT_ID(v.Nombre)) LIKE '%THROW 50269%'
+               AND OBJECT_DEFINITION(OBJECT_ID(v.Nombre)) LIKE '%adm.SolicitudAprobacion%')
+           OR OBJECT_DEFINITION(OBJECT_ID(v.Nombre)) LIKE '%020%' OR OBJECT_DEFINITION(OBJECT_ID(v.Nombre)) LIKE '%fn_Colones%'
            OR OBJECT_DEFINITION(OBJECT_ID(v.Nombre)) LIKE '%RESERVA_NO_SHOW%'
            OR OBJECT_DEFINITION(OBJECT_ID(v.Nombre)) LIKE '%''N2'', ''es-CR''%'
            OR OBJECT_DEFINITION(OBJECT_ID(v.Nombre)) LIKE N'%[%][%] de penalización%', 'OK', 'ANTERIOR') Definicion020

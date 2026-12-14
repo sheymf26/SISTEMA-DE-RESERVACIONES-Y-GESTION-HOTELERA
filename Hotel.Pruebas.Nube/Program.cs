@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
+if (args.Contains("--publicacion-020")) { await PruebasPublicacion020.EjecutarAsync(args); return; }
 if (args.Contains("--mantenimiento")) { await PruebasMantenimiento.EjecutarAsync(); return; }
 if (args.Contains("--mantenimiento-localdb")) { await PruebasMantenimiento.EjecutarSqlLocalAsync(); return; }
 var comprobaciones = ValidacionesFormularios.Ejecutar();

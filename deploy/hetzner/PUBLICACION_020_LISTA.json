@@ -1,0 +1,135 @@
+{
+  "FechaCostaRica": "2026-12-14",
+  "PDFLinux": {
+    "Correcto": true,
+    "Comprobaciones": 14,
+    "Linux": true,
+    "Arquitectura": "X64",
+    "Pdf": [
+      {
+        "Caso": "normal",
+        "Bytes": 215131
+      },
+      {
+        "Caso": "electronica",
+        "Bytes": 223191
+      },
+      {
+        "Caso": "nota-credito",
+        "Bytes": 218764
+      }
+    ],
+    "RecuperacionAppWebFallback": true,
+    "SQL": false,
+    "SMTP": false,
+    "MemoriaMaximaBytes": 107667456,
+    "EstadoContenedor": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 0,
+      "Error": "",
+      "StartedAt": "2026-12-14T12:25:51.970679465Z",
+      "FinishedAt": "2026-12-14T12:25:53.451406469Z"
+    },
+    "ImagenRuntime": "sha256:d072dcf8cc1615757605a887616f591a1ae9428383f993eaed913198145adaef"
+  },
+  "ContenidoPDF": {
+    "Correcto": true,
+    "Casos": [
+      {
+        "Caso": "normal",
+        "Paginas": 1,
+        "TextoLegible": true,
+        "ColonesAcentosLogo": true,
+        "Ancho80mm": true
+      },
+      {
+        "Caso": "electronica",
+        "Paginas": 1,
+        "TextoLegible": true,
+        "ColonesAcentosLogo": true,
+        "Ancho80mm": true
+      },
+      {
+        "Caso": "nota-credito",
+        "Paginas": 1,
+        "TextoLegible": true,
+        "ColonesAcentosLogo": true,
+        "Ancho80mm": true
+      }
+    ],
+    "DatosReales": false
+  },
+  "RecuperacionAppURL": "https://sistema-del-hotel.web.app/restablecer-password",
+  "PantallaPublicaHTTP": 200,
+  "FlujosRecuperacion": [
+    "APP",
+    "WEB",
+    "APP sin URL especifica"
+  ],
+  "SQLSMTPEnPrueba": false,
+  "MarcadorOracle": {
+    "Correcto": true,
+    "MarcadorAnterior": 18,
+    "MarcadorFinal": 20,
+    "RespaldoMarcador": "/var/lib/hotel-api/cd/esquema-verificado.antes-020-20261214T122911Z.txt",
+    "PropietarioRoot": true,
+    "Permisos": "0600",
+    "BloqueoDesplegador": true,
+    "SondaSQL020": true,
+    "Habitaciones": 240,
+    "Health": 200,
+    "Ready": 200,
+    "ImagenSinCambios": "hotel-api:0a7f4644cea59ad0b5fc195622b6771c99959a6a",
+    "CredencialesSinCambios": true,
+    "MigracionesEjecutadas": false,
+    "Mantenimiento": false
+  },
+  "RevisionIntegracion": {
+    "Correcto": true,
+    "ArchivosBackendIgualesAlPaquete": 33,
+    "Ajustados": [
+      "Hotel.Api/appsettings.Production.json",
+      "Hotel.Pruebas.Nube/Program.cs"
+    ],
+    "Excluidos": [
+      "Hotel.Api/Hotel.Api.http"
+    ],
+    "BackendAutomatico": true,
+    "FrontendAutomatico": false,
+    "WorkflowModificado": false,
+    "ArchivosLocales": 47
+  },
+  "ContratoLocal": 20,
+  "VersionBaseVerificada": 20,
+  "PruebasPreviasConservadas": 360,
+  "PruebasDirigidasNuevas": 14,
+  "BackendAutomatico": true,
+  "FrontendAutomatico": false,
+  "WorkflowModificado": false,
+  "CommitPushEjecutados": false,
+  "DespliegueEjecutado": false,
+  "AzureModificado": false,
+  "DatosHotelModificados": false,
+  "LaboratorioWSL": "Detenido",
+  "ManifiestoCommit": "ARCHIVOS_COMMIT_020.txt",
+  "RevisionSecretos": {
+    "Correcto": true,
+    "ArchivosRevisados": 50,
+    "Hallazgos": 0,
+    "RespaldosClavesArtefactosIncluidos": 0,
+    "CredencialesConfiguracionPublica": 0,
+    "DiffCheck": true,
+    "IndiceSinModificar": true,
+    "HEAD": "0a7f4644cea59ad0b5fc195622b6771c99959a6a",
+    "Rama": "Pruebas",
+    "SQL019_SHA256": "90E3319741A479FE0140D48432880BD2669136769FF163A05E43C9DD80329C41",
+    "SQL020_SHA256": "30A1F6FCB8888405B3367F223A1C37296CAF616239164ACD0DAB5F573F757C32",
+    "FechaUtc": "2026-12-14T12:33:43.9661716Z"
+  }
+}
