@@ -11,6 +11,27 @@ cd=load('cd','deploy/oracle/cd/hotel-api-cd.py')
 changes=load('changes','deploy/ci/cambios.py')
 
 class DeployTests(unittest.TestCase):
+    def test_hetzner_monta_certificado_y_sonda_solo_lectura(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env=pathlib.Path(tmp)/'backend.env';env.write_text('HOTEL_SQL_DESTINO=hetzner\n')
+            cert=MagicMock();cert.is_symlink.return_value=False;cert.is_file.return_value=True
+            cert.stat.return_value=type('Info',(),{'st_uid':0,'st_mode':0o100644})()
+            with patch.object(cd,'ENV',env),patch.object(cd,'SQL_CERT',cert),patch.object(cd,'SQL_PROBE',cert):
+                normal=cd.sql_mounts()
+                probe=cd.sql_mounts(probe=True)
+            self.assertEqual(normal.count('--mount'),1)
+            self.assertEqual(probe.count('--mount'),2)
+            self.assertTrue(all(x.endswith(',readonly') for x in probe if x.startswith('type=bind')))
+            self.assertTrue(any('/app/comprobacion/VerificarDespliegue.dll' in x for x in probe))
+
+    def test_hetzner_rechaza_certificado_ausente_y_destino_desconocido(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env=pathlib.Path(tmp)/'backend.env';env.write_text('HOTEL_SQL_DESTINO=hetzner\n')
+            with patch.object(cd,'ENV',env),patch.object(cd,'SQL_CERT',pathlib.Path(tmp)/'ausente'):
+                with self.assertRaises(cd.DeployError):cd.sql_mounts()
+                env.write_text('HOTEL_SQL_DESTINO=otro\n')
+                with self.assertRaises(cd.DeployError):cd.sql_mounts()
+
     def test_frontend_no_docker(self):
         self.assertFalse(changes.changed(['frontend/hotel-admin/src/main.ts'],'backend'))
         self.assertTrue(changes.changed(['frontend/hotel-admin/src/main.ts'],'frontend'))

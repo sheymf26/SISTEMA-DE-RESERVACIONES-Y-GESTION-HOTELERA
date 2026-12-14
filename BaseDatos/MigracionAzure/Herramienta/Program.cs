@@ -49,6 +49,7 @@ async Task<List<Dictionary<string,object?>>> TargetIdentity(SqlConnection c){
 async Task AssertEmpty(SqlConnection c){var objects=await Scalar<int>(c,"SELECT COUNT(*) FROM sys.objects WHERE is_ms_shipped=0 AND type NOT IN ('S','IT')");if(objects!=0)throw new Exception($"Azure contiene {objects} objetos de usuario; se detiene sin sobrescribir ni borrar.");}
 
 try{
+ if(mode=="--hetzner"){await RecuperacionHetzner.EjecutarAsync(args.Skip(1).ToArray());return;}
  if(mode=="--intervencion-productiva"){await IntervencionProductiva.EjecutarAsync(privateRoot,ReadCredential,args.Skip(1).ToArray());return;}
  if(mode=="--revision-final-lectura"){await RevisionFinalAzure.EjecutarAsync(privateRoot,ReadCredential);return;}
  if(mode=="--respaldo-revision-final"){await RespaldoRevisionFinal.EjecutarAsync(privateRoot,ReadCredential);return;}

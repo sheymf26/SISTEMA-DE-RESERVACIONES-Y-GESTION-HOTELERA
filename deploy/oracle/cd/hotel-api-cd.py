@@ -5,6 +5,8 @@ import datetime, fcntl, hashlib, json, os, pathlib, re, signal, subprocess, sys,
 ROOT=pathlib.Path('/var/lib/hotel-api/cd')
 ENV=pathlib.Path('/etc/hotel-api/backend.env')
 PUBLIC='https://hotel-api-cr.duckdns.org'
+SQL_CERT=pathlib.Path('/etc/hotel-api/sql-hetzner.crt')
+SQL_PROBE=pathlib.Path('/usr/local/lib/hotel-api-cd/VerificarDespliegue.Hetzner.dll')
 
 class DeployError(Exception):
     def __init__(self,detail,*,stage=None,exit_code=None,error_type=None,sql_number=None,duration_ms=None,probe_ms=None):
@@ -100,6 +102,26 @@ def safe_env():
         if pairs.get(name+'__Habilitado','').lower()!='false':raise DeployError('Conservar tareas automáticas deshabilitadas hasta autorización separada')
     return hashlib.sha256(ENV.read_bytes()).hexdigest()
 
+def sql_mounts(probe=False):
+    # Solo el destino privado aprobado; los archivos son administrados por root.
+    if not ENV.exists():return []  # safe_env() rechaza un secreto ausente antes de publicar.
+    pairs=dict(line.split('=',1) for line in ENV.read_text().splitlines() if line and not line.startswith('#') and '=' in line)
+    target=pairs.get('HOTEL_SQL_DESTINO','azure')
+    if target=='azure':return []
+    if target!='hetzner':raise DeployError('Destino SQL no aprobado')
+    files=[(SQL_CERT,'/run/hotel/sql-hetzner.crt')]
+    if probe:files.append((SQL_PROBE,'/app/comprobacion/VerificarDespliegue.dll'))
+    args=[]
+    for source,destination in files:
+        try:
+            if source.is_symlink() or not source.is_file():raise ValueError()
+            info=source.stat()
+            if info.st_uid!=0 or info.st_mode&0o022:raise ValueError()
+        except (OSError,ValueError):
+            raise DeployError('Falta archivo SQL privado de confianza o sus permisos son incorrectos') from None
+        args+=['--mount','type=bind,src='+str(source)+',dst='+destination+',readonly']
+    return args
+
 def run_args(image,name='hotel-api',maintenance=None):
     closed=bool(maintenance_state()) if maintenance is None else maintenance
     args=['run','-d','--name',name,'--restart','unless-stopped','--publish','127.0.0.1:8080:8080',
@@ -112,13 +134,13 @@ def run_args(image,name='hotel-api',maintenance=None):
         args+=['--env','HOTEL_ESQUEMA_REQUERIDO=18']
         for worker in ('Mantenimiento','Hacienda','Correo','Notificaciones'):
             args+=['--env',worker+'__Habilitado=false']
-    return args+[image]
+    return args+sql_mounts()+[image]
 
 def preflight(image,required):
     # Solo SELECT: comprueba también el historial REAL, no solo el marcador administrativo.
     docker('run','--rm','--memory','192m','--memory-swap','192m','--cpus','0.5','--pids-limit','128',
            '--user','1654:1654','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges:true',
-           '--tmpfs','/tmp:rw,noexec,nosuid,size=32m','--env-file',str(ENV),
+           '--tmpfs','/tmp:rw,noexec,nosuid,size=32m','--env-file',str(ENV),*sql_mounts(probe=True),
            '--env','HOTEL_ESQUEMA_REQUERIDO='+str(required),'--entrypoint','dotnet',image,
            '/app/comprobacion/VerificarDespliegue.dll',timeout=150,probe=True)
 
