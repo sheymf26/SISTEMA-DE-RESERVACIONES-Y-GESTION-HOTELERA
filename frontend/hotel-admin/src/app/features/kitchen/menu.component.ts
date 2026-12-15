@@ -15,6 +15,7 @@ import { ApiAction } from '../../shared/action';
 import { DialogComponent } from '../../shared/dialog/dialog.component';
 import { CrcPipe } from '../../shared/format';
 import { KitchenApiService, MenuCategory, MenuProduct, ProductData } from './kitchen-api.service';
+import { menuPhoto } from './menu-photos';
 
 // Menú del restaurante: categorías, productos, precios, existencias y disponibilidad
 @Component({
@@ -26,6 +27,7 @@ import { KitchenApiService, MenuCategory, MenuProduct, ProductData } from './kit
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MenuComponent implements OnInit {
+  readonly photo = menuPhoto;
   private readonly api = inject(KitchenApiService);
   private readonly session = inject(ApiSessionService);
   readonly list = new ApiAction();

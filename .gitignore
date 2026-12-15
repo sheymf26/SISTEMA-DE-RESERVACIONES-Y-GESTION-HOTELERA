@@ -525,3 +525,6 @@ credencial*.xml
 /outputs/SistemaHotelero-Android-debug.apk
 /outputs/SistemaHotelero-Android-debug.apk.sha256
 /outputs/SistemaHotelero-Android-debug.json
+/outputs/SistemaHotelero-Android-presentacion-debug.apk
+/outputs/SistemaHotelero-Android-presentacion-debug.apk.sha256
+/outputs/SistemaHotelero-Android-presentacion-debug.json

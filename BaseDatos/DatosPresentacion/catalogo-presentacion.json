@@ -1,0 +1,621 @@
+{
+  "versionEsquema": 20,
+  "categoriasNuevas": [
+    {
+      "nombre": "Entradas",
+      "area": "COCINA"
+    }
+  ],
+  "productos": [
+    {
+      "clave": "omelette-vegetales",
+      "nombre": "Omelette de vegetales",
+      "categoria": "Desayunos",
+      "descripcion": "Ingredientes: huevo, tomate, cebolla, espinaca, queso. Saltear los vegetales y envolverlos en el omelette.",
+      "precio": 3900,
+      "minutosPreparacion": 12,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "huevo",
+        "tomate",
+        "cebolla",
+        "espinaca",
+        "queso"
+      ],
+      "preparacion": "Saltear los vegetales y envolverlos en el omelette.",
+      "busquedaFoto": "intitle:omelette -intitle:oyster -intitle:Cha-om -intitle:Stella"
+    },
+    {
+      "clave": "tostadas-francesas",
+      "nombre": "Tostadas francesas",
+      "categoria": "Desayunos",
+      "descripcion": "Ingredientes: pan, huevo, leche, canela, miel. Dorar el pan remojado y servir con miel.",
+      "precio": 3800,
+      "minutosPreparacion": 12,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "pan",
+        "huevo",
+        "leche",
+        "canela",
+        "miel"
+      ],
+      "preparacion": "Dorar el pan remojado y servir con miel.",
+      "busquedaFoto": "intitle:\"French toast\""
+    },
+    {
+      "clave": "huevos-rancheros",
+      "nombre": "Huevos rancheros",
+      "categoria": "Desayunos",
+      "descripcion": "Ingredientes: huevo, tortilla de maíz, frijoles, tomate, chile dulce. Servir los huevos sobre tortillas con frijoles y salsa de tomate.",
+      "precio": 4200,
+      "minutosPreparacion": 15,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "huevo",
+        "tortilla de maíz",
+        "frijoles",
+        "tomate",
+        "chile dulce"
+      ],
+      "preparacion": "Servir los huevos sobre tortillas con frijoles y salsa de tomate.",
+      "busquedaFoto": "intitle:\"Huevos rancheros\""
+    },
+    {
+      "clave": "croissant-huevo",
+      "nombre": "Croissant con huevo y queso",
+      "categoria": "Desayunos",
+      "descripcion": "Ingredientes: croissant, huevo, queso. Rellenar el croissant con huevo revuelto y queso.",
+      "precio": 3500,
+      "minutosPreparacion": 10,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "croissant",
+        "huevo",
+        "queso"
+      ],
+      "preparacion": "Rellenar el croissant con huevo revuelto y queso.",
+      "busquedaFoto": "intitle:croissant intitle:egg"
+    },
+    {
+      "clave": "casado-res",
+      "nombre": "Casado de res",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: res, arroz, frijoles, plátano maduro, ensalada. Cocinar la carne y servir con arroz, frijoles, maduro y ensalada.",
+      "precio": 7500,
+      "minutosPreparacion": 25,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "res",
+        "arroz",
+        "frijoles",
+        "plátano maduro",
+        "ensalada"
+      ],
+      "preparacion": "Cocinar la carne y servir con arroz, frijoles, maduro y ensalada.",
+      "busquedaFoto": "intitle:casado"
+    },
+    {
+      "clave": "casado-vegetariano",
+      "nombre": "Casado vegetariano",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: arroz, frijoles, vegetales, plátano maduro, ensalada. Servir los granos con vegetales salteados, maduro y ensalada.",
+      "precio": 5800,
+      "minutosPreparacion": 20,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "arroz",
+        "frijoles",
+        "vegetales",
+        "plátano maduro",
+        "ensalada"
+      ],
+      "preparacion": "Servir los granos con vegetales salteados, maduro y ensalada.",
+      "busquedaFoto": "intitle:casado vegetarian"
+    },
+    {
+      "clave": "arroz-pollo",
+      "nombre": "Arroz con pollo",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: arroz, pollo, zanahoria, arvejas, chile dulce, culantro. Cocer el arroz con pollo desmenuzado y vegetales.",
+      "precio": 6500,
+      "minutosPreparacion": 20,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "arroz",
+        "pollo",
+        "zanahoria",
+        "arvejas",
+        "chile dulce",
+        "culantro"
+      ],
+      "preparacion": "Cocer el arroz con pollo desmenuzado y vegetales.",
+      "busquedaFoto": "intitle:\"arroz con pollo\""
+    },
+    {
+      "clave": "pollo-plancha",
+      "nombre": "Pollo a la plancha",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: pechuga de pollo, arroz, vegetales, limón. Dorar la pechuga a la plancha y servir con arroz y vegetales.",
+      "precio": 7200,
+      "minutosPreparacion": 22,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "pechuga de pollo",
+        "arroz",
+        "vegetales",
+        "limón"
+      ],
+      "preparacion": "Dorar la pechuga a la plancha y servir con arroz y vegetales.",
+      "busquedaFoto": "intitle:\"grilled chicken\""
+    },
+    {
+      "clave": "pollo-hongos",
+      "nombre": "Pollo en salsa de hongos",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: pollo, champiñones, crema, arroz, ajo. Sellar el pollo y terminar en salsa cremosa de champiñones.",
+      "precio": 7900,
+      "minutosPreparacion": 25,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "pollo",
+        "champiñones",
+        "crema",
+        "arroz",
+        "ajo"
+      ],
+      "preparacion": "Sellar el pollo y terminar en salsa cremosa de champiñones.",
+      "busquedaFoto": "intitle:chicken intitle:mushroom"
+    },
+    {
+      "clave": "pescado-plancha",
+      "nombre": "Filete de pescado a la plancha",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: filete de pescado, limón, vegetales, arroz. Cocinar el filete a la plancha y acompañar con arroz y vegetales.",
+      "precio": 8500,
+      "minutosPreparacion": 25,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "filete de pescado",
+        "limón",
+        "vegetales",
+        "arroz"
+      ],
+      "preparacion": "Cocinar el filete a la plancha y acompañar con arroz y vegetales.",
+      "busquedaFoto": "intitle:\"grilled fish\""
+    },
+    {
+      "clave": "pasta-alfredo",
+      "nombre": "Pasta Alfredo",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: pasta, crema, mantequilla, queso parmesano. Cocer la pasta y mezclar con la salsa Alfredo.",
+      "precio": 6800,
+      "minutosPreparacion": 18,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "pasta",
+        "crema",
+        "mantequilla",
+        "queso parmesano"
+      ],
+      "preparacion": "Cocer la pasta y mezclar con la salsa Alfredo.",
+      "busquedaFoto": "intitle:\"fettuccine Alfredo\""
+    },
+    {
+      "clave": "pasta-bolonesa",
+      "nombre": "Pasta boloñesa",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: pasta, carne molida, tomate, cebolla, queso parmesano. Servir la pasta con salsa de carne y tomate.",
+      "precio": 7200,
+      "minutosPreparacion": 20,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "pasta",
+        "carne molida",
+        "tomate",
+        "cebolla",
+        "queso parmesano"
+      ],
+      "preparacion": "Servir la pasta con salsa de carne y tomate.",
+      "busquedaFoto": "intitle:\"spaghetti bolognese\""
+    },
+    {
+      "clave": "lasana-carne",
+      "nombre": "Lasaña de carne",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: pasta para lasaña, carne molida, tomate, bechamel, queso. Montar capas y hornear hasta gratinar.",
+      "precio": 7800,
+      "minutosPreparacion": 25,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "pasta para lasaña",
+        "carne molida",
+        "tomate",
+        "bechamel",
+        "queso"
+      ],
+      "preparacion": "Montar capas y hornear hasta gratinar.",
+      "busquedaFoto": "intitle:lasagne"
+    },
+    {
+      "clave": "hamburguesa-clasica",
+      "nombre": "Hamburguesa clásica",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: pan, torta de res, lechuga, tomate, cebolla. Cocinar la torta y montar la hamburguesa con los vegetales.",
+      "precio": 5200,
+      "minutosPreparacion": 18,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "pan",
+        "torta de res",
+        "lechuga",
+        "tomate",
+        "cebolla"
+      ],
+      "preparacion": "Cocinar la torta y montar la hamburguesa con los vegetales.",
+      "busquedaFoto": "intitle:hamburger -intitle:McDonald -intitle:diagram"
+    },
+    {
+      "clave": "hamburguesa-queso",
+      "nombre": "Hamburguesa con queso",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: pan, torta de res, queso cheddar, lechuga, tomate. Fundir el queso sobre la torta y montar la hamburguesa.",
+      "precio": 5800,
+      "minutosPreparacion": 18,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "pan",
+        "torta de res",
+        "queso cheddar",
+        "lechuga",
+        "tomate"
+      ],
+      "preparacion": "Fundir el queso sobre la torta y montar la hamburguesa.",
+      "busquedaFoto": "intitle:cheeseburger -intitle:McDonald"
+    },
+    {
+      "clave": "hamburguesa-bacon",
+      "nombre": "Hamburguesa con bacon",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: pan, torta de res, bacon, queso, lechuga, tomate. Dorar el bacon y montar la hamburguesa con queso.",
+      "precio": 6500,
+      "minutosPreparacion": 20,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "pan",
+        "torta de res",
+        "bacon",
+        "queso",
+        "lechuga",
+        "tomate"
+      ],
+      "preparacion": "Dorar el bacon y montar la hamburguesa con queso.",
+      "busquedaFoto": "intitle:burger intitle:bacon"
+    },
+    {
+      "clave": "pizza-queso",
+      "nombre": "Pizza de queso",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: masa de pizza, tomate, mozzarella, orégano. Pizza mediana de 25 cm; cubrir y hornear.",
+      "precio": 7200,
+      "minutosPreparacion": 25,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "masa de pizza",
+        "tomate",
+        "mozzarella",
+        "orégano"
+      ],
+      "preparacion": "Pizza mediana de 25 cm; cubrir y hornear.",
+      "busquedaFoto": "intitle:\"cheese pizza\""
+    },
+    {
+      "clave": "pizza-pepperoni",
+      "nombre": "Pizza de pepperoni",
+      "categoria": "Platos fuertes",
+      "descripcion": "Ingredientes: masa de pizza, tomate, mozzarella, pepperoni. Pizza mediana de 25 cm; cubrir y hornear.",
+      "precio": 8200,
+      "minutosPreparacion": 25,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "masa de pizza",
+        "tomate",
+        "mozzarella",
+        "pepperoni"
+      ],
+      "preparacion": "Pizza mediana de 25 cm; cubrir y hornear.",
+      "busquedaFoto": "intitle:\"pepperoni pizza\""
+    },
+    {
+      "clave": "papas-fritas",
+      "nombre": "Papas fritas",
+      "categoria": "Entradas",
+      "descripcion": "Ingredientes: papa, aceite, sal. Freír hasta dorar y sazonar.",
+      "precio": 2200,
+      "minutosPreparacion": 10,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "papa",
+        "aceite",
+        "sal"
+      ],
+      "preparacion": "Freír hasta dorar y sazonar.",
+      "busquedaFoto": "intitle:\"French fries\""
+    },
+    {
+      "clave": "nachos-queso",
+      "nombre": "Nachos con queso",
+      "categoria": "Entradas",
+      "descripcion": "Ingredientes: tortillas de maíz, queso, frijoles, pico de gallo. Cubrir los nachos con frijoles y queso; servir con pico de gallo.",
+      "precio": 3800,
+      "minutosPreparacion": 12,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "tortillas de maíz",
+        "queso",
+        "frijoles",
+        "pico de gallo"
+      ],
+      "preparacion": "Cubrir los nachos con frijoles y queso; servir con pico de gallo.",
+      "busquedaFoto": "intitle:nachos"
+    },
+    {
+      "clave": "ensalada-cesar",
+      "nombre": "Ensalada César",
+      "categoria": "Entradas",
+      "descripcion": "Ingredientes: lechuga, crutones, queso parmesano, aderezo César. Mezclar la lechuga con aderezo y terminar con crutones y queso.",
+      "precio": 4500,
+      "minutosPreparacion": 12,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "lechuga",
+        "crutones",
+        "queso parmesano",
+        "aderezo César"
+      ],
+      "preparacion": "Mezclar la lechuga con aderezo y terminar con crutones y queso.",
+      "busquedaFoto": "intitle:\"Caesar salad\""
+    },
+    {
+      "clave": "crema-vegetales",
+      "nombre": "Crema de vegetales",
+      "categoria": "Entradas",
+      "descripcion": "Ingredientes: zanahoria, papa, calabaza, leche, cebolla. Cocer los vegetales, licuar y terminar la crema.",
+      "precio": 2900,
+      "minutosPreparacion": 15,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "zanahoria",
+        "papa",
+        "calabaza",
+        "leche",
+        "cebolla"
+      ],
+      "preparacion": "Cocer los vegetales, licuar y terminar la crema.",
+      "busquedaFoto": "intitle:\"vegetable soup\""
+    },
+    {
+      "clave": "cheesecake-fresa",
+      "nombre": "Cheesecake de fresa",
+      "categoria": "Postres",
+      "descripcion": "Ingredientes: queso crema, galleta, fresa, azúcar. Servir una porción refrigerada con cobertura de fresa.",
+      "precio": 3400,
+      "minutosPreparacion": 5,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "queso crema",
+        "galleta",
+        "fresa",
+        "azúcar"
+      ],
+      "preparacion": "Servir una porción refrigerada con cobertura de fresa.",
+      "busquedaFoto": "intitle:\"strawberry cheesecake\""
+    },
+    {
+      "clave": "brownie-helado",
+      "nombre": "Brownie con helado",
+      "categoria": "Postres",
+      "descripcion": "Ingredientes: brownie de chocolate, helado de vainilla, salsa de chocolate. Entibiar el brownie y servir con helado.",
+      "precio": 3500,
+      "minutosPreparacion": 5,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "brownie de chocolate",
+        "helado de vainilla",
+        "salsa de chocolate"
+      ],
+      "preparacion": "Entibiar el brownie y servir con helado.",
+      "busquedaFoto": "intitle:brownie intitle:ice"
+    },
+    {
+      "clave": "flan-caramelo",
+      "nombre": "Flan de caramelo",
+      "categoria": "Postres",
+      "descripcion": "Ingredientes: huevo, leche, azúcar, vainilla. Servir una porción de flan frío con caramelo.",
+      "precio": 2800,
+      "minutosPreparacion": 5,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "huevo",
+        "leche",
+        "azúcar",
+        "vainilla"
+      ],
+      "preparacion": "Servir una porción de flan frío con caramelo.",
+      "busquedaFoto": "intitle:flan -intitle:coin -intitle:planchet"
+    },
+    {
+      "clave": "cafe-negro",
+      "nombre": "Café negro",
+      "categoria": "Bebidas",
+      "descripcion": "Ingredientes: café molido, agua. Preparar café filtrado y servir caliente.",
+      "precio": 1200,
+      "minutosPreparacion": 4,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "café molido",
+        "agua"
+      ],
+      "preparacion": "Preparar café filtrado y servir caliente.",
+      "busquedaFoto": "intitle:\"black coffee\""
+    },
+    {
+      "clave": "capuchino",
+      "nombre": "Capuchino",
+      "categoria": "Bebidas",
+      "descripcion": "Ingredientes: café espresso, leche. Servir espresso con leche vaporizada y espuma.",
+      "precio": 1900,
+      "minutosPreparacion": 5,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "café espresso",
+        "leche"
+      ],
+      "preparacion": "Servir espresso con leche vaporizada y espuma.",
+      "busquedaFoto": "intitle:cappuccino"
+    },
+    {
+      "clave": "chocolate-caliente",
+      "nombre": "Chocolate caliente",
+      "categoria": "Bebidas",
+      "descripcion": "Ingredientes: leche, cacao, azúcar. Calentar la mezcla sin hervir y servir.",
+      "precio": 1800,
+      "minutosPreparacion": 5,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "leche",
+        "cacao",
+        "azúcar"
+      ],
+      "preparacion": "Calentar la mezcla sin hervir y servir.",
+      "busquedaFoto": "intitle:\"hot chocolate\""
+    },
+    {
+      "clave": "batido-fresa",
+      "nombre": "Batido de fresa",
+      "categoria": "Bebidas",
+      "descripcion": "Ingredientes: fresa, leche, hielo. Licuar la fruta con leche y hielo.",
+      "precio": 2300,
+      "minutosPreparacion": 5,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "fresa",
+        "leche",
+        "hielo"
+      ],
+      "preparacion": "Licuar la fruta con leche y hielo.",
+      "busquedaFoto": "intitle:\"strawberry milkshake\""
+    },
+    {
+      "clave": "limonada",
+      "nombre": "Limonada natural",
+      "categoria": "Bebidas",
+      "descripcion": "Ingredientes: limón, agua, azúcar, hielo. Exprimir el limón y mezclar con agua, azúcar y hielo.",
+      "precio": 1800,
+      "minutosPreparacion": 5,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "limón",
+        "agua",
+        "azúcar",
+        "hielo"
+      ],
+      "preparacion": "Exprimir el limón y mezclar con agua, azúcar y hielo.",
+      "busquedaFoto": "intitle:lemonade"
+    },
+    {
+      "clave": "te-frio",
+      "nombre": "Té frío de limón",
+      "categoria": "Bebidas",
+      "descripcion": "Ingredientes: té negro, limón, agua, hielo. Preparar el té, enfriar y servir con limón y hielo.",
+      "precio": 1500,
+      "minutosPreparacion": 5,
+      "stock": null,
+      "disponible": true,
+      "ingredientes": [
+        "té negro",
+        "limón",
+        "agua",
+        "hielo"
+      ],
+      "preparacion": "Preparar el té, enfriar y servir con limón y hielo.",
+      "busquedaFoto": "intitle:\"iced tea\""
+    }
+  ],
+  "rolesNuevos": [
+    {
+      "rol": "ADMIN",
+      "usuario": "Administrador.admin",
+      "nombre": "Prueba Administrador",
+      "identificacion": "DEMO2026ADMIN"
+    },
+    {
+      "rol": "MESERO",
+      "usuario": "Mesero.admin",
+      "nombre": "Prueba Mesero",
+      "identificacion": "DEMO2026MESERO"
+    },
+    {
+      "rol": "CONTADOR",
+      "usuario": "Contador.admin",
+      "nombre": "Prueba Contador",
+      "identificacion": "DEMO2026CONTADOR"
+    },
+    {
+      "rol": "PARQUEO",
+      "usuario": "Parqueo.admin",
+      "nombre": "Prueba Parqueo",
+      "identificacion": "DEMO2026PARQUEO"
+    },
+    {
+      "rol": "CAMARISTA",
+      "usuario": "Camarista.admin",
+      "nombre": "Prueba Camarista",
+      "identificacion": "DEMO2026CAMARISTA"
+    },
+    {
+      "rol": "MANTENIMIENTO",
+      "usuario": "Mantenimiento.admin",
+      "nombre": "Prueba Mantenimiento",
+      "identificacion": "DEMO2026MANTENI"
+    },
+    {
+      "rol": "BARTENDER",
+      "usuario": "Bartender.admin",
+      "nombre": "Prueba Bartender",
+      "identificacion": "DEMO2026BARTENDER"
+    }
+  ],
+  "notaInventario": "El esquema 020 no tiene ingredientes/recetas: usa Stock opcional por producto. No se inventan existencias ni se cambia stock existente. Las composiciones se guardan en Descripcion y en este catalogo.",
+  "notaEmpleados": "Identificadores DEMO ficticios de formato alfanumerico PASAPORTE, sin identificar personas reales. Puesto existente segun rol; POR_HORA a 1 colon, sin IBAN, para no crear una remuneracion mensual ni pagos."
+}

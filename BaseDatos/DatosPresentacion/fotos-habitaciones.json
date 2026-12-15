@@ -1,0 +1,62 @@
+[
+  {
+    "Categoria": "sencilla",
+    "Archivo": "fotografias/habitaciones/sencilla.jpg",
+    "IdPexels": 164595,
+    "Autor": "Pexels; autor no extraido de la ficha",
+    "Licencia": "Pexels License",
+    "URLLicencia": "https://www.pexels.com/license/",
+    "Fuente": "https://www.pexels.com/photo/164595/",
+    "Ancho": 1200,
+    "Alto": 800,
+    "Bytes": 123278,
+    "SHA256": "fb9b6675d4bdbbc0060105d0c6beb157e5921777ea9832cb60d1240a081bf1ec",
+    "IdTipoHabitacion": 1,
+    "Referencia": "fb9b6675d4bdbbc0060105d0c6beb157.jpg"
+  },
+  {
+    "Categoria": "doble",
+    "Archivo": "fotografias/habitaciones/doble.jpg",
+    "IdPexels": 20666872,
+    "Autor": "Trần Chính",
+    "Licencia": "Pexels License",
+    "URLLicencia": "https://www.pexels.com/license/",
+    "Fuente": "https://www.pexels.com/photo/20666872/",
+    "Ancho": 1200,
+    "Alto": 800,
+    "Bytes": 112426,
+    "SHA256": "0c5b3745a5faa0b2ac4cfbf30487cb6915526b10649995e5653dce08de4a6794",
+    "IdTipoHabitacion": 2,
+    "Referencia": "0c5b3745a5faa0b2ac4cfbf30487cb69.jpg"
+  },
+  {
+    "Categoria": "familiar",
+    "Archivo": "fotografias/habitaciones/familiar.jpg",
+    "IdPexels": 14021931,
+    "Autor": "Quang Nguyen Vinh",
+    "Licencia": "Pexels License",
+    "URLLicencia": "https://www.pexels.com/license/",
+    "Fuente": "https://www.pexels.com/photo/14021931/",
+    "Ancho": 1200,
+    "Alto": 800,
+    "Bytes": 118514,
+    "SHA256": "5e752f4378d2595eb22e12c447a059208b1b0aeae137d95c7b0b32f46411288d",
+    "IdTipoHabitacion": 3,
+    "Referencia": "5e752f4378d2595eb22e12c447a05920.jpg"
+  },
+  {
+    "Categoria": "suite",
+    "Archivo": "fotografias/habitaciones/suite.jpg",
+    "IdPexels": 18801079,
+    "Autor": "Stiven Rivera",
+    "Licencia": "Pexels License",
+    "URLLicencia": "https://www.pexels.com/license/",
+    "Fuente": "https://www.pexels.com/photo/18801079/",
+    "Ancho": 1200,
+    "Alto": 800,
+    "Bytes": 124143,
+    "SHA256": "e7ce5e6df1393af34203aee52409d1da2e6b4f8a799a544f50070a82d4ad8f75",
+    "IdTipoHabitacion": 4,
+    "Referencia": "e7ce5e6df1393af34203aee52409d1da.jpg"
+  }
+]

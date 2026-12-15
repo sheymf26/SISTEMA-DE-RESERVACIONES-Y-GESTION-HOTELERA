@@ -56,7 +56,21 @@
         <tbody>
           @for (p of visible(); track p.idProducto) {
             <tr>
-              <td><strong>{{ p.nombre }}</strong><div class="muted">{{ p.descripcion }}</div></td>
+              <td>
+                <div class="product-info">
+                  @if (photo(p.nombre); as image) {
+                    <figure class="product-photo">
+                      <img [src]="image.archivo" [alt]="'Fotografía ilustrativa de ' + p.nombre"
+                        width="144" height="108" loading="lazy" decoding="async" />
+                      <figcaption>
+                        Foto ilustrativa · <a [href]="image.fuente" target="_blank" rel="noopener noreferrer">{{ image.autor }}</a>
+                        · <a [href]="image.licenciaURL" target="_blank" rel="noopener noreferrer">{{ image.licencia }}</a>
+                      </figcaption>
+                    </figure>
+                  }
+                  <div><strong>{{ p.nombre }}</strong><div class="muted">{{ p.descripcion }}</div></div>
+                </div>
+              </td>
               <td>{{ p.categoria }}</td>
               <td class="num">{{ p.precio | crc }}</td>
               <td class="num">{{ p.minutosPreparacion }} min</td>

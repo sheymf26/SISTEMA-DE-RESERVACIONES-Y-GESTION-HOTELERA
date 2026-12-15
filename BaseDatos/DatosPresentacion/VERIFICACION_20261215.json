@@ -1,0 +1,194 @@
+{
+  "fechaCostaRica": "2026-12-15",
+  "version": 20,
+  "migracionesEjecutadas": false,
+  "conteos": {
+    "Version": 20,
+    "Tablas": 83,
+    "Procedimientos": 185,
+    "Habitaciones": 240,
+    "Usuarios": 11,
+    "Empleados": 10,
+    "Productos": 37,
+    "Categorias": 5,
+    "Fotos": 240,
+    "Reservas": 5,
+    "RelacionesInvalidas": 0
+  },
+  "roles": [
+    {
+      "Rol": "ADMIN",
+      "Usuarios": 1
+    },
+    {
+      "Rol": "BARTENDER",
+      "Usuarios": 1
+    },
+    {
+      "Rol": "CAMARISTA",
+      "Usuarios": 1
+    },
+    {
+      "Rol": "CLIENTE",
+      "Usuarios": 1
+    },
+    {
+      "Rol": "COCINERO",
+      "Usuarios": 1
+    },
+    {
+      "Rol": "CONTADOR",
+      "Usuarios": 1
+    },
+    {
+      "Rol": "JEFE",
+      "Usuarios": 1
+    },
+    {
+      "Rol": "MANTENIMIENTO",
+      "Usuarios": 1
+    },
+    {
+      "Rol": "MESERO",
+      "Usuarios": 1
+    },
+    {
+      "Rol": "PARQUEO",
+      "Usuarios": 1
+    },
+    {
+      "Rol": "RECEPCIONISTA",
+      "Usuarios": 1
+    }
+  ],
+  "usuariosNuevos": [
+    {
+      "Usuario": "Administrador.admin",
+      "Rol": "ADMIN"
+    },
+    {
+      "Usuario": "Mesero.admin",
+      "Rol": "MESERO"
+    },
+    {
+      "Usuario": "Contador.admin",
+      "Rol": "CONTADOR"
+    },
+    {
+      "Usuario": "Parqueo.admin",
+      "Rol": "PARQUEO"
+    },
+    {
+      "Usuario": "Camarista.admin",
+      "Rol": "CAMARISTA"
+    },
+    {
+      "Usuario": "Mantenimiento.admin",
+      "Rol": "MANTENIMIENTO"
+    },
+    {
+      "Usuario": "Bartender.admin",
+      "Rol": "BARTENDER"
+    }
+  ],
+  "originalesConservados": true,
+  "registrosOriginalesComparados": 1381,
+  "usuariosAnterioresSinCambios": true,
+  "stockAnteriorSinCambios": true,
+  "ensayo": {
+    "Correcto": true,
+    "Base": "HotelDB_Presentacion_20261215_862d94",
+    "Rollback": true,
+    "Idempotencia": true,
+    "RegistrosPreviosConservados": true,
+    "RegistrosPrevios": 1381,
+    "EsquemaSinCambios": true,
+    "Version": 20,
+    "UsuariosNuevos": 7,
+    "ProductosNuevos": 31,
+    "Fotos": 240,
+    "ScriptSHA256": "0D0BC67A471A9C90283957A317C52BD1CBBC365146733C5626AAE27B934F3DAB",
+    "CatalogoSHA256": "4E09ADC6042155EE9F21FE3169E4826FFD803D76822AF46AAEFB7211D2C296E1",
+    "FotosSHA256": "FDEDEB6797F482B43FB4D9572ED2D504A41DB2D173034864935F67D82E23C676"
+  },
+  "apiClon": {
+    "correcto": true,
+    "operaciones": 46
+  },
+  "apiProduccion": {
+    "correcto": true,
+    "operaciones": 46,
+    "http": {
+      "200": 31,
+      "204": 7,
+      "400": 1,
+      "403": 7
+    }
+  },
+  "pedidoClon": {
+    "Correcto": true,
+    "Base": "HotelDB_Presentacion_20261215_862d94",
+    "ProductosProbados": 31,
+    "Procedimiento": "coc.sp_CrearPedido",
+    "Rollback": true,
+    "CambiosProduccion": false
+  },
+  "respaldo": {
+    "verificado": true,
+    "bytes": 20081152,
+    "sha256": "2E6CC977BBDA387F495CB45F2DC62A19A3F9C6D6B24DBFDF24519014741AFC63"
+  },
+  "navegador": {
+    "tarjetasHabitaciones": true,
+    "menu37ConCreditos": true,
+    "filtro": true,
+    "movil411px": true,
+    "escritorio1280px": true,
+    "vistaLocalSoloLectura": true,
+    "formularioLoginVisualProbado": false,
+    "SSEExcluidoDeVistaLocal": true
+  },
+  "angular": {
+    "pruebasRelacionadas": 11,
+    "compilacionProduccion": true,
+    "advertenciaInicialKB": 530.17
+  },
+  "android": {
+    "archivo": "outputs/SistemaHotelero-Android-presentacion-debug.apk",
+    "bytes": 13599048,
+    "sha256": "85DF2261931E3FF27EC1216B31DF1B0B4A22FA6EFD5480DA39883B698DA62715",
+    "paquete": "com.programacionv.hotel.admin",
+    "version": "1.0.1",
+    "versionCode": 2,
+    "minSdk": 26,
+    "gradle": true,
+    "firmaDebugVerificada": true,
+    "lintErrores": 0,
+    "lintAdvertencias": 24,
+    "dispositivoDisponible": false
+  },
+  "clon": "OFFLINE",
+  "serviciosFinales": {
+    "Correcto": true,
+    "TunelLocalDetenido": true,
+    "API200": true,
+    "Ready200": true,
+    "Firebase200": true,
+    "DependePC": false
+  },
+  "pendiente": [
+    "Acceso manual de las cuatro cuentas originales",
+    "Publicación autorizada del frontend para mostrar fotografías del menú en Firebase",
+    "Instalación y verificación física del APK Android"
+  ],
+  "sinCommitPushDespliegue": true,
+  "revisionArchivos": {
+    "Archivos": 60,
+    "SecretosDetectados": 0,
+    "RespaldoFueraGit": true,
+    "APKFotos": 37,
+    "APISegura": true,
+    "APKIgnorado": true,
+    "IndexVacio": true
+  }
+}

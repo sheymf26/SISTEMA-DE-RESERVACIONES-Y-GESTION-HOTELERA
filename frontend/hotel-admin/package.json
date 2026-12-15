@@ -7,7 +7,7 @@
     "build": "ng build",
     "test": "ng test --watch=false",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "build:hosting": "npm run build && node scripts/verificar-publicacion.cjs",
+    "build:hosting": "node scripts/verificar-fotografias-menu.cjs && npm run build && node scripts/verificar-publicacion.cjs",
     "hosting:preview": "npm run build:hosting && firebase emulators:start --only hosting --project demo-hotel-admin --config firebase.json",
     "hosting:deploy": "node scripts/publicar-hosting.cjs",
     "android:sync": "npm run build:hosting && cap sync android"
