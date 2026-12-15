@@ -92,7 +92,7 @@
             }
           </select>
         </label>
-        <label>Identificación <input name="id" [(ngModel)]="draft.identificacion" maxlength="30" /></label>
+        <label>Identificación <input name="id" [(ngModel)]="draft.identificacion" [appIdInput]="draft.tipoIdentificacion" /></label>
         <label class="check"><input type="checkbox" name="minor" [(ngModel)]="draft.esMenor" /> Es menor de edad</label>
       </fieldset>
       @if (form.error()) {

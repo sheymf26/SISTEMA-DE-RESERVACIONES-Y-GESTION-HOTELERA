@@ -10,7 +10,7 @@ namespace Hotel.LogicaNegocio.Reservas;
 public sealed record SolicitudPagoTarjeta(
     [MontoPositivo] decimal Monto,
     [Required(ErrorMessage = "Indique el nombre del titular."), StringLength(100), NombrePersonal] string Titular,
-    [Required(ErrorMessage = "Indique el número de la tarjeta."), StringLength(23)] string NumeroTarjeta,
+    [Required(ErrorMessage = "Indique el número de la tarjeta."), StringLength(19)] string NumeroTarjeta,
     [Range(1, 12, ErrorMessage = "El mes de vencimiento debe estar entre 1 y 12.")] int MesVencimiento,
     [Range(2000, 2100, ErrorMessage = "Indique el año de vencimiento con cuatro dígitos.")] int AnioVencimiento,
     [Required(ErrorMessage = "Indique el código de seguridad."),
@@ -30,7 +30,9 @@ public static class PasarelaPagoSimulada
     public static AutorizacionPago Autorizar(SolicitudPagoTarjeta s, DateOnly hoy)
     {
         var numero = s.NumeroTarjeta.Replace(" ", "").Replace("-", "");
-        if (numero.Length is < 13 or > 19 || !numero.All(char.IsAsciiDigit) || !Luhn(numero))
+        //Visa y Mastercard: 16 dígitos; American Express: 15
+        var largo = numero.StartsWith("34") || numero.StartsWith("37") ? 15 : 16;
+        if (numero.Length != largo || !numero.All(char.IsAsciiDigit) || !Luhn(numero))
             throw new ExcepcionNegocio(TipoError.Validacion, "El número de la tarjeta no es válido.");
 
         var marca = Marca(numero)

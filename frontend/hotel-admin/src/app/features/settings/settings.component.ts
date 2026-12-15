@@ -1,3 +1,4 @@
+import { PhoneFieldComponent } from '../../shared/phone-field.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import { textError, phoneError, emailError, normalizePhone, dateRangeError, decimalError, integerError, validDate } from '../../shared/validation';
 import { positiveMoneyError } from '../../shared/money';
@@ -35,7 +36,7 @@ const OTHER_CATEGORIES = ['SEGURIDAD', 'PLANILLA', 'CORREO', 'APROBACIONES', 'CO
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, CrcPipe, DialogComponent],
+  imports: [PhoneFieldComponent, FormsModule, DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, CrcPipe, DialogComponent],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

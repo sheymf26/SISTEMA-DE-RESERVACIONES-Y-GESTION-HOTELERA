@@ -108,11 +108,11 @@
             }
           </select>
         </label>
-        <label>Identificación <input name="id" [(ngModel)]="person.identificacion" maxlength="30" required /></label>
+        <label>Identificación <input name="id" [(ngModel)]="person.identificacion" [appIdInput]="person.tipoIdentificacion" required /></label>
         <label>Nombre <input name="nombre" [(ngModel)]="person.nombre" maxlength="60" required /></label>
         <label>Apellidos <input name="apellidos" [(ngModel)]="person.apellidos" maxlength="100" required /></label>
         <label>Correo <input type="email" name="correo" [(ngModel)]="person.correo" maxlength="150" required /></label>
-        <label>Teléfono <input type="tel" name="telefono" [(ngModel)]="person.telefono" maxlength="30" /></label>
+        <label>Teléfono <app-phone-field name="telefono" [(ngModel)]="person.telefono" /></label>
       </fieldset>
       <p class="muted">Si la persona ya existe (por ejemplo, como cliente) se reutilizan sus datos.</p>
       <h3>Datos laborales</h3>
@@ -131,7 +131,7 @@
           </select>
         </label>
         <label>{{ job.tipoSalario === 'MENSUAL' ? 'Salario mensual (₡)' : 'Pago por hora (₡)' }}
-          <input type="number" name="monto" [(ngModel)]="job.montoSalario" min="0.01" step="0.01" required />
+          <input type="number" name="monto" [(ngModel)]="job.montoSalario" min="0.01" max="100000000" step="0.01" required />
         </label>
         <label>Fecha de ingreso <input type="date" name="ingreso" [(ngModel)]="job.fechaIngreso" required /></label>
         <label class="span">Cuenta IBAN <input name="iban" [(ngModel)]="job.cuentaIBAN" (blur)="formatIbanInput()" maxlength="34" placeholder="CR00 0000 0000 0000 0000 00" /></label>
@@ -176,7 +176,7 @@
             <option value="POR_HORA">Por hora</option>
           </select>
         </label>
-        <label>Monto (₡) <input type="number" name="monto" [(ngModel)]="job.montoSalario" min="0.01" step="0.01" /></label>
+        <label>Monto (₡) <input type="number" name="monto" [(ngModel)]="job.montoSalario" min="0.01" max="100000000" step="0.01" /></label>
         <label>Cuenta IBAN <input name="iban" [(ngModel)]="job.cuentaIBAN" (blur)="formatIbanInput()" maxlength="34" /></label>
         @if (salaryChanged()) {
           <label class="span">Motivo del cambio de salario
@@ -195,7 +195,7 @@
         <label>Nombre <input name="nombre" [(ngModel)]="person.nombre" maxlength="60" /></label>
         <label>Apellidos <input name="apellidos" [(ngModel)]="person.apellidos" maxlength="100" /></label>
         <label>Correo <input type="email" name="correo" [(ngModel)]="person.correo" maxlength="150" /></label>
-        <label>Teléfono <input type="tel" name="telefono" [(ngModel)]="person.telefono" maxlength="30" /></label>
+        <label>Teléfono <app-phone-field name="telefono" [(ngModel)]="person.telefono" /></label>
       </fieldset>
       @if (canEdit()) {
         <div class="actions"><button class="primary" type="submit" [disabled]="form.busy()">Guardar contacto</button></div>

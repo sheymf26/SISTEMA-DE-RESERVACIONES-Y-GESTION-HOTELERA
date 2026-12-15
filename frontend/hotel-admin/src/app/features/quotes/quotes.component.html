@@ -189,7 +189,7 @@
           } @else {
             <div class="grid">
               <label class="span">Nombre <input name="name" [(ngModel)]="prospect.nombre" maxlength="160" /></label>
-              <label>Teléfono <input name="phone" [(ngModel)]="prospect.telefono" maxlength="20" /></label>
+              <label>Teléfono <app-phone-field name="phone" [(ngModel)]="prospect.telefono" /></label>
               <label>Correo <input type="email" name="email" [(ngModel)]="prospect.correo" maxlength="150" /></label>
             </div>
           }

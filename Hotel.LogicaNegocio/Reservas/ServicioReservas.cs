@@ -116,6 +116,7 @@ public sealed class ServicioReservas(IRepositorioReservas repo, IUsuarioActual u
     public async Task<ReservaDetalle> RegistrarPagoAsync(int idReserva, SolicitudPago pago, CancellationToken ct)
     {
         await ExigirExisteAsync(idReserva, ct);
+        if (pago.TipoMovimiento != "REEMBOLSO") ValidarCobro(await ObtenerAsync(idReserva, ct), pago.TipoMovimiento, pago.Monto);
         await repo.RegistrarPagoAsync(idReserva, pago with { Referencia = Limpiar(pago.Referencia) }, IdUsuario, ct);
         return await ObtenerAsync(idReserva, ct);
     }
@@ -235,6 +236,33 @@ public sealed class ServicioReservas(IRepositorioReservas repo, IUsuarioActual u
             : JsonSerializer.Deserialize<List<AmenidadDisponible>>(json) ?? [];
 
     private static string? Limpiar(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
+
+    //Recepción: el tipo de movimiento debe ser coherente con el saldo y nunca se cobra más de lo que se debe.
+    //Tras el check-out el saldo es el de la factura (consumos incluidos)
+    private static void ValidarCobro(ReservaDetalle r, string tipo, decimal monto)
+    {
+        if (r.Estado is not ("PENDIENTE" or "CONFIRMADA" or "CHECKIN" or "CHECKOUT"))
+            throw new ExcepcionNegocio(TipoError.Conflicto, "Esta reservación ya no recibe pagos.");
+        var saldo = r.Operacion?.SaldoPorCobrar ?? Math.Max(r.SaldoTotal, 0);
+        if (saldo <= 0)
+            throw new ExcepcionNegocio(TipoError.Conflicto, "La reservación ya está pagada por completo: no hay saldo por cobrar.");
+        if (monto > saldo)
+            throw new ExcepcionNegocio(TipoError.Validacion, $"El monto supera el saldo pendiente de ₡{Monto(saldo)}.");
+        switch (tipo)
+        {
+            case "ANTICIPO" when r.SaldoAnticipo <= 0:
+                throw new ExcepcionNegocio(TipoError.Validacion, "El anticipo ya está cubierto: registre un abono o el pago final.");
+            case "ANTICIPO" when monto < r.SaldoAnticipo:
+                throw new ExcepcionNegocio(TipoError.Validacion,
+                    $"El anticipo debe cubrir lo que falta del anticipo: ₡{Monto(r.SaldoAnticipo)}.");
+            case "ABONO" when r.SaldoAnticipo > 0:
+                throw new ExcepcionNegocio(TipoError.Validacion,
+                    $"Primero debe cubrirse el anticipo pendiente de ₡{Monto(r.SaldoAnticipo)}.");
+            case "PAGO_FINAL" when monto != saldo:
+                throw new ExcepcionNegocio(TipoError.Validacion,
+                    $"El pago final debe cubrir todo el saldo pendiente de ₡{Monto(saldo)}. Para pagar una parte, registre un abono.");
+        }
+    }
 
     private static string Monto(decimal monto) => monto.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-CR"));
 

@@ -1,3 +1,5 @@
+import { IdInputDirective } from '../../shared/input-limits.directive';
+import { PhoneFieldComponent } from '../../shared/phone-field.component';
 import { integerError, textError, validDate } from '../../shared/validation';
 import { positiveMoneyError } from '../../shared/money';
 import { contactError, identificationError, normalizeContact, normalizeId } from '../../shared/validation';
@@ -34,7 +36,7 @@ const SIZE = 20;
 @Component({
   selector: 'app-employees',
   standalone: true,
-  imports: [FormsModule, DatePipe, CrcPipe, PagerComponent, DialogComponent],
+  imports: [IdInputDirective, PhoneFieldComponent, FormsModule, DatePipe, CrcPipe, PagerComponent, DialogComponent],
   templateUrl: './employees.component.html',
   styleUrl: './employees.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -104,12 +106,12 @@ export class EmployeesComponent implements OnInit {
     const error = contactError(p) ?? identificationError(p.tipoIdentificacion, p.identificacion);
     if (error) return this.form.fail(error);
     this.person = normalizeContact({ ...p, identificacion: normalizeId(p.identificacion) });
-    const jobError = integerError(this.job.idPuesto, 'Puesto', 1, 2147483647) ?? positiveMoneyError(this.job.montoSalario);
+    const jobError = integerError(this.job.idPuesto, 'Puesto', 1, 2147483647) ?? positiveMoneyError(this.job.montoSalario) ?? salaryCapError(this.job.montoSalario);
     if (jobError) return this.form.fail(jobError);
     const reasonError = textError(this.salaryReason, 'el motivo del cambio', 500, false);
     if (reasonError) return this.form.fail(reasonError);
     const iban = this.iban(this.job.cuentaIBAN);
-    if (iban && !isValidCostaRicaIban(iban)) return this.form.fail('El IBAN debe tener CR, 20 dígitos y dígitos de control válidos.');
+    if (iban && !isValidCostaRicaIban(iban)) return this.form.fail('El IBAN debe ser CR seguido de 20 dígitos.');
     if (!validDate(this.job.fechaIngreso)) return this.form.fail('Indica una fecha de ingreso válida.');
     const ok = await this.form.run(async () => {
       const employee = await firstValueFrom(
@@ -133,12 +135,12 @@ export class EmployeesComponent implements OnInit {
   async saveJob(): Promise<void> {
     const e = this.selected();
     if (!e) return;
-    const jobError = integerError(this.job.idPuesto, 'Puesto', 1, 2147483647) ?? positiveMoneyError(this.job.montoSalario);
+    const jobError = integerError(this.job.idPuesto, 'Puesto', 1, 2147483647) ?? positiveMoneyError(this.job.montoSalario) ?? salaryCapError(this.job.montoSalario);
     if (jobError) return this.form.fail(jobError);
     const reasonError = textError(this.salaryReason, 'el motivo del cambio', 500, false);
     if (reasonError) return this.form.fail(reasonError);
     const iban = this.iban(this.job.cuentaIBAN);
-    if (iban && !isValidCostaRicaIban(iban)) return this.form.fail('El IBAN debe tener CR, 20 dígitos y dígitos de control válidos.');
+    if (iban && !isValidCostaRicaIban(iban)) return this.form.fail('El IBAN debe ser CR seguido de 20 dígitos.');
     const job: JobData = {
       idPuesto: this.job.idPuesto,
       tipoSalario: this.job.tipoSalario,
@@ -272,4 +274,10 @@ export class EmployeesComponent implements OnInit {
   private emptyJob(): JobData & { fechaIngreso: string } {
     return { idPuesto: 0, tipoSalario: 'MENSUAL', montoSalario: 0, cuentaIBAN: '', fechaIngreso: today() };
   }
+}
+
+// Tope para no aceptar salarios absurdos (la API valida lo mismo)
+const MAX_SALARY = 100_000_000;
+function salaryCapError(value: number): string | null {
+  return Number(value) > MAX_SALARY ? 'El salario no puede superar ₡100 000 000.' : null;
 }

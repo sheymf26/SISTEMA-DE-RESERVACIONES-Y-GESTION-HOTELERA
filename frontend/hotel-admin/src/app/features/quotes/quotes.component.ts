@@ -1,3 +1,4 @@
+import { PhoneFieldComponent } from '../../shared/phone-field.component';
 import { dateRangeError, textError, integerError, phoneError, emailError, normalizePhone } from '../../shared/validation';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -43,7 +44,7 @@ const PAGE_SIZE = 15;
 @Component({
   selector: 'app-quotes',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe, NgTemplateOutlet, CrcPipe, DialogComponent, PagerComponent, CancellationPolicyComponent, FiscalDetailsComponent],
+  imports: [PhoneFieldComponent, FormsModule, DatePipe, DecimalPipe, NgTemplateOutlet, CrcPipe, DialogComponent, PagerComponent, CancellationPolicyComponent, FiscalDetailsComponent],
   templateUrl: './quotes.component.html',
   styleUrl: './quotes.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

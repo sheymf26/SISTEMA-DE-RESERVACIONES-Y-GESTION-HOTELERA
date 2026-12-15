@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { KitchenAlertsService } from './kitchen-alerts.service';
+import { SESSION_GATEWAY } from '../../core/session/session-gateway';
 
 @Component({
   selector: 'app-kitchen-alerts', standalone: true, imports: [RouterLink], changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,10 +21,15 @@ import { KitchenAlertsService } from './kitchen-alerts.service';
         <label>Volumen <input aria-label="Volumen de alertas de Cocina" type="range" min="0" max="100" [value]="alerts.volume()" (input)="alerts.setVolume(+$any($event.target).value)"> {{ alerts.volume() }} %</label>
         @if(alerts.muted()) { <button type="button" (click)="alerts.unmute()">Reanudar sonido</button> }
         @else { <button type="button" (click)="alerts.mute()" [disabled]="!alerts.enabled()">Silenciar 2 minutos</button> }
-        <a routerLink="/cocina">Abrir Cocina</a>
+        @if (isCook()) { <a routerLink="/cocina">Abrir Cocina</a> }
       </div>
     </section>
   }`,
   styles: [`.kitchen-alerts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px;background:var(--surface);border-bottom:1px solid var(--border);font-size:.8rem}.kitchen-alerts.pending{border-left:5px solid #b42318;background:#fff3ef}p{margin:5px 0 0;max-width:700px;line-height:1.4}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}button,a{padding:7px 10px;background:white;color:var(--green);border:1px solid var(--border);border-radius:6px;font:inherit;text-decoration:none}label{display:flex;align-items:center;gap:6px}input{width:85px}@media(max-width:560px){.kitchen-alerts{padding:12px 18px}}`],
 })
-export class KitchenAlertsComponent { readonly alerts = inject(KitchenAlertsService); }
+export class KitchenAlertsComponent {
+  readonly alerts = inject(KitchenAlertsService);
+  private readonly session = inject(SESSION_GATEWAY);
+  // El acceso directo es solo para el personal de cocina; el resto entra por el menú
+  readonly isCook = computed(() => this.session.user()?.roles.some((r) => /cocin/i.test(r)) ?? false);
+}

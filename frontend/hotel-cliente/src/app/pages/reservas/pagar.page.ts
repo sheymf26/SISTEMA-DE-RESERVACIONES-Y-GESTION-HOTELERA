@@ -8,7 +8,7 @@ import {
 import { apiError } from '../../core/api/errors';
 import { HotelApiService } from '../../core/api/hotel-api.service';
 import { ReservaDetalle } from '../../core/api/models';
-import { errorTarjeta, formatearNumero, formatearVencimiento, leerVencimiento, marca, soloDigitos } from '../../shared/card';
+import { errorTarjeta, formatearNumero, formatearVencimiento, largoCvv, leerVencimiento, marca, soloDigitos } from '../../shared/card';
 import { day, money } from '../../shared/format';
 import { NoticeService } from '../../shared/notice.service';
 import { t } from '../../core/i18n/idioma';
@@ -46,6 +46,8 @@ export class PagarPage implements OnInit, OnDestroy {
   cvv = '';
 
   readonly marcaActual = signal<string | null>(null);
+  // 3 dígitos (Visa/Mastercard) o 4 (American Express)
+  readonly maxCvv = computed(() => (this.marcaActual() === 'AMEX' ? 4 : 3));
 
   // Minutos que quedan para pagar el anticipo antes de que la habitación se libere
   readonly minutosRestantes = computed(() => {
@@ -88,6 +90,11 @@ export class PagarPage implements OnInit, OnDestroy {
   alEscribirNumero(valor: string | null | undefined): void {
     this.numero = formatearNumero(valor ?? '');
     this.marcaActual.set(marca(this.numero));
+    this.cvv = soloDigitos(this.cvv).slice(0, largoCvv(this.numero));
+  }
+
+  alEscribirCvv(valor: string | null | undefined): void {
+    this.cvv = soloDigitos(valor ?? '').slice(0, this.maxCvv());
   }
 
   alEscribirVence(valor: string | null | undefined): void {

@@ -33,9 +33,7 @@
     <ion-item lines="none">
       <ion-input [label]="'Correo' | t" labelPlacement="stacked" type="email" name="correo" [(ngModel)]="persona.correo" autocomplete="email" maxlength="150" />
     </ion-item>
-    <ion-item lines="none">
-      <ion-input [label]="'Teléfono (opcional)' | t" labelPlacement="stacked" type="tel" name="telefono" [(ngModel)]="persona.telefono" autocomplete="tel" maxlength="30" />
-    </ion-item>
+    <app-campo-telefono name="telefono" [(ngModel)]="persona.telefono" etiqueta="Teléfono (opcional)" />
     <ion-item lines="none">
       <ion-input [label]="'Usuario' | t" labelPlacement="stacked" name="usuario" [(ngModel)]="nombreUsuario" autocomplete="username"
         autocapitalize="off" spellcheck="false" maxlength="50" />

@@ -82,11 +82,11 @@
               }
             </select>
           </label>
-          <label>Identificación <input name="id" [(ngModel)]="draft.identificacion" maxlength="30" required /></label>
+          <label>Identificación <input name="id" [(ngModel)]="draft.identificacion" [appIdInput]="draft.tipoIdentificacion" required /></label>
           <label>Nombre <input name="nombre" [(ngModel)]="draft.nombre" maxlength="60" required /></label>
           <label>Apellidos <input name="apellidos" [(ngModel)]="draft.apellidos" maxlength="100" required /></label>
           <label>Correo <input type="email" name="correo" [(ngModel)]="draft.correo" maxlength="150" required /></label>
-          <label>Teléfono <input type="tel" name="telefono" [(ngModel)]="draft.telefono" maxlength="30" /></label>
+          <label>Teléfono <app-phone-field name="telefono" [(ngModel)]="draft.telefono" /></label>
         </fieldset>
         @if (form.error()) {
           <p role="alert">{{ form.error() }}</p>
@@ -114,7 +114,7 @@
             <label>Nombre <input name="nombre" [(ngModel)]="draft.nombre" maxlength="60" required /></label>
             <label>Apellidos <input name="apellidos" [(ngModel)]="draft.apellidos" maxlength="100" required /></label>
             <label>Correo <input type="email" name="correo" [(ngModel)]="draft.correo" maxlength="150" required /></label>
-            <label>Teléfono <input type="tel" name="telefono" [(ngModel)]="draft.telefono" maxlength="30" /></label>
+            <label>Teléfono <app-phone-field name="telefono" [(ngModel)]="draft.telefono" /></label>
           </fieldset>
           @if (form.error()) {
             <p role="alert">{{ form.error() }}</p>

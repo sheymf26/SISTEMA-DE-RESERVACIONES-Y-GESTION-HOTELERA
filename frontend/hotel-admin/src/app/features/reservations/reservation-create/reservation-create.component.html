@@ -28,7 +28,7 @@
         </label>
         <label
           >Identificación
-          <input name="id" [(ngModel)]="newClient.identificacion" required maxlength="30" />
+          <input name="id" [(ngModel)]="newClient.identificacion" required [appIdInput]="newClient.tipoIdentificacion" />
         </label>
         <label
           >Nombre
@@ -44,7 +44,7 @@
         </label>
         <label
           >Teléfono
-          <input type="tel" name="telefono" [(ngModel)]="newClient.telefono" maxlength="30" />
+          <app-phone-field name="telefono" [(ngModel)]="newClient.telefono" />
         </label>
         <div class="actions span">
           <button type="button" (click)="registering.set(false)">Volver a la búsqueda</button>

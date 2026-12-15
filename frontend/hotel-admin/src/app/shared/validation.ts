@@ -1,3 +1,4 @@
+import { digitsLabel, phoneLengthProblem } from './phone-countries';
 // Validación de entrada; disponibilidad, permisos y cálculos siguen siendo autoridad de la API/SQL.
 export const cleanText = (value: string | null | undefined): string => (value ?? '').normalize('NFC').trim().replace(/\s+/g, ' ');
 export const normalizePhone = (value: string | null | undefined): string | null => value?.trim().replace(/[\s()\-]/g, '') || null;
@@ -21,7 +22,9 @@ export function emailError(value: string | null | undefined, required = true): s
 export function phoneError(value: string | null | undefined): string | null {
   const phone = normalizePhone(value);
   if (!phone) return null;
-  return /^(?:[0-9]{8}|\+[1-9][0-9]{7,14}|[1-9][0-9]{8,14})$/.test(phone) ? null : 'Indica un teléfono de 8 a 15 dígitos; puedes usar + y el código de país.';
+  if (!/^(?:[0-9]{8}|\+[1-9][0-9]{7,14}|[1-9][0-9]{8,14})$/.test(phone)) return 'Indica un teléfono de 8 a 15 dígitos; puedes usar + y el código de país.';
+  const country = phoneLengthProblem(phone);
+  return country ? `El teléfono de ${country.name} debe tener ${digitsLabel(country)}.` : null;
 }
 export function identificationError(type: string | null, value: string | null | undefined, optional = false): string | null {
   const id = normalizeId(value);

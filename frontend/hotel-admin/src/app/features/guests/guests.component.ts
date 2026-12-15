@@ -1,3 +1,4 @@
+import { IdInputDirective } from '../../shared/input-limits.directive';
 import { cleanText, nameError, identificationError, normalizeId } from '../../shared/validation';
 import { DatePipe } from '@angular/common';
 import {
@@ -34,7 +35,7 @@ interface Editing {
 @Component({
   selector: 'app-guests',
   standalone: true,
-  imports: [FormsModule, DatePipe, DialogComponent],
+  imports: [IdInputDirective, FormsModule, DatePipe, DialogComponent],
   templateUrl: './guests.component.html',
   styleUrl: './guests.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

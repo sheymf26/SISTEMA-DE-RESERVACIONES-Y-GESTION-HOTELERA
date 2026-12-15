@@ -35,7 +35,7 @@ public sealed record DatosEmpleado(
     [Range(1, int.MaxValue, ErrorMessage = "Indique el puesto.")] int IdPuesto,
     [Required, RegularExpression("^(MENSUAL|POR_HORA)$", ErrorMessage = "El tipo de salario debe ser MENSUAL o POR_HORA.")] string TipoSalario,
     //Invariant: en una PC con cultura es-CR "0.01" no se interpreta bien (la coma es el separador decimal)
-    [MontoPositivo] decimal MontoSalario,
+    [MontoPositivo, Range(typeof(decimal), "0", "100000000", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true, ErrorMessage = "El salario no puede superar ₡100 000 000.")] decimal MontoSalario,
     [FechaValida] DateOnly FechaIngreso,
     [StringLength(34), IbanCostaRica] string? CuentaIBAN = null);
 

@@ -1,3 +1,4 @@
+import { PhoneFieldComponent } from '../../shared/phone-field.component';
 import { passwordError } from '../../shared/validation';
 import { contactError, normalizeContact } from '../../shared/validation';
 import {
@@ -23,7 +24,7 @@ import {
 
 @Component({
   selector: 'app-profile',
-  imports: [FormsModule, UserAvatarComponent],
+  imports: [PhoneFieldComponent, FormsModule, UserAvatarComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

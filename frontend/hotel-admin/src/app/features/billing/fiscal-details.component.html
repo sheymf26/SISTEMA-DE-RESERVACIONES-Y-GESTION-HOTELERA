@@ -22,8 +22,11 @@
         <label>Distrito <select [(ngModel)]="data.distrito" [ngModelOptions]="standalone" (ngModelChange)="edited()" [disabled]="!data.canton">
           <option value="">Selecciona</option>@for (d of districts(); track d.codigo) { <option [value]="d.codigo">{{ d.nombre }}</option> }</select></label>
         <label>Otras señas (opcional) <input [(ngModel)]="data.otrasSenas" [ngModelOptions]="standalone" (ngModelChange)="edited()" maxlength="300" /></label>
-        <label>Código de país <input [(ngModel)]="data.codigoPaisTelefono" [ngModelOptions]="standalone" (ngModelChange)="edited()" maxlength="4" inputmode="tel" /></label>
-        <label>Teléfono <input [(ngModel)]="data.telefono" [ngModelOptions]="standalone" (ngModelChange)="edited()" maxlength="30" inputmode="tel" /></label>
+        <label>Código de país <select [(ngModel)]="data.codigoPaisTelefono" [ngModelOptions]="standalone" (ngModelChange)="dialChanged()">
+          @if (!knownDial(data.codigoPaisTelefono)) { <option [value]="data.codigoPaisTelefono">+{{ data.codigoPaisTelefono }}</option> }
+          @for (c of dialCountries; track c.iso) { <option [value]="c.dial">+{{ c.dial }} {{ c.name }}</option> }</select></label>
+        <label>Teléfono <input [value]="data.telefono" (input)="phoneTyped($any($event.target))" [attr.maxlength]="phoneMax()"
+          inputmode="numeric" [placeholder]="data.codigoPaisTelefono === '506' ? '8 dígitos' : '8 a 20 dígitos'" /></label>
         <label>Correo de facturación <input type="email" [(ngModel)]="data.correo" [ngModelOptions]="standalone" (ngModelChange)="edited()" maxlength="150" /></label>
       </div>
       <div class="actions"><button type="button" (click)="save()">Guardar datos fiscales</button>

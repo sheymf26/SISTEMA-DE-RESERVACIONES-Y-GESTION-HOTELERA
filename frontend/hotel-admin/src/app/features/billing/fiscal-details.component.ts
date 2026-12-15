@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnChanges, OnDestroy, OnInit, SimpleChanges, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { OTHER_COUNTRY, PHONE_COUNTRIES } from '../../shared/phone-countries';
 import { Subscription, firstValueFrom } from 'rxjs';
 import { apiError } from '../../core/session/api-session.service';
 import { FiscalApiService, FiscalData, InvoiceMode, InvoicePreference, TerritorialUnit, fiscalError } from './fiscal-api.service';
@@ -23,6 +24,12 @@ export class FiscalDetailsComponent implements OnInit, OnChanges, OnDestroy {
   readonly districts = signal<TerritorialUnit[]>([]);
   readonly error = signal(''); readonly busy = signal(false); readonly notice = signal('');
   readonly standalone = { standalone: true };
+  // Hacienda pide el código de país aparte: Costa Rica 8 dígitos; otros, de 8 a 20
+  readonly dialCountries = PHONE_COUNTRIES.filter((c) => c.iso !== OTHER_COUNTRY);
+  knownDial(dial: string): boolean { return this.dialCountries.some((c) => c.dial === dial); }
+  phoneMax(): number { return this.data.codigoPaisTelefono === '506' ? 8 : 20; }
+  dialChanged(): void { this.data.telefono = this.data.telefono.slice(0, this.phoneMax()); this.edited(); }
+  phoneTyped(el: HTMLInputElement): void { el.value = this.data.telefono = el.value.replace(/\D/g, '').slice(0, this.phoneMax()); this.edited(); }
   mode: InvoiceMode = 'NORMAL'; data = this.empty(); private profileId: number | null = null;
   private dirty = false; private loaded = false; private request?: Subscription; private geography?: Subscription;
   private disposed = false;

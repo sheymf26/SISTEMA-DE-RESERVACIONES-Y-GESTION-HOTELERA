@@ -77,7 +77,7 @@
     @if(r.estado === 'NO_SHOW' && canVoid() && (r.operacion?.saldoAFavor ?? 0) > 0) {
       <button type="button" (click)="openAbsenceRefund()" [disabled]="busy()">Registrar reembolso de ausencia</button>
     }
-    @if (canPay() && editable()) {
+    @if (canPay() && payable()) {
       <button class="primary" type="button" (click)="openPay()" [disabled]="busy()">
         Registrar pago
       </button>
@@ -114,13 +114,14 @@
         @switch (a.kind) {
           @case ('pay') {
             <h4>{{ payType === 'REEMBOLSO' ? 'Registrar reembolso interno de ausencia' : 'Registrar pago' }}</h4>
+            @if(payType !== 'REEMBOLSO') { <p class="muted">Saldo por cobrar: {{ balanceDue() | currency:'CRC':'symbol-narrow' }}@if (r.saldoAnticipo > 0) { · falta del anticipo: {{ r.saldoAnticipo | currency:'CRC':'symbol-narrow' }} }. El pago final debe saldar la cuenta completa.</p> }
             @if(payType === 'REEMBOLSO') { <p>Máximo disponible: {{ r.operacion?.saldoAFavor | currency:'CRC':'symbol-narrow' }}. Este registro no ejecuta una transferencia bancaria.</p> }
             <div class="grid">
               <label
                 >Tipo
-                <select name="payType" [(ngModel)]="payType">
+                <select name="payType" [ngModel]="payType" (ngModelChange)="setPayType($event)">
                   @if(payType === 'REEMBOLSO') { <option value="REEMBOLSO">Reembolso de ausencia</option> }
-                  @else { @for (t of payTypes; track t) {
+                  @else { @for (t of availablePayTypes(); track t) {
                     <option [value]="t">{{ paymentLabels[t] }}</option>
                   } }
                 </select>
@@ -354,7 +355,7 @@
               </label>
               <label
                 >Identificación
-                <input name="guestId" [(ngModel)]="guest.identificacion" maxlength="30" />
+                <input name="guestId" [(ngModel)]="guest.identificacion" [appIdInput]="guest.tipoIdentificacion" />
               </label>
               <label class="check"
                 ><input type="checkbox" name="guestMinor" [(ngModel)]="guest.esMenor" />

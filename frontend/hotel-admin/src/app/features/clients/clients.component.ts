@@ -1,3 +1,5 @@
+import { IdInputDirective } from '../../shared/input-limits.directive';
+import { PhoneFieldComponent } from '../../shared/phone-field.component';
 import { contactError, identificationError, normalizeContact, normalizeId } from '../../shared/validation';
 import { DatePipe } from '@angular/common';
 import {
@@ -30,7 +32,7 @@ type Mode = 'new' | 'client' | 'reservation' | null;
 @Component({
   selector: 'app-clients',
   standalone: true,
-  imports: [FormsModule, DatePipe, CrcPipe, PhonePipe, DialogComponent, ReservationDetailComponent],
+  imports: [IdInputDirective, PhoneFieldComponent, FormsModule, DatePipe, CrcPipe, PhonePipe, DialogComponent, ReservationDetailComponent],
   templateUrl: './clients.component.html',
   styleUrl: './clients.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

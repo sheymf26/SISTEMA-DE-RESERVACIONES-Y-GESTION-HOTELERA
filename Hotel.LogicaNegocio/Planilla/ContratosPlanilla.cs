@@ -28,7 +28,7 @@ public sealed record SolicitudEmpleado([Required] DatosPersona Persona, [Require
 public sealed record DatosLaborales(
     [Range(1, int.MaxValue, ErrorMessage = "Indique el puesto.")] int IdPuesto,
     [Required, RegularExpression("^(MENSUAL|POR_HORA)$", ErrorMessage = "El tipo de salario debe ser MENSUAL o POR_HORA.")] string TipoSalario,
-    [MontoPositivo] decimal MontoSalario,
+    [MontoPositivo, Range(typeof(decimal), "0", "100000000", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true, ErrorMessage = "El salario no puede superar ₡100 000 000.")] decimal MontoSalario,
     [StringLength(34), IbanCostaRica] string? CuentaIBAN = null,    // se aceptan espacios; se guardan los 22 caracteres sin ellos
     [StringLength(500)] string? MotivoCambio = null); // motivo para el Jefe General si cambia el salario
 

@@ -1,3 +1,5 @@
+import { IdInputDirective } from '../../../shared/input-limits.directive';
+import { PhoneFieldComponent } from '../../../shared/phone-field.component';
 import { contactError, identificationError, normalizeContact, normalizeId, dateRangeError, integerError, textError } from '../../../shared/validation';
 import { today } from '../../../shared/format';
 import { CurrencyPipe } from '@angular/common';
@@ -42,7 +44,7 @@ interface DraftRoom {
 @Component({
   selector: 'app-reservation-create',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe, CancellationPolicyComponent, FiscalDetailsComponent],
+  imports: [IdInputDirective, PhoneFieldComponent, FormsModule, CurrencyPipe, CancellationPolicyComponent, FiscalDetailsComponent],
   templateUrl: './reservation-create.component.html',
   styleUrl: './reservation-create.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

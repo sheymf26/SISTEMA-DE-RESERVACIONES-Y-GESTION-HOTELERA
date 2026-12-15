@@ -66,7 +66,7 @@
         <form (ngSubmit)="saveHotel()">
           <fieldset class="grid" [disabled]="!canEdit() || form.busy()">
             <label class="span">Nombre del hotel <input name="name" [(ngModel)]="hotelForm.nombreHotel" maxlength="100" required /></label>
-            <label>Teléfono <input type="tel" name="phone" [(ngModel)]="hotelForm.telefono" maxlength="30" /></label>
+            <label>Teléfono <app-phone-field name="phone" [(ngModel)]="hotelForm.telefono" label="Teléfono del hotel" /></label>
             <label>Correo <input type="email" name="email" [(ngModel)]="hotelForm.correo" maxlength="150" /></label>
             <label class="span">Dirección <textarea name="address" [(ngModel)]="hotelForm.direccion" maxlength="300"></textarea></label>
           </fieldset>

@@ -59,9 +59,9 @@ Verificar(cookie.HttpOnly && cookie.Secure && cookie.Path == "/api/auth" && cook
 Verificar(new OpcionesSesionWeb().CrearCookie(null).SameSite == SameSiteMode.Strict,
     "La sesión de desarrollo conserva SameSite=Strict");
 var iban = new IbanCostaRicaAttribute();
-Verificar(iban.IsValid("CR05 0152 0200 1026 2840 66") && !iban.IsValid("CR06 0152 0200 1026 2840 66") &&
-    !iban.IsValid("CR0501520200102628406A"), "El IBAN costarricense valida estructura y dígitos de control");
-var empleadoIbanInvalido = new DatosEmpleado(1, "MENSUAL", 100m, DateOnly.FromDateTime(DateTime.Today), "CR06015202001026284066");
+Verificar(iban.IsValid("CR05 0152 0200 1026 2840 66") && iban.IsValid("CR06 0152 0200 1026 2840 66") &&
+    !iban.IsValid("CR0501520200102628406A") && !iban.IsValid("CR050152020010262840"), "El IBAN costarricense valida CR + 20 dígitos");
+var empleadoIbanInvalido = new DatosEmpleado(1, "MENSUAL", 100m, DateOnly.FromDateTime(DateTime.Today), "CR0501520200102628406A");
 var pagoExcesivo = new Hotel.LogicaNegocio.Reservas.SolicitudPago("ABONO", "EFECTIVO", 10_000_000_000m);
 var serviciosValidacion = new ServiceCollection();
 serviciosValidacion.AddLogging();

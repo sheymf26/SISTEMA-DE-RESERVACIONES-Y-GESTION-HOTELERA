@@ -12,6 +12,9 @@ import { NoticeService } from '../../shared/notice.service';
 import { t } from '../../core/i18n/idioma';
 import { TPipe } from '../../core/i18n/t.pipe';
 
+import { OTHER_COUNTRY, PHONE_COUNTRIES } from '../../shared/phone-countries';
+import { nombrePais } from '../../shared/campo-telefono.component';
+
 @Component({
   selector: 'app-datos-fiscales',
   imports: [TPipe, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonItem, IonInput, IonSelect,
@@ -86,5 +89,17 @@ export class DatosFiscalesPage implements OnInit {
     } finally {
       this.guardando.set(false);
     }
+  }
+
+  // Hacienda pide el código de país aparte: Costa Rica 8 dígitos; otros, de 8 a 20
+  readonly codigos = PHONE_COUNTRIES.filter((c) => c.iso !== OTHER_COUNTRY);
+  readonly nombrePais = nombrePais;
+  codigoConocido(codigo: string): boolean { return this.codigos.some((c) => c.dial === codigo); }
+  largoTelefono(): number { return this.datos.codigoPaisTelefono === '506' ? 8 : 20; }
+  recortarTelefono(): void { this.datos.telefono = (this.datos.telefono ?? '').slice(0, this.largoTelefono()); }
+  escribirTelefono(ev: CustomEvent): void {
+    const limpio = String((ev.detail as { value?: string | null }).value ?? '').replace(/\D/g, '').slice(0, this.largoTelefono());
+    this.datos.telefono = limpio;
+    (ev.target as HTMLIonInputElement).value = limpio;
   }
 }

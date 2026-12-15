@@ -64,7 +64,7 @@
           </ion-item>
           <ion-item lines="none">
             <ion-input [label]="'Número de tarjeta' | t" labelPlacement="stacked" name="numero" inputmode="numeric"
-              autocomplete="cc-number" maxlength="23" [ngModel]="numero" (ngModelChange)="alEscribirNumero($event)" />
+              autocomplete="cc-number" maxlength="19" [ngModel]="numero" (ngModelChange)="alEscribirNumero($event)" />
             @if (marcaActual()) { <span slot="end" class="marca">{{ marcaActual() }}</span> }
           </ion-item>
           <div class="fila">
@@ -73,8 +73,8 @@
                 autocomplete="cc-exp" [ngModel]="vence" (ngModelChange)="alEscribirVence($event)" />
             </ion-item>
             <ion-item lines="none">
-              <ion-input [label]="'CVV' | t" labelPlacement="stacked" name="cvv" type="password" inputmode="numeric" maxlength="4"
-                autocomplete="cc-csc" [(ngModel)]="cvv" />
+              <ion-input [label]="'CVV' | t" labelPlacement="stacked" name="cvv" type="password" inputmode="numeric"
+                [maxlength]="maxCvv()" autocomplete="cc-csc" [ngModel]="cvv" (ngModelChange)="alEscribirCvv($event)" />
             </ion-item>
           </div>
 

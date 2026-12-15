@@ -9,12 +9,13 @@ import { apiError } from '../../core/api/errors';
 import { HotelApiService } from '../../core/api/hotel-api.service';
 import { SessionService } from '../../core/session/session.service';
 import { NoticeService } from '../../shared/notice.service';
+import { CampoTelefonoComponent, errorTelefono } from '../../shared/campo-telefono.component';
 import { t } from '../../core/i18n/idioma';
 import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-perfil',
-  imports: [TPipe, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonItem, IonInput,
+  imports: [TPipe, CampoTelefonoComponent, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonItem, IonInput,
     IonInputPasswordToggle, IonButton, IonSpinner, IonIcon],
   templateUrl: './perfil.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,7 +26,7 @@ export class PerfilPage implements OnInit, OnDestroy {
   private readonly notice = inject(NoticeService);
   readonly session = inject(SessionService);
 
-  datos = { nombre: '', apellidos: '', correo: '', telefono: '' };
+  datos: { nombre: string; apellidos: string; correo: string; telefono: string | null } = { nombre: '', apellidos: '', correo: '', telefono: '' };
   actual = '';
   nueva = '';
   confirmacion = '';
@@ -81,10 +82,12 @@ export class PerfilPage implements OnInit, OnDestroy {
     const d = this.datos;
     if (!d.nombre.trim() || !d.apellidos.trim()) return this.error.set(t('Escribe tu nombre y apellidos.'));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo.trim())) return this.error.set(t('Escribe un correo válido.'));
+    const telefono = errorTelefono(d.telefono);
+    if (telefono) return this.error.set(telefono);
     this.guardando.set(true);
     try {
       await this.api.editarPerfil({ nombre: d.nombre.trim(), apellidos: d.apellidos.trim(), correo: d.correo.trim(),
-        telefono: d.telefono.trim() || null });
+        telefono: d.telefono?.trim() || null });
       await this.session.recargarUsuario();
       await this.notice.ok(t('Datos actualizados.'));
     } catch (e) {

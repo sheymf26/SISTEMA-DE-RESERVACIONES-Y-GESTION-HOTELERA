@@ -58,10 +58,15 @@
         </ion-item>
         <div class="fila telefono">
           <ion-item lines="none">
-            <ion-input [label]="'Código país' | t" labelPlacement="stacked" inputmode="numeric" name="pais" [(ngModel)]="datos.codigoPaisTelefono" maxlength="4" />
+            <ion-select [label]="'Código país' | t" labelPlacement="stacked" interface="popover" [interfaceOptions]="{ size: 'auto' }" name="pais" [(ngModel)]="datos.codigoPaisTelefono"
+              [selectedText]="'+' + datos.codigoPaisTelefono" (ionChange)="recortarTelefono()">
+              @if (!codigoConocido(datos.codigoPaisTelefono)) { <ion-select-option [value]="datos.codigoPaisTelefono">+{{ datos.codigoPaisTelefono }}</ion-select-option> }
+              @for (c of codigos; track c.iso) { <ion-select-option [value]="c.dial">+{{ c.dial }} {{ nombrePais(c) }}</ion-select-option> }
+            </ion-select>
           </ion-item>
           <ion-item lines="none">
-            <ion-input [label]="'Teléfono' | t" labelPlacement="stacked" type="tel" name="telefono" [(ngModel)]="datos.telefono" maxlength="30" />
+            <ion-input [label]="'Teléfono' | t" labelPlacement="stacked" type="tel" inputmode="numeric" name="telefono" [(ngModel)]="datos.telefono"
+              [maxlength]="largoTelefono()" (ionInput)="escribirTelefono($event)" />
           </ion-item>
         </div>
         <ion-item lines="none">

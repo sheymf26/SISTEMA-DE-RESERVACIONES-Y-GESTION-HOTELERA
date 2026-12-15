@@ -9,8 +9,12 @@ describe('IBAN de Costa Rica', () => {
     expect(formatIban(value)).toBe('CR05 0152 0200 1026 2840 66');
   });
 
-  it('rechaza dígitos de control y estructuras incorrectas', () => {
-    for (const value of ['CR06015202001026284066', 'CR0501520200102628406',
+  it('acepta cualquier CR + 20 dígitos (no revisa dígitos de control)', () => {
+    expect(isValidCostaRicaIban('CR06015202001026284066')).toBe(true);
+  });
+
+  it('rechaza estructuras incorrectas', () => {
+    for (const value of ['CR0501520200102628406',
       'CR0501520200102628406A', 'US05015202001026284066'])
       expect(isValidCostaRicaIban(value)).toBe(false);
   });

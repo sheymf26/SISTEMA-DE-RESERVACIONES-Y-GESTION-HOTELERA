@@ -81,12 +81,7 @@
                   maxlength="150"
               /></label>
               <label
-                >Teléfono<input
-                  name="telefono"
-                  type="tel"
-                  [(ngModel)]="personal.telefono"
-                  maxlength="20"
-              /></label>
+                >Teléfono<app-phone-field name="telefono" [(ngModel)]="personal.telefono" /></label>
             </div>
             <button
               class="primary"

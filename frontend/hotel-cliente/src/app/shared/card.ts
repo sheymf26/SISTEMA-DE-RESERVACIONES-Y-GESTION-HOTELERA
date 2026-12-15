@@ -18,9 +18,18 @@ export function marca(numero: string): MarcaTarjeta {
   return null;
 }
 
+// Visa y Mastercard: 16 dígitos (4 bloques de 4); American Express: 15
+export function largoTarjeta(numero: string): number {
+  return /^3[47]/.test(soloDigitos(numero)) ? 15 : 16;
+}
+
+export function largoCvv(numero: string): number {
+  return marca(numero) === 'AMEX' ? 4 : 3;
+}
+
 export function luhn(numero: string): boolean {
   const n = soloDigitos(numero);
-  if (n.length < 13 || n.length > 19) return false;
+  if (n.length !== largoTarjeta(n)) return false;
   let suma = 0;
   for (let i = 0; i < n.length; i++) {
     let d = Number(n[n.length - 1 - i]);
@@ -32,7 +41,8 @@ export function luhn(numero: string): boolean {
 
 // Agrupa en bloques de 4 (American Express: 4-6-5)
 export function formatearNumero(valor: string): string {
-  const n = soloDigitos(valor).slice(0, 19);
+  const d = soloDigitos(valor);
+  const n = d.slice(0, largoTarjeta(d));
   if (/^3[47]/.test(n)) return [n.slice(0, 4), n.slice(4, 10), n.slice(10, 15)].filter(Boolean).join(' ');
   return n.replace(/(.{4})/g, '$1 ').trim();
 }
@@ -60,7 +70,7 @@ export function errorTarjeta(titular: string, numero: string, vence: string, cvv
   if (!v) return t('Indica el vencimiento como MM/AA.');
   const [mes, anio] = v;
   if (anio < hoy.getFullYear() || (anio === hoy.getFullYear() && mes < hoy.getMonth() + 1)) return t('La tarjeta está vencida.');
-  if (soloDigitos(cvv).length !== (tipo === 'AMEX' ? 4 : 3))
+  if (soloDigitos(cvv).length !== largoCvv(numero))
     return tipo === 'AMEX' ? t('El código de seguridad tiene 4 dígitos.') : t('El código de seguridad tiene 3 dígitos.');
   return null;
 }

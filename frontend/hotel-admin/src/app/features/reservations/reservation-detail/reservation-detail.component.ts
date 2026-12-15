@@ -1,3 +1,4 @@
+import { IdInputDirective } from '../../../shared/input-limits.directive';
 import { textError, integerError, decimalError, nameError, identificationError, normalizeId, cleanText } from '../../../shared/validation';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import {
@@ -60,7 +61,7 @@ type Action =
 @Component({
   selector: 'app-reservation-detail',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe, DatePipe, FiscalDetailsComponent, OperationalStatusComponent],
+  imports: [IdInputDirective, FormsModule, CurrencyPipe, DatePipe, FiscalDetailsComponent, OperationalStatusComponent],
   templateUrl: './reservation-detail.component.html',
   styleUrl: './reservation-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,7 +78,6 @@ export class ReservationDetailComponent implements OnInit {
   readonly utcInstant = utcInstant;
   readonly paymentLabels = PAYMENT_TYPE_LABELS;
   readonly methods = PAYMENT_METHODS;
-  readonly payTypes: PaymentType[] = ['ANTICIPO', 'ABONO', 'PAGO_FINAL'];
   constructor() { watchOperationalChanges(() => void this.reload(), () => this.action() !== null || this.busy() || this.loading()); }
   readonly idTypes = ID_TYPES;
   readonly reservation = signal<ReservationDetail | null>(null);
@@ -115,6 +115,16 @@ export class ReservationDetailComponent implements OnInit {
   readonly editable = computed(() =>
     ['PENDIENTE', 'CONFIRMADA', 'CHECKIN'].includes(this.reservation()?.estado ?? ''),
   );
+  // Lo que realmente se debe: tras el check-out, el saldo de la factura (consumos incluidos)
+  readonly balanceDue = computed(() => {
+    const r = this.reservation();
+    if (!r) return 0;
+    return r.operacion?.saldoPorCobrar ?? Math.max(r.saldoTotal, 0);
+  });
+  // Se cobra mientras haya saldo; tras el check-out solo los consumos pendientes
+  readonly payable = computed(() =>
+    ['PENDIENTE', 'CONFIRMADA', 'CHECKIN', 'CHECKOUT'].includes(this.reservation()?.estado ?? '') && this.balanceDue() > 0,
+  );
   readonly cancellable = computed(() =>
     ['PENDIENTE', 'CONFIRMADA'].includes(this.reservation()?.estado ?? ''),
   );
@@ -147,13 +157,41 @@ export class ReservationDetailComponent implements OnInit {
   openPay(): void {
     const r = this.reservation();
     if (!r) return;
-    // Sugerencia: completar el anticipo si falta; si no, el saldo
-    this.payType = r.saldoAnticipo > 0 ? 'ANTICIPO' : r.estado === 'CHECKIN' ? 'PAGO_FINAL' : 'ABONO';
-    this.payAmount = r.saldoAnticipo > 0 ? r.saldoAnticipo : r.saldoTotal;
+    // Sugerencia: completar el anticipo si falta; si no, saldar la cuenta
+    this.setPayType(r.saldoAnticipo > 0 ? 'ANTICIPO' : 'PAGO_FINAL');
     this.payMethod = 'EFECTIVO';
     this.payReference = '';
     this.open({ kind: 'pay' });
   }
+  // Tipos válidos según el saldo: mientras falte anticipo no hay abonos
+  availablePayTypes(): PaymentType[] {
+    return (this.reservation()?.saldoAnticipo ?? 0) > 0 ? ['ANTICIPO', 'PAGO_FINAL'] : ['ABONO', 'PAGO_FINAL'];
+  }
+
+  setPayType(type: PaymentType): void {
+    const r = this.reservation();
+    this.payType = type;
+    if (!r || type === 'REEMBOLSO') return;
+    this.payAmount = type === 'ANTICIPO' ? r.saldoAnticipo : this.balanceDue();
+  }
+
+  // Mismas reglas que la API (ServicioReservas.ValidarCobro)
+  private payError(): string | null {
+    const r = this.reservation();
+    if (!r || this.payType === 'REEMBOLSO') return null;
+    const saldo = this.balanceDue();
+    const fmt = (v: number) => '₡' + v.toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (saldo <= 0) return 'La reservación ya está pagada por completo.';
+    if (this.payAmount > saldo) return `El monto supera el saldo pendiente de ${fmt(saldo)}.`;
+    if (this.payType === 'ANTICIPO' && r.saldoAnticipo <= 0) return 'El anticipo ya está cubierto: registra un abono o el pago final.';
+    if (this.payType === 'ANTICIPO' && this.payAmount < r.saldoAnticipo)
+      return `El anticipo debe cubrir lo que falta del anticipo: ${fmt(r.saldoAnticipo)}.`;
+    if (this.payType === 'ABONO' && r.saldoAnticipo > 0) return `Primero debe cubrirse el anticipo pendiente de ${fmt(r.saldoAnticipo)}.`;
+    if (this.payType === 'PAGO_FINAL' && this.payAmount !== saldo)
+      return `El pago final debe cubrir todo el saldo pendiente de ${fmt(saldo)}. Para pagar una parte, registra un abono.`;
+    return null;
+  }
+
   openAbsenceRefund(): void {
     const r = this.reservation(); if (r?.estado !== 'NO_SHOW' || !r.operacion || r.operacion.saldoAFavor <= 0) return;
     this.payType = 'REEMBOLSO'; this.payAmount = r.operacion.saldoAFavor; this.payMethod = 'TRANSFERENCIA'; this.payReference = 'REGISTRO INTERNO DE AUSENCIA';
@@ -251,7 +289,7 @@ export class ReservationDetailComponent implements OnInit {
     if (error) return this.error.set(error);
     switch (a.kind) {
       case 'pay':
-        { const errorMonto = positiveMoneyError(this.payAmount); if (errorMonto) return this.error.set(errorMonto); }
+        { const errorMonto = positiveMoneyError(this.payAmount) ?? this.payError(); if (errorMonto) return this.error.set(errorMonto); }
         return this.apply(
           this.api.pay(id, {
             tipoMovimiento: this.payType,
