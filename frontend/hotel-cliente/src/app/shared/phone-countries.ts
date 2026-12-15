@@ -88,11 +88,6 @@ export function cleanPhoneNumber(iso: string, number: string): string {
   return number.replace(/\D/g, '').slice(0, phoneCountry(iso).max);
 }
 
-// Costa Rica se muestra 8888 8888
-export function displayPhoneNumber(iso: string, number: string): string {
-  return iso === DEFAULT_COUNTRY && number.length > 4 ? `${number.slice(0, 4)} ${number.slice(4)}` : number;
-}
-
 // null si está bien o vacío; si no, el país cuya cantidad de dígitos no se cumple
 export function phoneLengthProblem(value: string | null | undefined): PhoneCountry | null {
   const { iso, number } = parsePhone(value);

@@ -4,7 +4,7 @@ import { IonInput, IonItem, IonSelect, IonSelectOption } from '@ionic/angular';
 import { idioma, t } from '../core/i18n/idioma';
 import { TPipe } from '../core/i18n/t.pipe';
 import {
-  PHONE_COUNTRIES, PhoneCountry, buildPhone, cleanPhoneNumber, displayPhoneNumber, parsePhone, phoneCountry, phoneLengthProblem,
+  PHONE_COUNTRIES, PhoneCountry, buildPhone, cleanPhoneNumber, parsePhone, phoneCountry, phoneLengthProblem,
 } from './phone-countries';
 
 export function nombrePais(c: PhoneCountry): string {
@@ -53,11 +53,11 @@ export class CampoTelefonoComponent implements ControlValueAccessor {
   readonly deshabilitado = signal(false);
 
   readonly pais = computed(() => phoneCountry(this.iso()));
-  readonly mostrado = computed(() => displayPhoneNumber(this.iso(), this.numero()));
-  readonly largoMaximo = computed(() => this.pais().max + (this.iso() === 'CR' ? 1 : 0));
+  readonly mostrado = computed(() => this.numero());
+  readonly largoMaximo = computed(() => this.pais().max);
   readonly ayuda = computed(() => {
     idioma();
-    return this.iso() === 'CR' ? '8888 8888' : this.iso() === 'OTRO' ? t('Código de país y número') : digitos(this.pais());
+    return this.iso() === 'CR' ? '88888888' : this.iso() === 'OTRO' ? t('Código de país y número') : digitos(this.pais());
   });
 
   private alCambiar: (valor: string | null) => void = () => {};
